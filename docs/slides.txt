@@ -1,0 +1,1159 @@
+                           1.     Definitions
+Le traitement du signal a pour objet l'elaboration ou l'interprétation des signaux
+porteurs d'informations.
+     Son but est de réussir à extraire un maximum d'information utile sur un
+     signal perturbé par du bruit en s'appuyant sur les ressources de
+     l'électronique et de l'informatique
+
+Un signal est la représentation physique de l'information, qu'il convoie de sa
+source à son destinataire
+    La description mathématique des signaux est l'objectif de la théorie du signal
+    Elle offre les moyens d'analyser, de concevoir et de caractériser des
+    systèmes de traitement de l'information
+
+Un bruit correspond à tout phénomène perturbateur gênant la transmission ou
+l'interprétation d'un signal
+
+Un système est un dispositif représenté par un modèle mathématique de type
+
+
+
+                                                                           5
+                 2. Classification des signaux
+Selon leurs propriétés, plusieurs modes de classification des signaux peuvent être
+envisagés :
+    Classification phénoménologique:
+         Les signaux determinists
+         Les signaux aléatoires
+
+    Classification énergétique:
+        Les signaux à énergie finie
+        Les signaux à puissance moyenne finie
+
+    Classification morphologique
+        Les signaux analogiques
+        Les signaux quantifiés
+        Les signaux échantillonnés
+        Les signaux numériques
+
+    Classification spectrale:
+        Les signaux de basses fréquences
+        Les signaux de hautes fréquences
+        Les signaux à bande étroite
+                                                                           6
+        Les signaux à large bande
+                    2. Classification des signaux
+    2.1 Classification phénoménologique :
+
+Selon la nature de l'évolution du signal en fonction du temps. Il apparaît deux types
+de signaux:
+
+   Les signaux déterministes: ou signaux certains, leur évolution en fonction du
+   temps peut être parfaitement modélisé par une fonction mathématique.
+    On retrouve dans cette classe les signaux périodiques, les signaux transitoires,
+les signaux pseudo-aléatoires, etc
+
+
+   Les signaux aléatoires : leur comportement temporel est imprévisible.
+   Il faut faire appel à leurs propriétés statistiques pour les décrire.
+   Si leurs propriétés statistiques sont invariantes dans le temps, on dit qu'ils sont
+stationnaires.
+
+
+
+
+                                                                                 7
+                  2. Classification des signaux
+    2.2 Classification énergétique :
+
+Selon l'énergie des signaux, on distingue:
+
+  Les signaux à énergie finie: possèdent une puissance moyenne nulle et une
+  énergie finie
+      comprennent les signaux de type transitoire        soient déterministes ou
+      aléatoires (exemple une impulsion carré ou gaussienne)
+
+
+
+  Les signaux à puissance moyenne finie: possèdent une énergie infinie et sont
+  donc physiquement irréalisable
+      englobent les signaux de type permanent, périodique, déterministe et les
+      signaux aléatoires permanents.
+
+
+
+
+                                                                        8
+                    2. Classification des signaux
+    2.3 Classification morphologique:
+
+Selon que le signal x(t) ou la variable t est continu ou discret ( tk=kT ) on distingue
+quatre types de signaux:
+   Le signal à amplitude et temps continus appelé couramment signal analogique.
+   Le signal à amplitude discret et temps continu appelé signal quantifié.
+   Le signal à amplitude continue et temps discret appelé signal échantillonné.
+   Le signal à amplitude discret et temps discret appelé signal numérique
+
+
+
+
+                                                                                 9
+                   2. Classification des signaux
+   2.4 Classification spectrale:
+
+ L'analyse spectrale d'un signal ( ou la répartition énergétique en fonction de la
+ fréquence ) conduit à une classification:
+
+      Signaux de basses fréquences
+      Signaux de hautes fréquences
+      Signaux à bande étroite
+      Signaux à large bande
+
+                      3. Signaux particuliers
+   Modèle mathématique :
+
+
+variables x(t) ;x(i,j) ; x(i,j,t).
+        x(t) est le plus courant : la variable t est usuellement le temps mais elle
+        peut aussi représenter une autre grandeur (une distance par exemple).
+
+       sous cette forme par un capteur approprié : microphone-signal acoustique,
+       caméra- signal vidéo.                                              10
+                        3. Signaux particuliers
+   Afin de simplifier les opérations ainsi que les formules obtenues, certains signaux
+   fréquemment rencontrés en traitement du signal dispose d'une modélisation
+   propre:
+1. Fonction signe:
+
+
+
+
+                                    Par convention la valeur à l'origine est nulle.
+2. Fonction echelon:
+                                                      Par convention on admet u(0)=1/2
+                                                      Dans certais, u(0)=1 est préférable
+
+
+
+3. Fonction rampe:
+
+
+
+
+                                                                                    11
+                     3. Signaux particuliers
+4. Fonction rectangulaire:
+                                                  On l'appelle aussi fonction porte.
+                                                  Elle sert de fonction de fenêtrage
+                                                  élémentaire
+
+
+
+5. Impulsion de Dirac:
+
+
+
+
+  L'impulsion de Dirac correspond à une fonction porte dont la largeur T tendrait
+  vers 0 et dont l'aire est égale à 1
+                                  t) comme la dérivée de la fonction échelon
+
+
+
+                                                                           12
+                       3. Signaux particuliers
+6. Peigne de Dirac:
+                                                           On appelle peigne de Dirac
+                                                           une succession périodique
+                                                                       de Dirac.
+T est la période du peigne.
+Cette suite est parfois appelée train d'impulsions ou fonction d'échantillonnage.
+Ce type de signal est principalement utilisé en échantillonnage
+
+7. Fonction sinus cardinal:
+
+
+
+
+                              Cette fonction joue un rôle très important en
+                                           traitement du signal
+
+                                                                              13
+               4. Representation Fréquentielle
+On a pour habitude de décrire les signaux en fonction de la variable temporelle
+t car notre perception des phénomènes physiques nous y incite.
+
+En électronique, la connaissance des propriétés spectrales d'un signal est
+primordiale.
+
+On utilise souvent une représentation en fonction de la fréquence (le spectre)
+pour caractériser un signal ou un système.
+
+Les outils de traitement des signaux nous aident dans cette tâche.
+
+
+
+
+                                                                             14
+        Chapitre II
+
+   L’analyse des signaux
+
+     1. Série de Fourier
+2. Transformation de Fourier
+3. Transformation de Laplace
+   4. Transformation en Z
+    5. Notion de Filtrage      15
+                    1. Série de Fourier
+Série de Fourier:
+
+ La décomposition en série de Fourier permet de décomposer un signal en somme
+  de sinusoïdes
+ On utilise principalement les séries de Fourier dans le cas des signaux périodiques
+ Elles permettent ainsi de passer facilement du domaine temporel au domaine
+  fréquentiel
+ Cette décomposition du signal permet d’analyser le contenu fréquentiel d’un signal
+  et déterminer son spectre
+ Pour pouvoir être décomposable, un signal doit être à variations bornées.
+
+ Soit f(t) une fonction du temps t périodique, de période T, on montre que f(t) peut
+  s'écrire :
+
+
+
+
+                                                                                        16
+                   1. Série de Fourier
+ Soit f(t) une fonction du temps t périodique, de période T, on montre que f(t) peut
+  s'écrire :
+
+
+
+
+ ou av, an et bn sont les coefficients de la série de Fourier, et  est la fréquence
+  fondamentale
+ Les fréquences qui sont des multiples de        sont appelés des harmoniques:
+ Ex :     est la deuxième harmonique
+ Ex :     est la cinquième harmonique
+ Les coefficients sont calculés selon :
+
+
+
+
+                                                                                        17
+                    1. Série de Fourier
+ Exemple d’application:
+
+Calculer la série de Fourier du signal périodique suivant:
+
+
+
+
+L'equation de v(t) entre 0 et T est :
+
+
+
+ Solution:
+
+L'equation pour av est :
+
+
+                                                             18
+                  1. Série de Fourier
+ Solution:
+On calcule an :
+
+
+
+
+On calcule bn :
+
+
+
+
+                                        19
+                   1. Série de Fourier
+ Propriétés:
+
+ Pour les fonctions paires:
+
+
+
+
+ Pour les fonctions impaires:
+
+
+
+
+                                         20
+                   1. Série de Fourier
+ Expression polaire:
+
+ Cette nouvelle écriture s'obtient en posant:
+
+
+
+
+ En remplaçant dans la formule de la série de Fourier on trouve:
+
+
+
+
+                                                                    21
+                    1. Série de Fourier
+ Développement en termes complexes
+
+ il est possible d'obtenir une écriture complexe de la série de Fourier:
+
+ On pose:
+
+ On obtient alors :
+
+
+
+
+ Les coefficients complexes Sn sont reliés aux coefficients an et bn par les relations
+  suivantes:
+
+
+
+
+                                                                                    22
+             2. Transformée de Fourier
+ une généralisation de la décomposition de série de Fourier à tous les signaux
+Déterministes
+
+ Elle permet d’obtenir une représentation en fréquence (représentation spectrale) de
+  ces signaux.
+ Elle exprime la répartition fréquentielle de l’amplitude, de la phase et de l’énergie
+  (ou de la puissance) des signaux considérés.
+
+ Soit s(t) un signal déterministe. Sa transformée de Fourier est une fonction,
+  généralement complexe, de la variable f et définie par:
+
+                          S
+
+ Si cette transformée existe, la transformée de Fourier inverse est donnée par:
+
+                         s
+
+ S  et s   sont deux descriptions équivalentes (temporelle ou fréquentielle) du
+  même signal.                                                                       23
+           2. Transformée de Fourier
+ Propriétés:
+
+
+
+
+                                       24
+              2. Transformée de Fourier
+ Propriétés:
+
+ Parité: si s(t) est un signal réel et pair alors X(f) est réelle et paire
+          si s(t) est un signal réel et impair alors X(f) est imaginaire pure et impaire
+
+ Dualité de la TF:
+
+S
+
+s                            s
+
+ En intervertissant les variables temporelles et fréquentielles, on obtient:
+ s
+
+ Egalité de Parceval :
+Pour un signal d’énergie finie, l’énergie du signal est identique dans les domaines
+temporel et fréquentiel:
+
+
+                                                                                           25
+             2. Transformée de Fourier
+ Propriétés:
+
+ Convolution :
+ Le produit de convolution d’un signal s(t) par un autre h(t) est donné par:
+
+
+
+ Transformée de Fourier de Convolution:
+
+
+
+
+                                                                                26
+           2. Transformée de Fourier
+ TF de signaux :
+
+
+
+
+                                       27
+              2. Transformée de Fourier
+ Exemple TF de rect:
+
+
+
+
+Solution: ?
+
+
+
+
+                                          28
+            2. Transformée de Fourier
+ Exemple TF de rect:
+
+
+
+
+Solution:
+
+
+
+
+                                        29
+              3. Transformée de Laplace
+ Il n’est pas toujours possible de calculer une transformée de Fourier car dans certains cas, son
+  intégrale ne converge pas vers une valeur finie
+
+ C’est le cas par exemple d’un signal constant (sur [− , + ]) ou de la réponse impulsionnelle
+  d’un système instable (qui peut tendre vers l’infini)
+
+ Dans ce cas, la transformée de Laplace est utile car elle prolonge la définition de la
+  transformée de Fourier. Elle peut alors analyser la stabilité d’un système.
+
+ La transformée de Laplace d’un signal à temps continu x(t) est :
+
+
+
+
+ où                    est la variable de Laplace.
+
+ Cette formule est très semblable à la transformée de Fourier, à la différence que l’imaginaire
+  pur de la transformée de Fourier est remplacé par le complexe de la transformée de Laplace.
+
+                                                                                              30
+              3. Transformée de Laplace
+Transformée inverse :
+
+ La transformée de Laplace inverse de X(s) est :
+
+ Propriétés:
+
+ Les propriétés de la transformée de Laplace sont similaires à celles de la transformée de
+  Fourier.
+On note a et b deux constantes, x, x1 et x2 des signaux et X, X1 et X2 leurs transformées de
+Laplace respectives :
+
+     Linéarité :
+
+     Translation:
+
+     Convolution:
+
+     Dérivée temporelle:
+
+     Dilatation:                                                                              31
+3. Transformée de Laplace
+
+
+
+
+                            32
+3. Transformée de Laplace
+
+
+
+
+                            33
+         3. Transformée de Laplace
+ Exemples d’application:
+
+
+
+
+                                     34
+         3. Transformée de Laplace
+ Solutions:
+
+
+
+
+                                     35
+         3. Transformée de Laplace
+ Solutions:
+
+
+
+
+                                     36
+         3. Transformée de Laplace
+ Solutions:
+
+
+
+
+                                     37
+         3. Transformée de Laplace
+ Solutions:
+
+
+
+
+                                     38
+         3. Transformée de Laplace
+ Solutions:
+
+
+
+
+                                     39
+         3. Transformée de Laplace
+ Solutions:
+
+
+
+
+                                     40
+         3. Transformée de Laplace
+ Solutions:
+
+
+
+
+                                     41
+                    4.Transformée en Z
+  Introduction
+ Le traitement numérique de l’information apporte de nombreux avantages techniques ainsi
+  qu’une flexibilité accrue dans beaucoup de domaine
+
+ Le traitement du signal par transformée de Fourier pose cependant un certain nombre de
+  problèmes
+
+ En effet un ordinateur ne peut traiter que des signaux numériques, ceux-ci sont obtenus
+  après un échantillonnage et une quantification
+
+ Leur étude devra tenir compte des effets induits sur le spectre par ces deux techniques.
+De plus, un calcul de transformée de Fourier est une somme d’une infinité d’échantillons
+
+ Le temps nécessaire ainsi que la mémoire de l’ordinateur vont forcément emmener certaines
+  contraintes à ce niveau.
+                                                                                     42
+          Signaux à temps discret usuels
+ Impulsion unité ou impulsion de Kronecker:
+
+
+
+
+ Echelon unité:
+
+
+
+
+ Rampe unité:
+
+
+
+
+                                               43
+                    4. Transformée en Z
+ La transformée en z ,X(z), d’un signal discret x(k) est donnée par:
+
+
+                                                          La transformée en Z bilatérale
+
+
+
+ Pour les signaux x(k) qui ne sont définis que pour k ≥ 0, la définition peut se restreindre
+  à la transformée en z unilatérale :
+
+
+
+ La définition de la transformée en z s’inspire directement de celle de la transformée de
+  Laplace,
+ Autrement dit, la transformée en Z est l’équivalent discret de la transformée de Laplace
+
+ Elle ressemble à la transformée de Fourier discrète :
+
+
+                                          →
+                                                                                             44
+                   4. Transformée en Z
+ Lien entre transformée de Laplace et transformée en Z :
+
+     Pour un signal échantillonné x(kTe)=x(k), la transformée de Laplace est donnée par:
+
+
+
+     En posant
+
+
+ La transformée en Z peut donc être vue comme la transformée de Laplace appliquée à un
+  signal échantillonné (idéalement) dans laquelle on a effectué le changement de variable :
+
+
+ Lien entre transformée de Fourier et transformée en Z :
+
+     Il existe une relation entre la transformée en Z bilatère et la transformée de Fourier
+      d’un signal à temps discret :
+
+
+
+     Avec Te la période d’échantillonnage du signal                                           45
+                    4. Transformée en Z
+ Propriétés:
+
+ Les propriétés de la transformée en Z sont similaires à celles des transformées de Fourier
+  et de Laplace. On note a,b et d des constantes, x, y, u et g des signaux et X, Y, U et G
+  leurs transformées en Z respectives:
+
+      Linéarité:
+
+      Translation:
+
+
+      Convolution:
+
+
+ La transformée en Z inverse de X(z) est :
+
+ Pour un filtre numérique de réponse impulsionnelle h[n], la transformée en Z de h est la
+  fonction de transfert du filtre et exprime le quotient des transformées en Z de la sortie
+  sur l’entrée x:
+                                                                                              46
+                   4. Transformée en Z
+ Exemples d’application:
+
+ Trouver la transformée en z de signal Impulsion unité:
+
+
+
+ Trouver la transformée en z de signal Echelon unité:
+
+
+ Solution:
+
+
+
+
+                                                           47
+                   4. Transformée en Z
+ Exemples d’application:
+
+1. Trouver la transformée en z de signal Impulsion unité:
+
+
+2. Trouver la transformée en z de signal Echelon unité:
+
+
+ Solution:
+
+1. La transformée en z de signal Impulsion unité:
+
+
+
+
+2. La transformée en z de signal Echelon unité:
+
+
+
+
+                                                            48
+                     4. Transformée en Z
+ Méthodes de calcul de la transformée en z:
+
+ Il y’a de tables où les transformées en z d’un certain nombre de signaux de base sont
+  données
+
+ Un signal ne figurant pas dans la table peut souvent s’exprimer par une combinaison
+  linéaire de signaux élémentaires dont les transformées sont alors dans la table
+
+ Ces dernières, combinées linéairement, permettent, en faisant usage de la propriété de
+  linéarité, d’obtenir la transformée en z recherchée.
+
+
+ Exemple d’application:
+
+Calculer la transformée en z du signal discret x(k) résultant de l’échantillonnage du signal
+analogique:
+
+
+
+
+                                                                                               49
+4. Transformée en Z
+
+
+
+
+                      50
+                      4.Transformée en Z
+ Solution:
+
+
+
+
+ On a:
+
+
+
+ La transformée en z étant une opération linéaire, on peut écrire :
+
+
+ En utilisant la table:
+
+
+
+
+                                                                       51
+                   4. Transformée en Z
+ Exemple d’application sur la transformée en Z inverse:
+
+
+
+
+ Solution:
+
+
+
+
+                                                           52
+                  5. Notion de Filtrage
+ Le filtrage est une forme de traitement de signal qui modifie le spectre de fréquence
+  et/ou la phase du signal présent en entrée du filtre et donc par conséquent sa forme
+  temporelle
+
+ Il peut s’agir soit:
+      d’éliminer ou d’affaiblir des fréquences parasites indésirables
+      d’isoler dans un signal complexe la ou les bandes de fréquences utiles
+
+ On classe les filtres en deux grandes familles :
+    les filtres numériques réalisés à partir de structure intégrée microprogrammable
+      (DSP)
+    les filtres analogiques réalisés à partir de composants passifs (résistance,
+       inductance, condensateur) ou actifs (AIL).
+
+ Le comportement d’un filtre est défini par l’étude fréquentielle de la fonction de
+  transfert entre la tension de sortie et la tension d’entrée du filtre.
+ On le caractérise par l’amplification et le déphasage qu’il apporte sur les différents
+  harmoniques du signal d’entrée.
+
+                                                                                           53
+                    5. Notion de Filtrage
+
+
+ Excitation/Réponse
+L’entrée d’un système s’appelle l’excitation et la sortie la réponse
+
+ Filtre analogique
+Soit X et Y deux espaces de signaux à temps continu. Un système linéaire est invariant dans
+le temps s’il existe une fonction h : telle que
+
+
+On appelle un tel système un filtre analogique de réponse impulsionnelle h.
+
+ Si on applique l’impulsion de Dirac comme excitation à l’entrée du système, on retrouve
+  bien y(t)= h(t) comme réponse en sortie.
+
+
+ La réponse impulsionnelle h(t) d’un filtre est sa réponse à l’impulsion unité
+                                                                                              54
+                    5. Notion de Filtrage
+
+
+ Fonction de transfert
+Soit un filtre à temps continue. La fonction de transfert du filtre est la transformée de Laplace
+de sa réponse impulsionnelle.
+ Pour un filtre de réponse impulsionnelle h(t ), on la note en général H(p).
+
+ La réponse en fréquence d’un filtre donne un sens essentiel à la notion de filtrage.
+
+ En effet, notons h la réponse impulsionnelle d’un filtre. On a vu que la réponse en sortie
+  y(t) d’un filtre s’obtient par définition comme la convolution de l’entrée x(t ) par la réponse
+  impulsionnelle h(t ) :
+
+
+ Si l’on prend la transformée de Fourier de l’équation précédente, on trouve :
+                                    Y
+                                                                                               55
+                    5. Notion de Filtrage
+ Exemple : le filtre RC
+
+Prenons pour exemple le filtre RC de la figure suivante:
+
+
+
+
+La tension v(t ) aux bornes du condensateur est donnée par l’équation différentielle:
+
+
+En utilisant la transformée de Laplace et ses propriétés, la transformée de Laplace de
+l’équation s’écrit :
+
+On trouve :                           et la function de transfert vaut:
+
+il suffit d’inverser pour obtenir la réponse impulsionnelle du filtre RC
+£ est la fonction Échallon u(t)
+                                                                                         56
+               6. Notion de Modulation
+ Le principe de modulation d’un signal est essentiellement utilisé pour la transmission
+  des signaux
+ Il permet d’adapter le message à transmettre au canal de transmission
+
+ Par exemple, en radio, le message transmis par voie hertzienne est un message audio
+  dont le spectre sera compris dans la bande [20Hz, 20kHz].
+
+ La réception d'un tel signal nécessite des antennes dont les dimensions sont du même
+  ordre de grandeur que la longueur d'onde du signal (en général de l'ordre de ½ )
+
+ Ainsi, l’objectif est de se servir d’un signal de fréquence importante pour transmettre le
+  message afin de réduire à des proportions raisonnable la taille des antennes
+
+ Le but de la modulation est donc de translater le spectre d'un signal basses fréquences
+  (BF) vers les hautes fréquences (HF)
+
+ La radio , la télévision , les lignes téléphoniques utilisent le procédé de modulation
+
+
+                                                                                               57
+                6. Notion de Modulation
+ Le signal HF utilisé pour transporter le message est appelé la porteuse
+
+ Le message, dont on se sert pour moduler une des caractéristiques de la porteuse, est appelé
+  le modulant
+
+ Si la porteuse est de forme sinusoïdale, elle accepte comme expression :
+
+
+
+
+ Pour transporter le message, on ne peut donc jouer que sur deux paramètres:
+
+      l’amplitude Up : on effectue alors une modulation d’amplitude
+
+      la phase ϕ : on effectue alors une modulation angulaire (phase ou fréquence).
+
+ La démodulation est l’opération inverse de la modulation
+ Elle consiste à reconstruire le signal modulant à partir du signal modulé
+ La qualité d’une modulation est déterminée par la facilité à récupérer le signal modulant et
+  par son immunité aux bruits.
+                                                                                             58
+                    6. Notion de Modulation
+Modulation d’amplitude:
+
+ Le principe consiste à moduler l’amplitude de la porteuse Sp(t) par le signal message m(t):
+
+    
+    Dans le cas où le message à une forme sinusoïdale:
+
+    
+
+    
+
+ Son amplitude sera donc comprise entre +Um.Up et -Um.Up.
+
+ Le spectre du signal modulé est donc :
+
+
+
+
+                                                                                           59
+                 6. Notion de Modulation
+Modulation d’amplitude:
+
+
+
+
+                                           60
+                     6. Notion de Modulation
+Modulation d’amplitude:
+
+ La modulation d’amplitude réalise donc une transposition en fréquence du signal message
+
+ Elle est réalisée à partir d’une simple multiplication.
+
+ A noter que si l’on veut transmettre un signal de fréquence fm, la bande passante nécessaire
+  est de 2.fm.
+ La récupération du message par démodulation implique de réaliser l’opération inverse
+
+ Il faut donc multiplier le signal modulé par la porteuse pour refaire une transposition en
+  fréquence puis isoler le message par filtrage
+
+
+
+
+                                                                                               61
+   Chapitre III
+
+  Numérisation
+
+  1. Introduction
+2. Echantillonnage
+ 3. Quantification
+     4. Codage
+                     62
+                        1. Introduction
+ L’importance des systèmes numériques de traitement de l’information ne cesse de croître
+  (radio, télévision, téléphone, instrumentation…).
+ Ce choix est souvent justifié par des avantages techniques tels que:
+     la grande stabilité des paramètres,
+     une excellente reproductibilité des résultats
+     des fonctionnalités accrues
+
+ Le monde extérieur étant par nature ‘’analogique’’, une opération préliminaire de conversion
+  analogique numérique est nécessaire.
+ La conversion analogique numérique est la succession de trois effets sur le signal analogique
+  de départ :
+          l’échantillonnage pour rendre le signal discret
+     la quantification pour associer à chaque échantillon une valeur
+ le codage pour associer un code à chaque valeur.
+
+
+
+
+                                                                                            63
+                     2. Echantillonnage
+ Définition:
+
+ L’échantillonnage consiste à prélever à des instants précis, le plus souvent équidistants, les
+valeurs instantanées d’un signal.
+ Le signal analogique s(t), continu dans le temps, est alors représenter par un ensemble de
+   valeur discrètes :
+
+ Avec n: entier;     Te: période de échantillonnage
+
+ Cette opération est réalisée par un échantillonneur souvent symbolisé par un interrupteur.
+
+
+
+
+                                                                                               64
+                    2. Echantillonnage
+ Echantillonnage idéal:
+
+ L’échantillonnage idéal est modélisé par la multiplication du signal continu s(t) et d’un peigne
+de Dirac de période Te:
+
+
+
+ Le spectre du signal échantillonné est donc le suivant :
+
+
+
+
+ On obtient donc un spectre infini qui provient de la périodisation du spectre du signal
+  d’origine autour des multiples de la fréquence d’échantillonnage.
+
+
+
+
+                                                                                             65
+                     2. Echantillonnage
+ On voit sur le spectre du signal échantillonné qu’il est possible de restituer le signal original
+par un simple filtrage passe-bas
+
+ Si fM, la fréquence maximale du spectre du signal à échantillonner, est supérieure à fe/2, la
+restitution du signal original sera impossible car il va apparaître un recouvrement spectrale lors
+ de l’échantillonnage. On dit qu’on est en sous-échantillonnage
+
+
+ Le théorème de SHANNON:
+
+ montre que la reconstitution correcte d’un signal nécessite que la fréquence d’échantillonnage
+  fe soit au moins deux fois plus grande que la plus grande des fréquences fMdu spectre du
+  signal :
+
+
+ S’il y a un problème pour choisir la fréquence d'échantillonnage:
+     On se fixe donc en pratique une fmax à partir de laquelle on estime la représentation de
+        notre signal satisfaisante pour les applications que l’on veut en faire.
+     Puis on effectue un filtrage passe-bas (à fmax) avant l’échantillonnage afin de remédier
+        aux repliements de spectre. On appelle ce filtre un filtre antirepliement.
+
+                                                                                                66
+                     2. Echantillonnage
+ Exemple:
+
+ Le téléphone, le spectre audio est limite a l’intervalle de fréquence [0-2500] Hz, afin que le
+signal puisse être reconstitue correctement après être échantillonne a la fréquence fe=6 KHz
+
+ Le filtre anti-repliement sert a limiter la fréquence maximale contenue dans le signal continu,
+  avant que celui-ci soit échantillonné.
+
+
+
+
+ Spectre d’un signal échantillonné (cas ou fmax > fe/2): le spectre du signal obtenu ne
+  correspond plus au spectre du signal initial.                                               67
+                    2. Echantillonnage
+ Si fe>2fc, il y a sur-échantillonnage.
+ Alors les motifs successifs obtenus par périodisation du spectre sont disjoints et éloignés
+  l’un de l’autre.
+ Le filtrage passe-bas pour la récupération du signal est facilité. Plus on prendra d’échantillons
+  par période, plus le signal sera facile à reconstruire
+
+ Echantillonnage réel :
+
+ En pratique, La modélisation de l’échantillonnage par un peigne de Dirac est erronée
+
+ En fait, chaque impulsion va avoir une durée très courte τ
+
+ L’échantillonnage peut donc être modélisé par la multiplication du signal par une suite de
+  fonction rectangle (ou porte) de largeur τ.
+
+
+
+
+                                                                                              68
+                    2. Echantillonnage
+ Echantillonnage réel :
+ L’expression du signal d’échantillonnage devient donc:
+
+
+
+ Et par conséquent, sa transformée de Fourier est égale à :
+
+ Comme l’expression du signal échantillonné est :
+
+ Sa transformée de Fourier devient :
+
+
+
+ On retrouve la même allure de spectre modulé en amplitude par une fonction en sinus
+  cardinale:
+
+
+
+
+                                                                                 69
+                    2. Echantillonnage
+ Echantillonnage réel :
+
+ Pour se rapprocher d’un échantillonnage idéal et qu’ainsi le signal soit facilement
+  reconstructible:
+          il faut que τ soit le plus petit possible
+
+           Dans le cas où τ est du même ordre de grandeur que fe, il faudra fe >> 2fM
+
+
+
+
+                                                                                        70
+                         3. Quantification
+ Définition:
+
+ La quantification d'un signal analogique consiste a remplacer l’infinité de valeurs différentes
+  par un nombre fini Nq de valeurs
+ Si ces dernières sont équidistantes, on parle de quantification linéaire, et la distance qui sépare
+  2 valeurs consécutives possibles est appelée pas de quantification p.
+
+
+
+
+ A chaque instant d'echantillonnage n Te (n nombre entier), le signal x(t) est remplacé par la
+   valeur la plus proche parmi les valeurs possibles du signal quantifie.
+ On peut adopter une notation permettant de distinguer d'une part,
+x(n) = xn = x(nTe) = x*(t), signal échantillonné de x(t), et sa version quantifiée d'autre part, notée
+souvent xn.
+ La quantification des échantillons est effectuée par un Convertisseur Analogique Numérique
+   (CAN ou ADC).                                                                           71
+                      3. Quantification
+ Caractéristiques d’un CAN:
+
+ Le convertisseur est caractérisé par son pas p, en volt
+
+ C’est la plus petite variation du signal que le CAN peut détecter
+
+ soit l’écart entre deux niveaux de quantification :
+
+           Plage de mesure de la tension analogique = gamme de valeur
+
+ Exemple de pas : Avec un convertisseur 4 bits (soit   valeurs) et une plage de tension de
+  10 V
+     le pas de numérisation est : p            = 0.625 v
+
+
+
+
+                                                                                   72
+                               4. Codage
+ Le codage consiste à associer à un ensemble de valeurs discrètes un code composé d’éléments
+  binaires.
+ Dans un système numérique, chaque circuit électronique qui le compose peut produire un
+  signal numérique avec deux niveaux de tension électrique :
+ une tension basse, codée 0,
+ une tension haute, codée 1.               On parle de codage binaire.
+
+ Un bit est la plus petite unite d’information numérique. Il ne peut prendre que deux valeurs
+  (0 ou 1)
+
+ Avec un bit, on ne peut donc représenter que deux états différents, 0 ou 1
+
+ On peut étendre cette progression et énoncer une loi fondamentale : n bits              𝒏
+
+états différents.
+ l’unité d’information composée de 8 bits constitue l’octet.
+       1 octet = 8 bits soit 𝟖 = 256 états différents
+
+
+
+
+                                                                                     73
+                           4. Codage
+ Représentation d’un nombre en binaire:
+
+
+
+
+                                           74
+                                Numérisation
+Exercice d’application:
+On considère un signal analogique suivant:
+
+
+
+
+1- Numériser ce signal en utilisant un CAN a trois bits de fréquence d’échantillonnage 20Hz.
+2- Restituer le signal numérique obtenu en utilisant un CNA de mêmes propriétés que le CAN
+utilise.
+
+                                                                                   75
+                                 Numérisation
+Solution:
+1- Numérisation :
+- Calculer la période d’échantillonnage
+    Echantillonner selon la période Te
+- On fait une quantification de pas p                      = 0.25 v
+- On fail le codage binaire en remplaçant chaque valeur numérique par un nombre en binaire .
+                          Tension (v)           Nombre
+                                                Binaire
+                          0                     000
+                          0.25                  001
+                          0.5                   010
+                          0.75                  011
+                          1                     100
+                          1.25                  101
+                          1.5                   110
+                          1.75                  111
+
+- Le signal numérique :
+010 010 011 100 101 100 011 011 011 100 101 110 111 111
+
+
+
+
+                                                                                   76
+                    Numérisation
+Solution:
+1- Numérisation :
+
+
+
+
+2- LA RESTITUTION
+
+
+
+
+                                   77
+

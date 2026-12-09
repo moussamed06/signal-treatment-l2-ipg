@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>13 · Digitization workshop · Signal Processing, Explained</title>
+<meta name="description" content="A complete ADC and DAC workshop in English: the slide exercise solved step by step (3-bit ADC at 20 Hz), the DAC staircase, how to choose the sampling frequency and number of bits, memory and bit-rate calculations, alias identification, error bounds, an interactive digitizer, practice problems and quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="13" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter III · Lesson 13 · Slides 75–77</p>
+ <h1>Digitization workshop: ADC and DAC end to end</h1>
+ <p class="lede">Lessons 11 and 12 gave the theory; here we put it to work. We solve the slides' complete exercise line by line (sample, quantize, code, then rebuild with a DAC), learn a recipe for choosing the sampling frequency and the number of bits, and practise on realistic design problems.</p>
+ <div class="facts"><span><b>You need</b> Lesson 11 (sampling, aliasing), Lesson 12 (step, codes, bit rate)</span><span><b>Time</b> about 90 min</span><span><b>Next</b> beyond the slides: the DFT and the FFT</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<h2 id="statement">The slide exercise (slides 75–77)</h2>
+<div class="card key"><span class="t">Statement</span>An analog signal is drawn on a graph over $0\le t\le0.65$ s (it rises from 0.5 V to about 1.75 V, with a small dip and a bump in between).
+<ol class="steps"><li>Digitize this signal with a <b>3-bit ADC</b> at a sampling frequency of $f_e=20$ Hz.</li>
+<li>Restore the digital signal obtained with a <b>DAC with the same properties</b> as the ADC.</li></ol></div>
+<p>The slide's graph is a picture, so the exact curve is not in the slide text. What the slide <i>does</i> give is the final answer, the 14 codes, so we can check our work against it. Below, the "readings" of the curve at the sampling instants are read off the graph to about 0.02 V. They are consistent with the slide's codes, and the codes are what matter.</p>
+<div class="card intuition"><span class="t">The recipe in four lines</span>
+<ol class="steps">
+<li><b>Sampling:</b> $T_e=1/f_e$; read $x(kT_e)$.</li>
+<li><b>Quantization:</b> $p=\text{range}/2^N$; round each reading to a multiple of $p$.</li>
+<li><b>Coding:</b> write the level number $x_q/p$ in $N$-bit binary.</li>
+<li><b>Restitution:</b> DAC output $V=p\times\text{code}$, held for $T_e$; then smooth.</li>
+</ol></div>
+
+<h2 id="step1">Step 1: sampling</h2>
+<div class="card ex"><span class="t">Sampling period and instants</span>
+$$T_e=\frac1{f_e}=\frac1{20}=0.05\ \text{s}=50\ \text{ms}$$
+Samples at $t=0,\ 50,\ 100,\dots,650$ ms: $t_k=kT_e$ with $k=0,1,\dots,13$. The number of samples is $\frac{0.65}{0.05}+1=14$ (the "+1" counts the sample at $t=0$): exactly the 14 codes of the slide.</div>
+<p><b>Is $f_e=20$ Hz reasonable?</b> The signal changes slowly: its bump and dip each last about 0.2 s, i.e. frequencies of a few hertz (say $f_M\approx5$ Hz). Shannon needs $f_e\gt2f_M\approx10$ Hz, so 20 Hz gives about 4 samples per fastest feature. Fine, but not generous. The anti-aliasing filter would pass up to 5–10 Hz and stop everything above $f_e-f_M=10$–15 Hz.</p>
+
+<h2 id="step2">Step 2: quantization</h2>
+<div class="card ex"><span class="t">Step and levels</span>
+The signal lives between 0 and 2 V, so the range is 2 V. With $N=3$ bits there are $2^3=8$ levels:
+$$p=\frac{\text{range}}{2^N}=\frac2{2^3}=\frac28=0.25\ \text{V}$$
+Levels: $0,\ 0.25,\ 0.5,\ 0.75,\ 1,\ 1.25,\ 1.5,\ 1.75$ V. The top level is $1.75=2-p$, not 2 V (Lesson 12). The maximum rounding error is $p/2=0.125$ V.</div>
+<p>The slide's code table is simply the binary numbers $0$ to $7$ next to the level they represent:</p>
+<table class="stack"><thead><tr><th>Level $k$</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr></thead><tbody>
+<tr><td>Voltage $kp$ (V)</td><td>0</td><td>0.25</td><td>0.5</td><td>0.75</td><td>1</td><td>1.25</td><td>1.5</td><td>1.75</td></tr>
+<tr><td>Binary code</td><td>000</td><td>001</td><td>010</td><td>011</td><td>100</td><td>101</td><td>110</td><td>111</td></tr></tbody></table>
+
+<h2 id="step3">Step 3: coding every sample</h2>
+<p>For each sample: divide the reading by $p$, round to the nearest integer $k$, write $k$ in 3-bit binary.</p>
+<table class="stack"><thead><tr><th>$k$</th><th>$t$ (ms)</th><th>Reading $x$ (V)</th><th>$x/p$</th><th>Code</th><th>DAC output (V)</th></tr></thead><tbody>
+<tr><td>0</td><td>0</td><td>0.50</td><td>2.00</td><td>010</td><td>0.50</td></tr>
+<tr><td>1</td><td>50</td><td>0.55</td><td>2.20</td><td>010</td><td>0.50</td></tr>
+<tr><td>2</td><td>100</td><td>0.80</td><td>3.20</td><td>011</td><td>0.75</td></tr>
+<tr><td>3</td><td>150</td><td>1.03</td><td>4.12</td><td>100</td><td>1.00</td></tr>
+<tr><td>4</td><td>200</td><td>1.22</td><td>4.88</td><td>101</td><td>1.25</td></tr>
+<tr><td>5</td><td>250</td><td>0.98</td><td>3.92</td><td>100</td><td>1.00</td></tr>
+<tr><td>6</td><td>300</td><td>0.78</td><td>3.12</td><td>011</td><td>0.75</td></tr>
+<tr><td>7</td><td>350</td><td>0.70</td><td>2.80</td><td>011</td><td>0.75</td></tr>
+<tr><td>8</td><td>400</td><td>0.80</td><td>3.20</td><td>011</td><td>0.75</td></tr>
+<tr><td>9</td><td>450</td><td>1.05</td><td>4.20</td><td>100</td><td>1.00</td></tr>
+<tr><td>10</td><td>500</td><td>1.28</td><td>5.12</td><td>101</td><td>1.25</td></tr>
+<tr><td>11</td><td>550</td><td>1.47</td><td>5.88</td><td>110</td><td>1.50</td></tr>
+<tr><td>12</td><td>600</td><td>1.72</td><td>6.88</td><td>111</td><td>1.75</td></tr>
+<tr><td>13</td><td>650</td><td>1.80</td><td>7.20</td><td>111</td><td>1.75</td></tr></tbody></table>
+<div class="card key"><span class="t">The digital signal (slide 76)</span>
+<p style="margin:0;font:600 17px 'Space Grotesk',monospace;word-spacing:6px;overflow-wrap:anywhere">010 010 011 100 101 100 011 011 011 100 101 110 111 111</p>
+<p style="margin:8px 0 0">14 samples $\times$ 3 bits $=42$ bits. Bit rate $N f_e=3\times20=60$ bit/s. Memory: $42/8=5.25$ bytes, so 6 bytes in practice.</p></div>
+<p>Notice the two samples that look "wrong" at first sight: $x_1=0.55$ gives code 010, the same as $x_0=0.50$ (the 0.05 V rise is smaller than a step: information lost), and the last one, 1.80 V, gives $7.2\to7$, i.e. 111, not 8 (out of range).</p>
+
+<h2 id="step4">Step 4: restitution with a DAC (slide 77)</h2>
+<p>The DAC applies $V=p\times\text{code}$ (Lesson 12). Each code is converted to its voltage (last column above) and <b>held</b> constant for one sampling period $T_e=50$ ms until the next code arrives, so the output is a staircase:</p>
+<div class="card ex"><span class="t">DAC output, interval by interval</span>
+$[0,50)$ ms: 0.50 V · $[50,100)$: 0.50 · $[100,150)$: 0.75 · $[150,200)$: 1.00 · $[200,250)$: 1.25 · $[250,300)$: 1.00 · $[300,350)$: 0.75 · $[350,400)$: 0.75 · $[400,450)$: 0.75 · $[450,500)$: 1.00 · $[500,550)$: 1.25 · $[550,600)$: 1.50 · $[600,650)$: 1.75 · $[650,700)$: 1.75 V.</div>
+<p>(Draw this on the graph with the same axes as the original: that is what slide 77 shows, and the demo below draws it for you.) What do we see?</p>
+<ul>
+<li>The overall shape (the rise, the dip near 300–400 ms, the bump near 500 ms) is preserved.</li>
+<li><b>Quantization error:</b> at the sampling instants the DAC output differs from the true value by at most $p/2=0.125$ V (here at most $0.05$ V). It cannot be undone: the information is gone.</li>
+<li><b>Hold error:</b> between samples the signal keeps changing but the staircase does not. The error there depends on the slope of the signal times up to $T_e$.</li>
+<li><b>Delay:</b> a staircase is on average $T_e/2=25$ ms behind the original (Lesson 11: the hold has a delay of $T_e/2$).</li>
+<li>A smoothing low-pass filter after the DAC removes the sharp corners (the spectral copies at multiples of $f_e$) and gives a continuous curve through the middle of the steps.</li>
+</ul>
+<p>More bits shrink the vertical steps; a higher $f_e$ shrinks the horizontal ones. The interactive digitizer lets you see both at once.</p>
+
+<h2 id="demo">Demo: the digitizer</h2>
+<p>The grey curve is a smooth signal passing through the readings of the table. At the default settings (20 Hz, 3 bits) the codes are exactly the 14 codes of the slide. Change $f_e$ or $N$ and watch the staircase (pink) follow, or fail to follow, the curve.</p>
+<div class="demo">
+ <p class="dt">Digitize a curve and rebuild it with a DAC</p>
+ <div class="ctl"><label for="dg-fe">$f_e$ <input id="dg-fe" type="range" min="4" max="100" step="1" value="20"><output id="dg-feo">20 Hz</output></label>
+ <label for="dg-n">Bits $N$ <input id="dg-n" type="range" min="1" max="8" step="1" value="3"><output id="dg-no">3</output></label></div>
+ <div class="fig tall"><svg id="dg-t" role="img" aria-label="Analog curve, its samples and the DAC staircase"></svg></div>
+ <div class="legend"><span><i style="background:var(--line)"></i>analog signal</span><span><i style="background:#ff2e7e"></i>DAC output (hold)</span><span><i style="background:var(--sky)"></i>quantized samples</span></div>
+ <p class="small" id="dg-txt"></p>
+ <p class="small" id="dg-codes" style="font-family:'Space Grotesk',monospace;overflow-wrap:anywhere"></p>
+</div>
+
+<h2 id="choose">How to choose $f_e$ and $N$: a design recipe</h2>
+<div class="card key"><span class="t">Designing a digitization chain</span>
+<ol class="steps">
+<li><b>Bandwidth.</b> Decide the highest frequency $f_{max}$ that matters for your application. Everything above it is removed by an analog anti-aliasing filter <i>before</i> the sampler.</li>
+<li><b>Sampling frequency.</b> Shannon: $f_e\gt2f_{max}$. In practice take $f_e=2.5$ to $10\,f_{max}$ (more margin = easier filters, less hold droop, more data). The filter's stop edge is $f_e-f_{max}$.</li>
+<li><b>Resolution / bits.</b> From a required step: $N\ge\log_2\!\big(\text{range}/p_{wanted}\big)$. From a required SNR: $N\ge\frac{\text{SNR}_{dB}-1.76}{6.02}$ (full-scale sine). Round <b>up</b>.</li>
+<li><b>Range.</b> Amplify the signal so that it fills the ADC range without clipping: a smaller signal loses SNR dB for dB.</li>
+<li><b>Data.</b> Bit rate $R=Nf_e$ per channel; memory $=R\,T/8$ bytes.</li>
+<li><b>Output.</b> DAC with the same $N$ and $f_e$, then a smoothing filter whose cutoff is $\approx f_{max}$.</li>
+</ol></div>
+
+<h2 id="mistakes">Common mistakes</h2>
+<ul>
+<li>Counting 13 samples instead of 14 for $0\le t\le0.65$ s at $T_e=0.05$ s: there is a sample at $t=0$.</li>
+<li>Using $p=\text{range}/(2^N-1)$ or the wrong range (the exercise range is 0 to 2 V, giving $p=0.25$ V).</li>
+<li>Writing the codes as decimal levels or in reverse bit order; always $N$ bits, MSB on the left, leading zeros kept ($001$, not $1$).</li>
+<li>Forgetting to hold each DAC value for the full $T_e$.</li>
+<li>Rounding a reading above $\text{range}-p/2$ to a code that does not exist (here $1.9\to8$): the answer is the top code.</li>
+<li>Applying the anti-aliasing filter after the ADC.</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">An ECG signal contains useful frequencies from 0.05 to 150 Hz and has an amplitude of $\pm5$ mV. We want a resolution of at most 5 µV. (a) Choose $f_e$. (b) How many bits? (c) What are the bit rate and the memory for one hour?</span><span class="show"></span></summary><div class="sol">
+<p>(a) Shannon: $f_e\gt300$ Hz. Take $f_e=500$ Hz (margin 1.67): the anti-aliasing filter passes up to 150 Hz and must be attenuating by $500-150=350$ Hz.</p>
+<p>(b) Range 10 mV: $p=10\ \text{mV}/2^N\le5\ \mu\text{V}\Rightarrow2^N\ge2000$. $2^{10}=1024$ is too small, $2^{11}=2048$ works: $N=11$ bits, $p=4.88\ \mu$V.</p>
+<p>(c) $R=11\times500=5500$ bit/s. One hour: $5500\times3600/8=2\,475\,000$ bytes $\approx2.5$ MB.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">A 3-bit DAC with range 0–4 V receives, at $f_e=100$ Hz, the codes 001, 011, 110, 111, 100. Find the output voltage in each interval and the duration of the staircase.</span><span class="show"></span></summary><div class="sol">
+<p>$p=4/8=0.5$ V. Codes as numbers: $1,3,6,7,4$. Voltages $0.5\times$: $0.5,\ 1.5,\ 3.0,\ 3.5,\ 2.0$ V.</p>
+<p>$T_e=10$ ms, so the output is 0.5 V on $[0,10)$ ms, 1.5 V on $[10,20)$, 3.0 V on $[20,30)$, 3.5 V on $[30,40)$ and 2.0 V on $[40,50)$ ms: a staircase lasting $5\times10=50$ ms. The highest possible output is $7\times0.5=3.5$ V, not 4 V.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">A sensor signal contains a 50 Hz mains hum, a 450 Hz tone and a 1200 Hz interference. It is sampled at 1 kHz without an anti-aliasing filter. Which frequencies appear in the sampled signal? Which other true frequencies would look identical to the 1200 Hz one? What minimum $f_e$ would avoid all aliasing?</span><span class="show"></span></summary><div class="sol">
+<p>$f_e/2=500$ Hz. 50 Hz and 450 Hz are below it: unchanged. 1200 Hz: nearest multiple of 1000 is 1000, so the alias is $|1200-1000|=200$ Hz: a phantom tone at 200 Hz that was not in the signal.</p>
+<p>Frequencies giving the same samples: any $\pm200+k\times1000$ Hz: 200, 800, 1200, 1800, 2200 Hz… so from the samples one cannot tell which it was.</p>
+<p>To avoid aliasing all three components must be below $f_e/2$: $f_e\gt2\times1200=2400$ Hz. Better: if only the 50 and 450 Hz tones are wanted, low-pass filter below $\approx500$ Hz before sampling at 1 kHz (stop edge at $f_e-450=550$ Hz), which removes the 1200 Hz interference instead of sampling it.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Digitize $x(t)=1+\sin(2\pi\cdot5\,t)$ V with a 3-bit ADC (range 0–2 V) at $f_e=40$ Hz, for $0\le t\le0.2$ s. Give the samples, codes and the DAC output. Where is the error largest, and why?</span><span class="show"></span></summary><div class="sol">
+<p>$T_e=25$ ms, $p=0.25$ V. At $t_k=0.025k$, $x_k=1+\sin(\pi k/4)$ ($k=0,\dots,8$, nine samples, 8 per period):</p>
+<table class="stack"><thead><tr><th>$k$</th><th>$x_k$ (V)</th><th>$x_k/p$</th><th>Code</th><th>DAC (V)</th><th>Error (V)</th></tr></thead><tbody>
+<tr><td>0</td><td>1.000</td><td>4.00</td><td>100</td><td>1.00</td><td>0</td></tr>
+<tr><td>1</td><td>1.707</td><td>6.83</td><td>111</td><td>1.75</td><td>+0.043</td></tr>
+<tr><td>2</td><td>2.000</td><td>8.00</td><td>111</td><td>1.75</td><td>−0.250</td></tr>
+<tr><td>3</td><td>1.707</td><td>6.83</td><td>111</td><td>1.75</td><td>+0.043</td></tr>
+<tr><td>4</td><td>1.000</td><td>4.00</td><td>100</td><td>1.00</td><td>0</td></tr>
+<tr><td>5</td><td>0.293</td><td>1.17</td><td>001</td><td>0.25</td><td>−0.043</td></tr>
+<tr><td>6</td><td>0.000</td><td>0.00</td><td>000</td><td>0.00</td><td>0</td></tr>
+<tr><td>7</td><td>0.293</td><td>1.17</td><td>001</td><td>0.25</td><td>−0.043</td></tr>
+<tr><td>8</td><td>1.000</td><td>4.00</td><td>100</td><td>1.00</td><td>0</td></tr></tbody></table>
+<p>The largest error is at the peak ($k=2$): the true value 2.000 V would need level 8, which does not exist, so the ADC saturates at 1.75 V, an error of $0.25=p$ (twice the normal bound $p/2$). The sampled sequence $1,1.707,2,1.707,1,\dots$ is clipped at the top. Remedy: leave headroom (signal amplitude slightly below 1 V) or use more bits. Elsewhere errors are at most 0.043 V, below $p/2=0.125$ V.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">How much memory does each recording need? (a) 3 min 30 s of stereo CD audio (44.1 kHz, 16 bits). (b) 1 hour of telephone speech (8 kHz, 8 bits). (c) 1 minute of 24-bit, 96 kHz stereo studio audio.</span><span class="show"></span></summary><div class="sol">
+<p>(a) $T=210$ s. Rate $=16\times44\,100\times2=1\,411\,200$ bit/s $=176\,400$ bytes/s. Memory $=176\,400\times210=37\,044\,000$ bytes $\approx37.0$ MB.</p>
+<p>(b) $8000$ bytes/s (8 bits = 1 byte per sample) $\times3600=28\,800\,000$ bytes $=28.8$ MB.</p>
+<p>(c) $24\times96\,000\times2=4\,608\,000$ bit/s; $\times60/8=34\,560\,000$ bytes $\approx34.6$ MB for one minute.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">A vibration sensor delivers 0–10 V and its useful content goes up to 2 kHz. Requirement: rounding error at most 2.5 mV. (a) Choose $N$ and check the SNR for a full-scale sine. (b) Choose $f_e$ and give the anti-aliasing filter requirement. (c) Bit rate and memory for a 10-minute recording. (d) An unfiltered 7 kHz interference is present: where does it appear?</span><span class="show"></span></summary><div class="sol">
+<p>(a) Max error $p/2\le2.5$ mV, so $p\le5$ mV: $2^N\ge10/0.005=2000$, giving $N=11$ ($p=4.88$ mV). SNR $=6.02\cdot11+1.76=67.98$ dB (full-scale sine).</p>
+<p>(b) $f_e\gt4$ kHz; take $f_e=5$ kHz (2.5 times $f_{max}$). The filter passes up to 2 kHz and must reject by $f_e-f_{max}=3$ kHz: transition band of 1 kHz. (Or 10 kHz for a gentler filter.)</p>
+<p>(c) $R=11\times5000=55\,000$ bit/s; $55\,000\times600/8=4\,125\,000$ bytes $\approx4.1$ MB.</p>
+<p>(d) $f_e/2=2.5$ kHz, nearest multiple of $f_e$ to 7 kHz is 5 kHz: alias $|7-5|=2$ kHz. That is inside the useful band, so the interference cannot be separated from real data afterwards. It must be removed by the analog filter before sampling.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">A 4-bit DAC with range 0–8 V works at $f_e=1$ kHz and receives the codes 0011, 0110, 1010, 1101, 1111, 1100, 1000. Find the output voltages and the duration. What is the largest change between two consecutive steps? Which is the highest signal frequency that this system can represent?</span><span class="show"></span></summary><div class="sol">
+<p>$p=8/16=0.5$ V. Codes: $3,6,10,13,15,12,8$ so voltages $1.5,\ 3.0,\ 5.0,\ 6.5,\ 7.5,\ 6.0,\ 4.0$ V, each held $T_e=1$ ms: total 7 ms.</p>
+<p>Consecutive differences: $+1.5,+2.0,+1.5,+1.0,-1.5,-2.0$: the largest is 2.0 V (between 3.0 V and 5.0 V, and between 6.0 V and 4.0 V). The highest representable frequency is the Nyquist frequency $f_e/2=500$ Hz; the 7-step sequence has no more than one rise and fall, much slower than that.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">A DAC outputs a staircase (no smoothing filter) for a 100 Hz sine of amplitude 1 V. Estimate the sampling frequency needed so that the hold error alone stays below 10 mV. Compare with the Shannon minimum and comment.</span><span class="show"></span></summary><div class="sol">
+<p>During one hold interval the true signal moves away from the held value by at most (maximum slope) $\times T_e$. The maximum slope of $A\sin(2\pi ft)$ is $2\pi fA=2\pi\cdot100\cdot1=628.3$ V/s. So the hold error is at most $628.3\,T_e$, and we need $628.3\,T_e\le0.01\Rightarrow T_e\le15.9\ \mu$s, i.e. $f_e\ge62.8$ kHz.</p>
+<p>The Shannon minimum is 200 Hz: the staircase without filter needs a rate 314 times higher. That is why real systems hold only briefly, then <b>filter</b>: the smoothing filter removes the staircase's copies and the error shrinks drastically even for $f_e$ just above the Shannon rate. (This estimate is a worst-case bound that ignores the quantization error $p/2$ and the average delay $T_e/2$.)</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">One hour of CD-quality stereo audio (48 kHz, 16 bits, 2 channels) takes how much memory? You must halve it. Compare three options: (i) mono, (ii) 8 bits, (iii) $f_e=24$ kHz. What does each cost in quality?</span><span class="show"></span></summary><div class="sol">
+<p>Rate: $48\,000\times16\times2=1\,536\,000$ bit/s $=192\,000$ bytes/s. One hour: $192\,000\times3600=691\,200\,000$ bytes $=691.2$ MB.</p>
+<p>All three options give $345.6$ MB, but with different losses:</p>
+<ul>
+<li><b>Mono:</b> the stereo image is lost; both channels become one. Quality otherwise unchanged (SNR 98 dB, bandwidth 24 kHz).</li>
+<li><b>8 bits:</b> full-scale SNR drops from $6.02\cdot16+1.76=98.1$ dB to $49.9$ dB, a loss of 48 dB. Quiet passages become hissy.</li>
+<li><b>24 kHz:</b> Nyquist frequency 12 kHz: everything above 12 kHz must be filtered out beforehand (or it aliases). Cymbals and "air" are lost; speech is almost unaffected.</li>
+</ul>
+<p>Which is "best" depends on the content: mono for speech recordings, a lower $f_e$ for voice, and never 8-bit for music. (Compression such as MP3 goes much further by discarding what the ear cannot hear.)</p></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="3"><p class="qq">In the slide exercise, what is the sampling period at $f_e=20$ Hz?</p><div class="opts"><button class="o">20 ms</button><button class="o">5 ms</button><button class="o">0.5 s</button><button class="o">50 ms</button></div><p class="why">$T_e=1/20=0.05$ s $=50$ ms.</p></div>
+ <div class="qz" data-a="1"><p class="qq">The ADC has 3 bits over a 2 V range. What is the code for a sample of 1.25 V?</p><div class="opts"><button class="o">100</button><button class="o">101</button><button class="o">110</button><button class="o">011</button></div><p class="why">$1.25/0.25=5=101_2$.</p></div>
+ <div class="qz" data-a="2"><p class="qq">How many samples are there in $0\le t\le0.65$ s at $f_e=20$ Hz?</p><div class="opts"><button class="o">13</button><button class="o">65</button><button class="o">14</button><button class="o">20</button></div><p class="why">$0.65/0.05=13$ intervals, so 14 samples counting $t=0$.</p></div>
+ <div class="qz" data-a="0"><p class="qq">The DAC receives the code 110 ($p=0.25$ V). It outputs…</p><div class="opts"><button class="o">1.5 V, held for one sampling period</button><button class="o">1.5 V, as a single short pulse</button><button class="o">0.75 V</button><button class="o">6 V</button></div><p class="why">$6\times0.25=1.5$ V, held until the next code arrives.</p></div>
+ <div class="qz" data-a="2"><p class="qq">A signal has frequencies up to 800 Hz and is sampled at 1.2 kHz. What does a 800 Hz component look like?</p><div class="opts"><button class="o">800 Hz</button><button class="o">1200 Hz</button><button class="o">400 Hz</button><button class="o">0 Hz</button></div><p class="why">$f_e/2=600\lt800$: alias $|800-1200|=400$ Hz.</p></div>
+ <div class="qz" data-a="1"><p class="qq">What is the bit rate of 10 kHz sampling with 12 bits (one channel)?</p><div class="opts"><button class="o">12 kbit/s</button><button class="o">120 kbit/s</button><button class="o">1.2 Mbit/s</button><button class="o">10 kbit/s</button></div><p class="why">$12\times10\,000=120\,000$ bit/s.</p></div>
+ <div class="qz" data-a="3"><p class="qq">Which change reduces the horizontal (time) steps of the DAC staircase?</p><div class="opts"><button class="o">More bits</button><button class="o">A smaller range</button><button class="o">A smoothing filter</button><button class="o">A higher sampling frequency</button></div><p class="why">Step width is $T_e=1/f_e$; more bits only reduce the step <i>height</i>.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Slide exercise: $T_e=50$ ms, 14 samples, $p=2/2^3=0.25$ V, codes 010 010 011 100 101 100 011 011 011 100 101 110 111 111 (42 bits, 60 bit/s).</li>
+<li>DAC: $V=p\cdot\text{code}$, held for $T_e$, then smoothed. The shape is kept; detail below $p$ and between samples is lost.</li>
+<li>Recipe: choose $f_{max}$, filter, $f_e\gt2f_{max}$ (practically 2.5–10×); bits from the required step or SNR; amplify to fill the range; compute $R=Nf_e$ and the memory.</li>
+<li>Always check the end cases: sample at $t=0$ counts, top code saturates, aliases fall in-band.</li>
+</ul>
+
+<h2 id="videos">Watch</h2>
+<p class="small">There is no video from these two channels on digitization. The closest is the Fourier transform video, which gives the spectrum picture behind sampling and aliasing.</p>
+<a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY"><span class="tag">3B1B</span><b>But what is the Fourier Transform? A visual introduction</b><span>The spectrum view that explains why sampling creates copies and why they must not overlap.</span></a>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://www.dspguide.com/ch3.htm"><span class="tag r">Read</span><b>ADC and DAC · The Scientist and Engineer's Guide to DSP, ch. 3</b><span>The whole chain of this lesson: sampling, quantization, converters and filters.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Analog-to-digital_converter"><span class="tag r">Read</span><b>Analog-to-digital converter · Wikipedia</b><span>ADC types and specifications.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Digital-to-analog_converter"><span class="tag r">Read</span><b>Digital-to-analog converter · Wikipedia</b><span>How a DAC builds the staircase and how it is smoothed.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Nyquist%E2%80%93Shannon_sampling_theorem"><span class="tag r">Read</span><b>Nyquist–Shannon sampling theorem · Wikipedia</b><span>Statement and consequences, for reference while designing.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Aliasing"><span class="tag r">Read</span><b>Aliasing · Wikipedia</b><span>Examples of aliasing in audio, images and video.</span></a>
+<a class="vid" href="https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/"><span class="tag r">Course</span><b>MIT 6.003 Signals and Systems · MIT OpenCourseWare</b><span>Lectures and problem sets on sampling and reconstruction.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+// readings of the slide curve at t = 0, 50, ..., 650 ms (V)
+const X = [0.50, 0.55, 0.80, 1.03, 1.22, 0.98, 0.78, 0.70, 0.80, 1.05, 1.28, 1.47, 1.72, 1.80];
+const TMAX = 0.65, TE0 = 0.05;
+// smooth curve through the readings (Catmull-Rom spline)
+function curve(t){
+ const u = Math.max(0, Math.min(X.length - 1, Math.round(t/TE0*1e6)/1e6));
+ const i = Math.min(X.length - 2, Math.floor(u)), s = u - i, g = j => X[Math.max(0, Math.min(X.length - 1, j))];
+ const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+ return 0.5*(2*p1 + (-p0 + p2)*s + (2*p0 - 5*p1 + 4*p2 - p3)*s*s + (-p0 + 3*p1 - 3*p2 + p3)*s*s*s);
+}
+function drawDG(){
+ const fe = +$('dg-fe').value, N = +$('dg-n').value;
+ $('dg-feo').textContent = fe + ' Hz'; $('dg-no').textContent = N;
+ const Te = 1/fe, L = Math.pow(2, N), p = 2/L, ns = Math.floor(TMAX*fe + 1e-9) + 1;
+ const codes = [], smp = [], st = [];
+ let maxe = 0;
+ for (let j = 0; j < ns; j++) {
+  const t = j*Te, x = curve(t), k = Math.max(0, Math.min(L - 1, Math.round(x/p)));
+  codes.push(k); smp.push([t, k*p]); st.push([t, k*p]);
+  maxe = Math.max(maxe, Math.abs(k*p - x));
+ }
+ const ts = SP.range(0, TMAX, 300), series = [];
+ if (N <= 4) for (let k = 0; k < L; k++) series.push({pts: [[0, k*p], [0.75, k*p]], c: SP.css('--line'), w: 0.6, dash: true});
+ series.push({pts: ts.map(t => [t, curve(t)]), c: SP.css('--line'), w: 3});
+ series.push({step: st, dx: Te, c: '#ff2e7e', w: 2.4}, {dots: smp, c: SP.css('--sky'), r: ns > 40 ? 2.5 : 4});
+ SP.plot($('dg-t'), series, {box: [0, 0.75, 0, 2], xt: [[0, '0'], [0.2, '0.2 s'], [0.4, '0.4 s'], [0.6, '0.6 s']], yt: [[0.5, '0.5 V', 1], [1, '1 V'], [1.5, '1.5 V', 1], [2, '2 V', 1]]});
+ const rate = N*fe;
+ $('dg-txt').textContent = `Te = 1/${fe} = ${(Te*1000).toFixed(1)} ms, ${ns} samples, step p = 2/2^${N} = ${p.toFixed(4)} V, largest error at the samples = ${maxe.toFixed(3)} V (bound p/2 = ${(p/2).toFixed(3)} V). Bit rate N·fe = ${rate} bit/s, ${ns*N} bits in total.`;
+ $('dg-codes').textContent = ns <= 30 ? 'Codes: ' + codes.map(k => k.toString(2).padStart(N, '0')).join(' ') : `Codes: ${ns} samples (too many to list).`;
+}
+SP.live([$('dg-t')], drawDG, [$('dg-fe'), $('dg-n')]);
+}
+</script>
+</body>
+</html>

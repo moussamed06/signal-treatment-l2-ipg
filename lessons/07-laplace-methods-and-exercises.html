@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Laplace in practice: exercises and ODEs · Signal Processing, Explained</title>
+<meta name="description" content="Laplace transform in practice: all six slide exercises solved in full, inverse transforms by partial fractions (distinct, repeated and complex poles), completing the square, delays, solving first and second order differential equations and RLC circuits, with 12 extra exercises, demos and a quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="07" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter II · Lesson 07 · Slides 34–41</p>
+ <h1>Laplace in practice: exercises and ODEs</h1>
+ <p class="lede">Lesson 06 gave you the tool. This lesson teaches you to use it fast and without mistakes: forward transforms with delays and shifts, inverse transforms by partial fractions, and the real payoff, solving differential equations by pure algebra.</p>
+ <div class="facts"><span><b>You need</b> Lesson 06 (definition, table, properties) and Lesson 00 (partial fractions, completing the square)</span><span><b>Time</b> about 120 min</span><span><b>Next</b> the Z transform</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<h2 id="why">What this lesson is for</h2>
+<p>Almost every Laplace problem you will meet, in an exam or in a circuit, is one of three tasks:</p>
+<ol>
+ <li><b>Forward:</b> given $f(t)$, find $F(p)$. You split $f$ into table entries and use linearity, the delay rule and the exponential-shift rule.</li>
+ <li><b>Inverse:</b> given $F(p)$, find $f(t)$. You rewrite $F$ as a sum of table entries, using partial fractions and completing the square.</li>
+ <li><b>Differential equation:</b> turn $y'$ into $pY$, solve for $Y$ with algebra, then do an inverse transform.</li>
+</ol>
+<p>Notation: the course writes the Laplace variable as $p$. English books write $s$; they are the same thing, so every formula here is valid with $p\to s$. All signals are causal (they start at $t=0$), and the transform is $F(p)=\int_0^{\infty}f(t)e^{-pt}\,dt$.</p>
+
+<h2 id="toolbox">The toolbox, with a proof of every rule we use</h2>
+<p>Lesson 06 derived these. Here is a compact recap, each rule with the short argument behind it, because the exercises below lean on them constantly. All integrals use the primitive $\int e^{-at}dt=-\tfrac1a e^{-at}$ (Lesson 00, <a href="00-math-toolkit.html">Math toolkit</a>).</p>
+<table class="stack"><thead><tr><th>Signal (t ≥ 0)</th><th>Transform</th><th>Signal (t ≥ 0)</th><th>Transform</th></tr></thead><tbody>
+<tr><td>$\delta(t)$</td><td>$1$</td><td>$e^{-at}$</td><td>$\dfrac1{p+a}$</td></tr>
+<tr><td>$1$</td><td>$\dfrac1p$</td><td>$t^ne^{-at}$</td><td>$\dfrac{n!}{(p+a)^{n+1}}$</td></tr>
+<tr><td>$t$</td><td>$\dfrac1{p^2}$</td><td>$\sin\omega t$</td><td>$\dfrac{\omega}{p^2+\omega^2}$</td></tr>
+<tr><td>$t^n$</td><td>$\dfrac{n!}{p^{n+1}}$</td><td>$\cos\omega t$</td><td>$\dfrac{p}{p^2+\omega^2}$</td></tr>
+<tr><td>$e^{-at}\sin\omega t$</td><td>$\dfrac{\omega}{(p+a)^2+\omega^2}$</td><td>$e^{-at}\cos\omega t$</td><td>$\dfrac{p+a}{(p+a)^2+\omega^2}$</td></tr></tbody></table>
+
+<div class="card deriv"><span class="t">The $t^n$ entry, by induction</span>
+Define $I_n=\int_0^\infty t^ne^{-pt}dt$ for $\operatorname{Re}p\gt0$. For $n=0$: $I_0=\left[-\frac{e^{-pt}}{p}\right]_0^\infty=\frac1p$. For $n\ge1$, integrate by parts with $u=t^n$, $dv=e^{-pt}dt$ (so $du=nt^{n-1}dt$, $v=-e^{-pt}/p$):
+$$I_n=\Big[-\frac{t^ne^{-pt}}{p}\Big]_0^\infty+\frac np\int_0^\infty t^{n-1}e^{-pt}dt=0+\frac np I_{n-1}$$
+<p class="because">The boundary term vanishes at $0$ because of $t^n=0$, and at $\infty$ because the exponential beats any power (Lesson 00, limits).</p>
+So $I_n=\frac np\cdot\frac{n-1}{p}\cdots\frac1p\cdot\frac1p=\dfrac{n!}{p^{n+1}}$. ✓</div>
+
+<div class="card deriv"><span class="t">The three rules behind almost every exercise</span>
+<ol class="steps">
+<li><b>Exponential shift.</b> $\mathcal L[e^{-at}f(t)]=\int_0^\infty f(t)e^{-(p+a)t}dt=F(p+a)$. Multiplying by $e^{-at}$ in time replaces $p$ by $p+a$. This produces the last four table rows from the first rows.</li>
+<li><b>Delay.</b> Let $g(t)=f(t-T)u(t-T)$ with $T\gt0$. Substituting $\tau=t-T$ (Lesson 00, substitution):
+$$G(p)=\int_T^\infty f(t-T)e^{-pt}dt=\int_0^\infty f(\tau)e^{-p(\tau+T)}d\tau=e^{-pT}F(p)$$</li>
+<li><b>Multiplication by $t$.</b> Differentiate $F(p)=\int_0^\infty f(t)e^{-pt}dt$ with respect to $p$: $F'(p)=\int_0^\infty(-t)f(t)e^{-pt}dt$, so $\mathcal L[t f(t)]=-F'(p)$. Check: $f=\cos\omega t$ gives $\mathcal L[t\cos\omega t]=-\frac{d}{dp}\frac{p}{p^2+\omega^2}=\frac{p^2-\omega^2}{(p^2+\omega^2)^2}$ (quotient rule).</li>
+</ol></div>
+<div class="card warn"><span class="t">The delay trap</span>The delay rule only applies when the function is written in terms of $(t-T)$ <i>and</i> multiplied by $u(t-T)$. $\mathcal L[(t+3)u(t-2)]$ is <b>not</b> $e^{-2p}\mathcal L[t+3]$. First rewrite $t+3=(t-2)+5$. Exercise (b) below is exactly this trap.</div>
+
+<h2 id="forward">Forward transforms: slide exercises (slides 34–36)</h2>
+<div class="card ex"><span class="t">Exercise (a) · $\mathcal L\big[(t^2+t-e^{-3t})u(t)\big]$</span>
+<ol class="steps">
+<li>Linearity: transform each term separately.</li>
+<li>Table: $\mathcal L[t^2]=\frac{2!}{p^3}=\frac2{p^3}$, $\mathcal L[t]=\frac1{p^2}$, $\mathcal L[e^{-3t}]=\frac1{p+3}$.</li>
+<li>Result:
+$$F(p)=\frac2{p^3}+\frac1{p^2}-\frac1{p+3}$$
+Optional single fraction: $F(p)=\dfrac{-p^3+p^2+5p+6}{p^3(p+3)}$.</li>
+</ol>
+Check with the initial value theorem (below): $f(0^+)=0+0-e^{0}=-1$, and $pF(p)=\frac2{p^2}+\frac1p-\frac p{p+3}\to0+0-1=-1$ as $p\to\infty$ ✓.</div>
+
+<div class="card ex"><span class="t">Exercise (b) · $\mathcal L\big[(t+2)u(t)+(t+3)u(t-2)\big]$</span>
+<ol class="steps">
+<li><b>First term</b> starts at $0$: $\mathcal L[(t+2)u(t)]=\frac1{p^2}+\frac2p=\frac{1+2p}{p^2}$.</li>
+<li><b>Second term</b> switches on at $t=2$, so write the polynomial in the delayed variable $\tau=t-2$: $t+3=(t-2)+5=\tau+5$. So the term is $f(t-2)u(t-2)$ with $f(\tau)=\tau+5$.</li>
+<li>$F_2(p)=\mathcal L[f]=\frac1{p^2}+\frac5p$, and the delay rule multiplies it by $e^{-2p}$.</li>
+<li>Result:
+$$F(p)=\frac{2p+1}{p^2}+\Big(\frac1{p^2}+\frac5p\Big)e^{-2p}$$</li>
+</ol>
+Sanity check: for large $p$ the factor $e^{-2p}$ kills the second term, leaving $\frac2p$, which matches $f(0^+)=2$ ($pF\to2$). ✓</div>
+
+<div class="card ex"><span class="t">Exercise (c) · $\mathcal L\big[(t^2+t+1)e^{-2t}u(t)\big]$</span>
+<ol class="steps">
+<li>Ignore the exponential at first: $\mathcal L[t^2+t+1]=\frac2{p^3}+\frac1{p^2}+\frac1p=\frac{2+p+p^2}{p^3}$.</li>
+<li>The factor $e^{-2t}$ means: replace $p$ by $p+2$ (exponential shift).
+$$F(p)=\frac{2}{(p+2)^3}+\frac1{(p+2)^2}+\frac1{p+2}=\frac{2+(p+2)+(p+2)^2}{(p+2)^3}$$</li>
+<li>Expand the numerator: $2+p+2+p^2+4p+4=p^2+5p+8$.
+$$F(p)=\frac{p^2+5p+8}{(p+2)^3}$$</li>
+</ol>
+Check: $pF(p)\to1$ as $p\to\infty$, and $f(0^+)=1$ ✓.</div>
+
+<h2 id="inverse">Inverse transforms: the method</h2>
+<p>For rational functions $F(p)=N(p)/D(p)$, the plan is always the same: factor $D$, split $F$ into simple pieces by partial fractions (Lesson 00), and read each piece in the table. What the pieces look like depends on the roots of $D$ (the <b>poles</b>).</p>
+<table class="stack"><thead><tr><th>Poles of D(p)</th><th>Pieces</th><th>Time function</th></tr></thead><tbody>
+<tr><td>Simple real pole at $-a$</td><td>$\dfrac{A}{p+a}$</td><td>$Ae^{-at}$</td></tr>
+<tr><td>Double real pole at $-a$</td><td>$\dfrac{A}{(p+a)^2}+\dfrac{B}{p+a}$</td><td>$Ate^{-at}+Be^{-at}$</td></tr>
+<tr><td>Complex pair $-a\pm j\omega$</td><td>$\dfrac{\alpha(p+a)+\beta\omega}{(p+a)^2+\omega^2}$</td><td>$e^{-at}(\alpha\cos\omega t+\beta\sin\omega t)$</td></tr>
+<tr><td>Degree of $N$ $\ge$ degree of $D$</td><td>polynomial part + proper fraction</td><td>$\delta$ and derivatives of $\delta$ + the rest</td></tr></tbody></table>
+
+<h3 id="distinct">Case 1: distinct real poles and the cover-up rule</h3>
+<div class="card deriv"><span class="t">Why the cover-up rule works</span>
+Suppose $F(p)=\dfrac{N(p)}{(p+a)(p+b)}$ with $a\neq b$ and $\deg N\lt2$. Write $F=\dfrac{A}{p+a}+\dfrac{B}{p+b}$. Multiply both sides by $(p+a)$:
+$$(p+a)F(p)=A+\frac{B(p+a)}{p+b}$$
+Now set $p=-a$. The second term vanishes, and on the left the factor $(p+a)$ cancels the same factor in the denominator:
+$$A=\left.\frac{N(p)}{p+b}\right|_{p=-a}$$
+In words: <b>cover</b> the factor $(p+a)$ with your finger, then evaluate what remains at $p=-a$. The same works for $B$ and for any number of distinct simple poles.</div>
+<div class="card ex"><span class="t">Slide exercise, inverse (a) · $\mathcal L^{-1}\!\left[\dfrac{p+2}{(p+3)(p+4)}\right]$</span>
+<ol class="steps">
+<li>$\dfrac{p+2}{(p+3)(p+4)}=\dfrac{A}{p+3}+\dfrac{B}{p+4}$.</li>
+<li>$A$: cover $(p+3)$, set $p=-3$: $A=\dfrac{-3+2}{-3+4}=\dfrac{-1}{1}=-1$.</li>
+<li>$B$: cover $(p+4)$, set $p=-4$: $B=\dfrac{-4+2}{-4+3}=\dfrac{-2}{-1}=2$.</li>
+<li>Read the table: $f(t)=\big(2e^{-4t}-e^{-3t}\big)u(t)$.</li>
+</ol>
+Checks: $f(0)=2-1=1$ and $\lim_{p\to\infty}pF(p)=1$ ✓. Also verify the fractions by recombining: $\frac{-(p+4)+2(p+3)}{(p+3)(p+4)}=\frac{p+2}{(p+3)(p+4)}$ ✓.</div>
+
+<h3 id="repeated">Case 2: a repeated pole</h3>
+<div class="card deriv"><span class="t">Coefficients for a double pole</span>
+Take $F(p)=\dfrac{N(p)}{(p+a)^2(p+b)}$. The decomposition must contain <i>both</i> powers of the repeated factor:
+$$F(p)=\frac{A}{(p+a)^2}+\frac{B}{p+a}+\frac{C}{p+b}$$
+<ol class="steps">
+<li><b>Highest power $A$:</b> multiply by $(p+a)^2$ and set $p=-a$ (cover-up): $A=\dfrac{N(-a)}{b-a}$.</li>
+<li><b>Simple pole $C$:</b> ordinary cover-up at $p=-b$: $C=\dfrac{N(-b)}{(a-b)^2}$.</li>
+<li><b>Middle coefficient $B$:</b> multiply the decomposition by $p$ and let $p\to\infty$. Each term behaves like a constant over $p$, so $pF(p)\to B+C$. If $\deg N\le1$ the left side tends to the coefficient ratio of $N$ and $D$ (and to $0$ if $\deg N\lt2$). This gives $B$ once $C$ is known. Alternatively, $B=\dfrac{d}{dp}\big[(p+a)^2F(p)\big]_{p=-a}$.</li>
+</ol>
+<p class="because">The derivative formula comes from $(p+a)^2F=A+B(p+a)+C\frac{(p+a)^2}{p+b}$: differentiate and set $p=-a$; only $B$ survives.</p></div>
+<div class="card ex"><span class="t">Worked: $\mathcal L^{-1}\!\left[\dfrac{p+3}{(p+1)^2(p+2)}\right]$</span>
+<ol class="steps">
+<li>Form: $\dfrac A{(p+1)^2}+\dfrac B{p+1}+\dfrac C{p+2}$.</li>
+<li>$A$: cover $(p+1)^2$, set $p=-1$: $A=\dfrac{-1+3}{-1+2}=2$.</li>
+<li>$C$: cover $(p+2)$, set $p=-2$: $C=\dfrac{-2+3}{(-2+1)^2}=1$.</li>
+<li>$B$: the numerator has degree $1$ and the denominator degree $3$, so $pF\to0$ as $p\to\infty$, hence $B+C=0$ and $B=-1$.</li>
+<li>Read the table ($\mathcal L[te^{-t}]=\frac1{(p+1)^2}$): $f(t)=\big(2te^{-t}-e^{-t}+e^{-2t}\big)u(t)$.</li>
+</ol>
+Check: $f(0)=-1+1=0$, consistent with $pF\to0$ ✓.</div>
+<div class="card ex"><span class="t">Slide exercise, inverse (b) · $\mathcal L^{-1}\!\left[\dfrac{3}{(p+5)^2}\right]$</span>
+A pure double pole with nothing else. $\mathcal L[t]=\frac1{p^2}$, so $\mathcal L^{-1}\!\big[\frac{3}{p^2}\big]=3t$. Replacing $p$ by $p+5$ multiplies by $e^{-5t}$:
+$$f(t)=3t\,e^{-5t}u(t)$$
+Check: $f(0)=0$ ✓, and the peak is at $f'=0$: $3e^{-5t}(1-5t)=0\Rightarrow t=0.2$ s, $f(0.2)=0.6e^{-1}\approx0.22$.</div>
+
+<h3 id="complex">Case 3: complex poles and completing the square</h3>
+<p>If the denominator is an irreducible quadratic $p^2+bp+c$ (discriminant $b^2-4c\lt0$), do not factor it over the complex numbers. Complete the square (Lesson 00) and use the two damped-sinusoid table rows.</p>
+<div class="card deriv"><span class="t">General recipe</span>
+Write $p^2+bp+c=(p+a)^2+\omega^2$ with $a=\frac b2$ and $\omega^2=c-\frac{b^2}4$. For a numerator $\alpha p+\beta$, make $(p+a)$ appear:
+$$\frac{\alpha p+\beta}{(p+a)^2+\omega^2}=\alpha\,\frac{p+a}{(p+a)^2+\omega^2}+\frac{\beta-\alpha a}{\omega}\cdot\frac{\omega}{(p+a)^2+\omega^2}$$
+<p class="because">Check: $\alpha(p+a)+(\beta-\alpha a)=\alpha p+\beta$. The factor $\omega$ is multiplied and divided so that the second fraction has exactly the table form $\frac{\omega}{(p+a)^2+\omega^2}$.</p>
+$$f(t)=e^{-at}\Big[\alpha\cos\omega t+\frac{\beta-\alpha a}{\omega}\sin\omega t\Big]u(t)$$</div>
+<div class="card ex"><span class="t">Slide exercise, inverse (c) · $\mathcal L^{-1}\!\left[\dfrac{p-1}{p^2+2p+5}\right]$</span>
+<ol class="steps">
+<li>Discriminant $4-20=-16\lt0$: complex poles. $p^2+2p+5=(p+1)^2+4$, so $a=1$, $\omega=2$.</li>
+<li>Numerator: $p-1=(p+1)-2$.
+$$F(p)=\frac{p+1}{(p+1)^2+2^2}-\frac{2}{(p+1)^2+2^2}$$</li>
+<li>The second fraction already has $\omega=2$ on top, so no extra factor is needed.</li>
+<li>Result: $f(t)=e^{-t}\big(\cos2t-\sin2t\big)u(t)$.</li>
+</ol>
+Check with the recipe: $\alpha=1$, $\beta=-1$: $\frac{\beta-\alpha a}{\omega}=\frac{-1-1}{2}=-1$ ✓. And $f(0)=1=\lim pF(p)$ ✓. The same function written as one cosine: $\sqrt2\,e^{-t}\cos(2t+\pi/4)$.</div>
+
+<h3 id="mixed">Mixed poles and improper fractions</h3>
+<div class="card ex"><span class="t">Real pole and complex pair together · $\dfrac{5}{p(p^2+2p+5)}$</span>
+<ol class="steps">
+<li>Form: $\dfrac Ap+\dfrac{Bp+C}{p^2+2p+5}$. Cover-up for $A$: $A=\frac5{5}=1$.</li>
+<li>Multiply out: $5=(p^2+2p+5)+(Bp+C)p$. Match the $p^2$ coefficients: $0=1+B\Rightarrow B=-1$. Match $p^1$: $0=2+C\Rightarrow C=-2$.</li>
+<li>$F=\dfrac1p-\dfrac{p+2}{(p+1)^2+4}=\dfrac1p-\dfrac{(p+1)+1}{(p+1)^2+4}=\dfrac1p-\dfrac{p+1}{(p+1)^2+4}-\dfrac12\cdot\dfrac{2}{(p+1)^2+4}$.</li>
+<li>$f(t)=\Big[1-e^{-t}\big(\cos2t+\tfrac12\sin2t\big)\Big]u(t)$. Check: $f(0)=1-1=0$ ✓; $f(\infty)=1$, and the final value theorem gives $\lim_{p\to0}pF=\frac55=1$ ✓.</li>
+</ol></div>
+<div class="card ex"><span class="t">Improper fraction · $\dfrac{p^2+3p+3}{(p+1)(p+2)}$</span>
+Numerator and denominator have the same degree, so divide first: $(p+1)(p+2)=p^2+3p+2$, hence $p^2+3p+3=(p^2+3p+2)+1$:
+$$F(p)=1+\frac{1}{(p+1)(p+2)}=1+\frac1{p+1}-\frac1{p+2}$$
+The constant $1$ is the transform of $\delta(t)$, so $f(t)=\delta(t)+\big(e^{-t}-e^{-2t}\big)u(t)$. An impulse in the answer is normal here: it means the output reacts instantly to the input, as a plain wire or resistor does.</div>
+
+<h3 id="delays-inv">Inverse transforms with a delay</h3>
+<p>A factor $e^{-Tp}$ in $F(p)$ means the whole time function is shifted right by $T$. Do the inverse of the rest, then replace $t$ by $t-T$ <i>everywhere</i> and multiply by $u(t-T)$.</p>
+<div class="card ex"><span class="t">Worked: $\mathcal L^{-1}\!\left[\dfrac{e^{-2p}}{p(p+1)}\right]$</span>
+<ol class="steps">
+<li>Without the delay: $\dfrac1{p(p+1)}=\dfrac1p-\dfrac1{p+1}\to g(t)=1-e^{-t}$.</li>
+<li>Delay by $2$: $f(t)=\big(1-e^{-(t-2)}\big)u(t-2)$.</li>
+</ol>
+It is zero until $t=2$, then it is the charging curve. Plotting it is a good habit: it starts at 0, which is consistent with $pF\to0$.</div>
+
+<h2 id="theorems">Checking an answer: initial and final value</h2>
+<p>You can verify many results in seconds without inverting. Both theorems come from the derivative rule $\mathcal L[f']=pF(p)-f(0^+)$.</p>
+<div class="card deriv"><span class="t">Initial and final value theorems</span>
+<ol class="steps">
+<li><b>Initial value.</b> As $p\to\infty$, $e^{-pt}\to0$ for every $t\gt0$, so $\mathcal L[f']=\int_0^\infty f'(t)e^{-pt}dt\to0$. Therefore $pF(p)-f(0^+)\to0$:
+$$f(0^+)=\lim_{p\to\infty}pF(p)$$</li>
+<li><b>Final value.</b> Let $p\to0$: $e^{-pt}\to1$, so $\mathcal L[f']\to\int_0^\infty f'dt=f(\infty)-f(0^+)$. Therefore $\lim_{p\to0}pF(p)-f(0^+)=f(\infty)-f(0^+)$:
+$$f(\infty)=\lim_{p\to0}pF(p)$$</li>
+</ol></div>
+<div class="card warn"><span class="t">When the final value theorem lies</span>It only applies if $f(t)$ actually settles. For $F=\frac{\omega}{p^2+\omega^2}$ (a sine, which never settles) the formula gives $\lim_{p\to0}\frac{p\omega}{p^2+\omega^2}=0$, which is meaningless. Rule: all poles of $pF(p)$ must have negative real part (a single pole at $p=0$ in $F$ is fine).</div>
+
+<h2 id="ode">Solving differential equations</h2>
+<p>This is what Laplace was invented for. The derivative rules turn calculus into algebra <i>and</i> include the initial conditions automatically.</p>
+<div class="card deriv"><span class="t">Derivative rules with initial conditions</span>
+Integrate by parts with $u=e^{-pt}$, $dv=y'(t)dt$ ($du=-pe^{-pt}dt$, $v=y$):
+$$\mathcal L[y']=\int_0^\infty y'e^{-pt}dt=\Big[ye^{-pt}\Big]_0^\infty+p\int_0^\infty ye^{-pt}dt=-y(0)+pY(p)$$
+<p class="because">At infinity $ye^{-pt}\to0$ for large enough $\operatorname{Re}p$. $y(0)$ means $y(0^+)$, the initial condition.</p>
+Apply it twice (to $y'$ in place of $y$):
+$$\mathcal L[y'']=p\,\mathcal L[y']-y'(0)=p\big(pY-y(0)\big)-y'(0)=p^2Y-p\,y(0)-y'(0)$$</div>
+<div class="card key"><span class="t">Method for $a_2y''+a_1y'+a_0y=x(t)$</span>
+<ol class="steps">
+<li>Transform every term, inserting the initial conditions.</li>
+<li>Solve for $Y(p)$: 
+$$Y(p)=\underbrace{\frac{(\text{terms from initial conditions})}{a_2p^2+a_1p+a_0}}_{\text{natural response}}+\underbrace{\frac{X(p)}{a_2p^2+a_1p+a_0}}_{\text{forced response}=H(p)X(p)}$$</li>
+<li>Partial fractions, then the table, to get $y(t)$.</li>
+<li>Check $y(0)$, $y'(0)$ and the final value.</li>
+</ol>
+The denominator $a_2p^2+a_1p+a_0$ is the <b>characteristic polynomial</b>. Its roots, the poles, set the shape of the whole solution.</div>
+
+<h3 id="ode1">First order</h3>
+<div class="card ex"><span class="t">$y'+2y=6u(t)$ with $y(0)=1$</span>
+<ol class="steps">
+<li>Transform: $\big(pY-1\big)+2Y=\dfrac6p$.</li>
+<li>Solve: $Y(p+2)=1+\dfrac6p=\dfrac{p+6}{p}$, so $Y=\dfrac{p+6}{p(p+2)}$.</li>
+<li>Cover-up: at $p=0$: $\frac6{2}=3$; at $p=-2$: $\frac{4}{-2}=-2$. So $Y=\dfrac3p-\dfrac2{p+2}$.</li>
+<li>$y(t)=\big(3-2e^{-2t}\big)u(t)$.</li>
+</ol>
+Check: $y(0)=1$ ✓; $y'+2y$ at $t=0$ is $4+2=6$ ✓; final value $3$: the steady state of $2y=6$ ✓. Decomposition: $e^{-2t}$ (natural, from $y(0)$) and the forced step response $3(1-e^{-2t})$; the first alone would give $y=e^{-2t}$, and $e^{-2t}+3-3e^{-2t}=3-2e^{-2t}$ ✓.</div>
+
+<h3 id="ode2">Second order</h3>
+<div class="card ex"><span class="t">$y''+3y'+2y=4u(t)$ with $y(0)=1$, $y'(0)=0$</span>
+<ol class="steps">
+<li>Transform: $\big(p^2Y-p\big)+3\big(pY-1\big)+2Y=\dfrac4p$.</li>
+<li>Collect: $Y(p^2+3p+2)=p+3+\dfrac4p=\dfrac{p^2+3p+4}{p}$.</li>
+<li>Factor $p^2+3p+2=(p+1)(p+2)$: $Y=\dfrac{p^2+3p+4}{p(p+1)(p+2)}$.</li>
+<li>Cover-up: $p=0$: $\frac{4}{1\cdot2}=2$; $p=-1$: $\frac{1-3+4}{(-1)(1)}=-2$; $p=-2$: $\frac{4-6+4}{(-2)(-1)}=1$.</li>
+<li>$y(t)=\big(2-2e^{-t}+e^{-2t}\big)u(t)$.</li>
+</ol>
+Checks: $y(0)=2-2+1=1$ ✓; $y'(0)=2e^{0}-2e^{0}=0$ ✓; final value $2$ ($2y=4$) ✓.</div>
+
+<h3 id="rlc">An RLC circuit</h3>
+<div class="card ex"><span class="t">Series RLC, voltage across the capacitor</span>
+A source $u(t)$ drives R, L and C in series, and the output is $v(t)=v_C$. Kirchhoff: $u=Ri+Li'+v$ with $i=Cv'$. Hence
+$$LC\,v''+RC\,v'+v=u$$
+With zero initial conditions, Laplace gives $(LCp^2+RCp+1)V=U$, so
+$$H(p)=\frac{V}{U}=\frac{1}{LCp^2+RCp+1}$$
+Take $R=2\ \Omega$, $L=1$ H, $C=0.2$ F and a unit step input $U=\frac1p$: $H=\dfrac{5}{p^2+2p+5}$ and
+$$V(p)=\frac{5}{p(p^2+2p+5)}\ \Rightarrow\ v(t)=\Big[1-e^{-t}\big(\cos2t+\tfrac12\sin2t\big)\Big]u(t)$$
+(this is exactly the mixed-poles example above). The poles are $-1\pm2j$: a damped oscillation with decay rate $1\ \mathrm{s^{-1}}$ and angular frequency $2$ rad/s. The capacitor voltage overshoots $1$ V, rings and settles.</div>
+
+<h2 id="second-order">The standard second-order system</h2>
+<p>Any second-order system with unit DC gain can be written
+$$H(p)=\frac{\omega_0^2}{p^2+2\zeta\omega_0p+\omega_0^2}$$
+where $\omega_0$ is the <b>natural angular frequency</b> and $\zeta$ the <b>damping ratio</b>. For the RLC above, $\omega_0^2=\frac1{LC}$ and $\zeta=\frac R2\sqrt{C/L}$ (compare coefficients). The poles solve $p^2+2\zeta\omega_0p+\omega_0^2=0$:
+$$p=-\zeta\omega_0\pm\omega_0\sqrt{\zeta^2-1}$$
+<table class="stack"><thead><tr><th>Damping</th><th>Poles</th><th>Step response</th></tr></thead><tbody>
+<tr><td>$\zeta\lt1$ underdamped</td><td>complex pair $-\zeta\omega_0\pm j\omega_d$, $\omega_d=\omega_0\sqrt{1-\zeta^2}$</td><td>oscillation inside a decaying envelope, overshoot</td></tr>
+<tr><td>$\zeta=1$ critical</td><td>double real pole $-\omega_0$</td><td>fastest settling with no overshoot</td></tr>
+<tr><td>$\zeta\gt1$ overdamped</td><td>two distinct real poles</td><td>slow, sum of two exponentials</td></tr>
+<tr><td>$\zeta=0$ undamped</td><td>$\pm j\omega_0$ on the imaginary axis</td><td>sustained oscillation, never settles</td></tr></tbody></table>
+<div class="card deriv"><span class="t">The three step responses</span>
+Step input: $Y(p)=\dfrac{\omega_0^2}{p(p^2+2\zeta\omega_0p+\omega_0^2)}$.
+<ol class="steps">
+<li><b>$\zeta\lt1$.</b> Put $a=\zeta\omega_0$, $\omega_d=\omega_0\sqrt{1-\zeta^2}$, so $p^2+2ap+\omega_0^2=(p+a)^2+\omega_d^2$. Partial fractions: $Y=\dfrac1p-\dfrac{p+2a}{(p+a)^2+\omega_d^2}$ (check as in the mixed example: coefficient match gives $B=-1$, $C=-2a$). Write $p+2a=(p+a)+a$:
+$$y(t)=1-e^{-at}\Big[\cos\omega_dt+\frac{a}{\omega_d}\sin\omega_dt\Big]=1-\frac{e^{-\zeta\omega_0t}}{\sqrt{1-\zeta^2}}\sin\big(\omega_dt+\varphi\big),\quad\cos\varphi=\zeta$$</li>
+<li><b>$\zeta=1$.</b> $Y=\dfrac{\omega_0^2}{p(p+\omega_0)^2}=\dfrac1p-\dfrac1{p+\omega_0}-\dfrac{\omega_0}{(p+\omega_0)^2}$ (cover-up gives $A=1$ at $0$ and $\frac{\omega_0^2}{-\omega_0}=-\omega_0$ for the double pole; $pF\to0$ gives the middle term $-1$). So
+$$y(t)=1-(1+\omega_0t)e^{-\omega_0t}$$</li>
+<li><b>$\zeta\gt1$.</b> Poles $p_1,p_2$ real, $p_1p_2=\omega_0^2$. Cover-up: residue at $0$ is $\frac{\omega_0^2}{p_1p_2}=1$, at $p_1$ it is $\frac{\omega_0^2}{p_1(p_1-p_2)}=\frac{p_2}{p_1-p_2}$, at $p_2$ it is $\frac{-p_1}{p_1-p_2}$:
+$$y(t)=1+\frac{p_2e^{p_1t}-p_1e^{p_2t}}{p_1-p_2}$$</li>
+</ol></div>
+<div class="card deriv"><span class="t">Overshoot of the underdamped case</span>
+The derivative of the step response is the impulse response $h(t)=\mathcal L^{-1}[H]=\dfrac{\omega_0^2}{\omega_d}e^{-at}\sin\omega_dt$ (because $H=\frac{\omega_0^2}{(p+a)^2+\omega_d^2}$ and the table gives $\sin\omega_dt$ with $\omega_d$ on top; we multiply and divide by $\omega_d$). It first vanishes at $\omega_dt=\pi$, i.e. at the peak time $t_p=\pi/\omega_d$. Substituting into $y(t)$ with $\cos\pi=-1$, $\sin\pi=0$:
+$$y(t_p)=1+e^{-a\pi/\omega_d}=1+\exp\!\Big(-\frac{\pi\zeta}{\sqrt{1-\zeta^2}}\Big)$$
+So the percentage overshoot depends on $\zeta$ only: $\zeta=0.5\to16.3\%$, $\zeta=0.7\to4.6\%$, $\zeta=0.2\to52.7\%$.</div>
+
+<h2 id="demo">Demo: second-order step response against damping</h2>
+<p>Move $\zeta$ from $0.05$ to $2$. The time axis is $\omega_0t$, so $\omega_0$ only rescales time. Watch the overshoot shrink, vanish at $\zeta=1$, and the response become sluggish beyond it.</p>
+<div class="demo">
+ <p class="dt">Step response of $\omega_0^2/(p^2+2\zeta\omega_0p+\omega_0^2)$</p>
+ <div class="ctl"><label for="zt">Damping ratio ζ <input id="zt" type="range" min="0.05" max="2" step="0.01" value="0.3"><output id="zto">0.30</output></label></div>
+ <div class="fig"><svg id="soS" role="img" aria-label="Step response of a second-order system"></svg></div>
+ <div class="legend"><span><i style="background:#ff2e7e"></i>output y</span><span><i style="background:var(--line)"></i>final value 1</span></div>
+ <p class="small" id="soTxt"></p>
+</div>
+
+<h2 id="demo2">Demo: natural plus forced response</h2>
+<p>For $y'+ay=a\,u(t)$ the solution is the sum of a decaying <b>natural</b> part carried by the initial condition and a <b>forced</b> part driven by the step: $y=y_0e^{-at}+(1-e^{-at})$. Change the initial value and the speed $a$.</p>
+<div class="demo">
+ <p class="dt">Natural + forced response of a first-order system</p>
+ <div class="ctl"><label for="fa">Rate a (1/s) <input id="fa" type="range" min="0.3" max="4" step="0.1" value="1"><output id="fao">1.0</output></label>
+ <label for="fy">Initial value y(0) <input id="fy" type="range" min="-1" max="2" step="0.1" value="1.5"><output id="fyo">1.5</output></label></div>
+ <div class="fig"><svg id="foS" role="img" aria-label="Natural, forced and total response"></svg></div>
+ <div class="legend"><span><i style="background:#ff2e7e"></i>total y</span><span><i style="background:var(--sky)"></i>natural y(0)e^(−at)</span><span><i style="background:var(--ink)"></i>forced 1−e^(−at)</span></div>
+ <p class="small" id="foTxt"></p>
+</div>
+
+<h2 id="pitfalls">Common mistakes</h2>
+<ul>
+<li>Applying the delay rule without rewriting the function in $(t-T)$.</li>
+<li>Forgetting the initial-condition terms $-py(0)-y'(0)$ in $\mathcal L[y'']$.</li>
+<li>Forgetting that a double pole needs <b>two</b> terms, $\frac A{(p+a)^2}+\frac B{p+a}$.</li>
+<li>Splitting $p^2+2p+5$ over the complex numbers instead of completing the square, which leads to complex coefficients and errors.</li>
+<li>Leaving an improper fraction undivided.</li>
+<li>Not checking $f(0)$ and $f(\infty)$ at the end. It takes ten seconds and catches most slips.</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<p>Twelve exercises beyond the six slide exercises above, in increasing difficulty. Try each on paper first.</p>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Find $\mathcal L\big[(3t^2-5e^{-2t}+4\sin3t)u(t)\big]$.</span><span class="show"></span></summary><div class="sol">
+<p>Linearity and the table: $3\cdot\frac2{p^3}-5\cdot\frac1{p+2}+4\cdot\frac3{p^2+9}$.</p>
+$$F(p)=\frac6{p^3}-\frac5{p+2}+\frac{12}{p^2+9}$$
+<p>Check: $f(0^+)=-5$ and $pF\to-5$ as $p\to\infty$ ✓.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Find $\mathcal L^{-1}\big[\frac5{p^3}+\frac2{p+4}+\frac{6}{p^2+4}\big]$.</span><span class="show"></span></summary><div class="sol">
+<p>$\frac5{p^3}=\frac52\cdot\frac{2!}{p^3}\to\frac52t^2$. $\frac2{p+4}\to2e^{-4t}$. $\frac6{p^2+4}=3\cdot\frac2{p^2+2^2}\to3\sin2t$.</p>
+$$f(t)=\Big(\tfrac52t^2+2e^{-4t}+3\sin2t\Big)u(t)$$</div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">A rectangular pulse of height $1$ lasts from $t=0$ to $t=3$ s. Find its transform. Then find the transform of the triangle $\Lambda(t)=t\,u(t)-2(t-1)u(t-1)+(t-2)u(t-2)$.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>Pulse $=u(t)-u(t-3)$. Using $\mathcal L[u(t-3)]=\frac{e^{-3p}}p$: $F=\dfrac{1-e^{-3p}}{p}$. Sanity: as $p\to0$ it tends to $3$, the area ✓ (series $1-e^{-3p}\approx3p$).</li>
+<li>Triangle: each piece is already of the form $f(t-T)u(t-T)$ with $f=t$. Hence $F=\frac1{p^2}-\frac{2e^{-p}}{p^2}+\frac{e^{-2p}}{p^2}=\dfrac{(1-e^{-p})^2}{p^2}$.</li>
+<li>Interpretation: $\Lambda$ rises as $t$ on $[0,1]$, falls back down on $[1,2]$, and is $0$ afterwards: a triangle of height $1$ and base $2$. Its transform is the square of a pulse transform, consistent with $\Lambda=\text{pulse}*\text{pulse}$ (convolution theorem, Lesson 05).</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Find $\mathcal L^{-1}\!\left[\dfrac{3p+7}{p^2-2p-3}\right]$.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>Factor: $p^2-2p-3=(p-3)(p+1)$. One pole is positive, so this system is unstable (growing exponential expected).</li>
+<li>Cover-up: at $p=3$: $\frac{9+7}{3+1}=4$. At $p=-1$: $\frac{-3+7}{-1-3}=-1$.</li>
+<li>$F=\frac4{p-3}-\frac1{p+1}$, so $f(t)=\big(4e^{3t}-e^{-t}\big)u(t)$.</li>
+<li>Check: $f(0)=3$ and $pF\to3$ ✓.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Find $\mathcal L^{-1}\!\left[\dfrac{2p+10}{p^2+4p+13}\right]$ and write the result as one cosine with a phase.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$p^2+4p+13=(p+2)^2+9$: $a=2$, $\omega=3$.</li>
+<li>$2p+10=2(p+2)+6$, so $F=2\dfrac{p+2}{(p+2)^2+9}+2\cdot\dfrac{3}{(p+2)^2+9}$.</li>
+<li>$f(t)=e^{-2t}\big(2\cos3t+2\sin3t\big)u(t)$.</li>
+<li>One cosine: $2\cos x+2\sin x=2\sqrt2\cos(x-\pi/4)$ (amplitude $\sqrt{2^2+2^2}$). So $f(t)=2\sqrt2\,e^{-2t}\cos(3t-\pi/4)u(t)$. Check: $f(0)=2\sqrt2\cdot\frac{\sqrt2}2=2$ and $pF\to2$ ✓.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Find $\mathcal L^{-1}\!\left[\dfrac{p^2+3p+3}{(p+1)(p+2)}\right]$ and explain the impulse in the answer. Then do $\mathcal L^{-1}\!\left[\dfrac{p+3}{(p+1)^2(p+2)}\right]$ using a different method for the middle coefficient (the derivative formula).</span><span class="show"></span></summary><div class="sol">
+<p><b>First part</b> (worked in the text): $F=1+\frac1{p+1}-\frac1{p+2}$, so $f(t)=\delta(t)+(e^{-t}-e^{-2t})u(t)$. The $\delta$ comes from the polynomial part $1$ left after division: numerator and denominator have the same degree.</p>
+<p><b>Second part.</b> $G(p)=(p+1)^2F=\dfrac{p+3}{p+2}$. Then $A=G(-1)=2$. $B=G'(-1)$: $G'=\frac{(p+2)-(p+3)}{(p+2)^2}=\frac{-1}{(p+2)^2}$, so $B=-1$ ✓, the same as with the large-$p$ argument. $C=1$ by cover-up. Result: $2te^{-t}-e^{-t}+e^{-2t}$.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">Solve $y''+2y'+5y=0$ with $y(0)=1$, $y'(0)=0$. Describe the motion (period, decay) and state its damping ratio.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>Transform: $p^2Y-p+2(pY-1)+5Y=0\Rightarrow Y(p^2+2p+5)=p+2$.</li>
+<li>$Y=\dfrac{p+2}{(p+1)^2+4}=\dfrac{(p+1)+1}{(p+1)^2+4}=\dfrac{p+1}{(p+1)^2+4}+\dfrac12\cdot\dfrac2{(p+1)^2+4}$.</li>
+<li>$y(t)=e^{-t}\big(\cos2t+\tfrac12\sin2t\big)$.</li>
+<li>Checks: $y(0)=1$ ✓. $y'=-e^{-t}(\cos2t+\frac12\sin2t)+e^{-t}(-2\sin2t+\cos2t)$, so $y'(0)=-1+1=0$ ✓.</li>
+<li>Poles $-1\pm2j$: envelope $e^{-t}$ (time constant $1$ s), angular frequency $2$ rad/s, period $\pi\approx3.14$ s. Here $\omega_0^2=5$, $2\zeta\omega_0=2\Rightarrow\zeta=\frac1{\sqrt5}\approx0.447$.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">A system has transfer function $H(p)=\dfrac{10}{(p+1)(p+10)}$. Find its impulse response and its unit-step response. Which pole dominates?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>Impulse response: cover-up: at $p=-1$: $\frac{10}{9}$; at $p=-10$: $\frac{10}{-9}$. So $h(t)=\frac{10}{9}\big(e^{-t}-e^{-10t}\big)u(t)$.</li>
+<li>Step response: $Y=\dfrac{10}{p(p+1)(p+10)}$. At $p=0$: $\frac{10}{10}=1$; at $p=-1$: $\frac{10}{(-1)(9)}=-\frac{10}9$; at $p=-10$: $\frac{10}{(-10)(-9)}=\frac19$.</li>
+<li>$y(t)=1-\frac{10}9e^{-t}+\frac19e^{-10t}$. Check: $y(0)=1-\frac{10}9+\frac19=0$ ✓ and $y'(0)=\frac{10}9-\frac{10}9=0$ ✓ (a second-order system starts flat). Final value $1$ ✓.</li>
+<li>The pole at $-1$ is the slow one: $e^{-t}$ lasts ten times longer than $e^{-10t}$, so it dominates after the first few tenths of a second.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">Series RLC with $R=4\ \Omega$, $L=1$ H, $C=\tfrac13$ F is driven by a unit step. Find $v_C(t)$, classify the damping and compute the peak value.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$H=\dfrac1{LCp^2+RCp+1}=\dfrac1{\frac13p^2+\frac43p+1}=\dfrac3{p^2+4p+3}=\dfrac3{(p+1)(p+3)}$.</li>
+<li>$\omega_0^2=3$, $2\zeta\omega_0=4\Rightarrow\zeta=\frac{2}{\sqrt3}\approx1.15\gt1$: overdamped (two real poles $-1,-3$).</li>
+<li>$V=\dfrac3{p(p+1)(p+3)}$. Cover-up: $p=0$: $\frac3{3}=1$; $p=-1$: $\frac3{(-1)(2)}=-\frac32$; $p=-3$: $\frac3{(-3)(-2)}=\frac12$.</li>
+<li>$v_C(t)=1-\tfrac32e^{-t}+\tfrac12e^{-3t}$. Check: $v(0)=0$, $v'(0)=\frac32-\frac32=0$ ✓.</li>
+<li>It rises monotonically to $1$ V with no overshoot, so the peak value is the final value, $1$ V.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">Solve $y''+y=\sin t$ with $y(0)=y'(0)=0$ (an undamped oscillator driven exactly at its natural frequency). Use $\mathcal L[t\cos t]=\frac{p^2-1}{(p^2+1)^2}$. What happens to $y$ as $t\to\infty$?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>Transform: $(p^2+1)Y=\dfrac1{p^2+1}\Rightarrow Y=\dfrac1{(p^2+1)^2}$. Repeated complex poles $\pm j$.</li>
+<li>Trick: $\dfrac1{p^2+1}-\dfrac{p^2-1}{(p^2+1)^2}=\dfrac{(p^2+1)-(p^2-1)}{(p^2+1)^2}=\dfrac2{(p^2+1)^2}$. So $Y=\frac12\Big[\mathcal L[\sin t]-\mathcal L[t\cos t]\Big]$.</li>
+<li>$y(t)=\frac12\big(\sin t-t\cos t\big)$. Check: $y(0)=0$ ✓; $y'=\frac12(\cos t-\cos t+t\sin t)=\frac12t\sin t$, $y'(0)=0$ ✓; $y''+y=\frac12(\sin t+t\cos t)+\frac12(\sin t-t\cos t)=\sin t$ ✓.</li>
+<li>The term $-\frac12t\cos t$ has an envelope that grows linearly: this is <b>resonance</b>. Poles on the imaginary axis, hit by a forcing at the same frequency, give a response that grows without bound (the final value theorem is not applicable).</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">A system obeys $y'(t)+3y(t)=x(t)$ with $y(0)=0$ and is driven by the delayed pulse $x(t)=u(t-1)-u(t-3)$. Find $y(t)$ in every time interval and verify continuity at $t=3$.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$X(p)=\dfrac{e^{-p}-e^{-3p}}{p}$ and $(p+3)Y=X$, so $Y=\dfrac{e^{-p}-e^{-3p}}{p(p+3)}$.</li>
+<li>Without delays: $\dfrac1{p(p+3)}=\frac13\Big(\frac1p-\frac1{p+3}\Big)\to g(t)=\frac13\big(1-e^{-3t}\big)$ (cover-up: $\frac13$ at $0$, $-\frac13$ at $-3$).</li>
+<li>Delay rule: $y(t)=g(t-1)u(t-1)-g(t-3)u(t-3)$.</li>
+<li>Intervals: $t\lt1$: $y=0$. $1\le t\lt3$: $y=\frac13\big(1-e^{-3(t-1)}\big)$. $t\ge3$: $y=\frac13\big(1-e^{-3(t-1)}\big)-\frac13\big(1-e^{-3(t-3)}\big)=\frac13\big(e^{-3(t-3)}-e^{-3(t-1)}\big)=\frac{e^{-3(t-3)}}3\big(1-e^{-6}\big)$.</li>
+<li>Continuity at $t=3$: from the left $\frac13(1-e^{-6})\approx0.3325$; from the right $\frac13(1-e^{-6})$ ✓ (the input has a jump but the output of a first-order system cannot).</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">A mass-spring-damper obeys $y''+4y'+4y=8u(t)$ with $y(0)=0$, $y'(0)=2$. Find $y(t)$ (critical damping) and the time at which $y$ is maximal.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>Transform: $p^2Y-0-2+4pY+4Y=\dfrac8p\Rightarrow Y(p+2)^2=2+\dfrac8p=\dfrac{2p+8}{p}$.</li>
+<li>$Y=\dfrac{2p+8}{p(p+2)^2}=\dfrac Ap+\dfrac B{(p+2)^2}+\dfrac C{p+2}$. $A=\frac84=2$. $B$: cover $(p+2)^2$, set $p=-2$: $\frac{-4+8}{-2}=-2$. Large $p$: $pY\to0\Rightarrow A+C=0\Rightarrow C=-2$.</li>
+<li>$y(t)=2-2te^{-2t}-2e^{-2t}$. Check: $y(0)=0$ ✓; $y'=-2e^{-2t}+4te^{-2t}+4e^{-2t}=(2+4t)e^{-2t}$, $y'(0)=2$ ✓; final value $2$ ✓.</li>
+<li>$y'=(2+4t)e^{-2t}\gt0$ for all $t\ge0$, so $y$ increases monotonically to its limit $2$: there is no finite time of maximum (the supremum is reached only as $t\to\infty$). Critical damping with this start never overshoots.</li></ol></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="2"><p class="qq">What is $\mathcal L\big[(t-1)u(t-1)\big]$?</p><div class="opts"><button class="o">$\dfrac{1}{p^2}$</button><button class="o">$\dfrac{e^{-p}}{p}$</button><button class="o">$\dfrac{e^{-p}}{p^2}$</button><button class="o">$\dfrac{e^{p}}{p^2}$</button></div><p class="why">The function is $f(t-1)u(t-1)$ with $f(t)=t$, so the delay rule gives $e^{-p}\cdot\frac1{p^2}$.</p></div>
+ <div class="qz" data-a="0"><p class="qq">$F(p)=\dfrac{4}{(p+2)^2+9}$ corresponds to…</p><div class="opts"><button class="o">$\tfrac43e^{-2t}\sin3t$</button><button class="o">$4e^{-2t}\sin3t$</button><button class="o">$4e^{2t}\cos3t$</button><button class="o">$\tfrac49e^{-2t}\sin3t$</button></div><p class="why">The table has $\omega=3$ on top, so write $\frac4{(p+2)^2+9}=\frac43\cdot\frac3{(p+2)^2+9}$.</p></div>
+ <div class="qz" data-a="3"><p class="qq">The partial fraction form of $\dfrac{N(p)}{p\,(p+1)^2}$ is…</p><div class="opts"><button class="o">$\frac Ap+\frac B{(p+1)^2}$</button><button class="o">$\frac Ap+\frac B{p+1}$</button><button class="o">$\frac Ap+\frac{Bp+C}{(p+1)^2}$</button><button class="o">$\frac Ap+\frac B{p+1}+\frac C{(p+1)^2}$</button></div><p class="why">A repeated pole needs one term for each power, up to the multiplicity.</p></div>
+ <div class="qz" data-a="1"><p class="qq">What is $\mathcal L[y'']$ for $y(0)=2$, $y'(0)=-1$?</p><div class="opts"><button class="o">$p^2Y+2p-1$</button><button class="o">$p^2Y-2p+1$</button><button class="o">$p^2Y-p-2$</button><button class="o">$p^2Y-1$</button></div><p class="why">$p^2Y-p\,y(0)-y'(0)=p^2Y-2p-(-1)=p^2Y-2p+1$.</p></div>
+ <div class="qz" data-a="2"><p class="qq">For $F(p)=\dfrac{3p+1}{p(p+2)}$, what are $f(0^+)$ and $f(\infty)$?</p><div class="opts"><button class="o">$0$ and $3$</button><button class="o">$3$ and $0$</button><button class="o">$3$ and $\tfrac12$</button><button class="o">$\tfrac12$ and $3$</button></div><p class="why">$pF=\frac{3p+1}{p+2}$: as $p\to\infty$ it tends to $3$; at $p=0$ it is $\frac12$. (The pole at $-2$ decays, so the final value theorem applies.)</p></div>
+ <div class="qz" data-a="0"><p class="qq">A system with damping ratio $\zeta=0.4$ is driven by a step. What do you expect?</p><div class="opts"><button class="o">Overshoot and ringing before settling</button><button class="o">No overshoot, fastest settling</button><button class="o">A sustained oscillation of constant amplitude</button><button class="o">Unbounded growth</button></div><p class="why">$\zeta\lt1$ gives complex poles with negative real part: a damped oscillation, with about 25% overshoot at $\zeta=0.4$. Constant amplitude would need $\zeta=0$.</p></div>
+ <div class="qz" data-a="3"><p class="qq">$\mathcal L^{-1}\!\left[\dfrac{p^2+1}{(p+1)(p+2)}\right]$ contains a $\delta(t)$ term because…</p><div class="opts"><button class="o">the poles are real</button><button class="o">$p=0$ is a pole</button><button class="o">the denominator is not factorable</button><button class="o">numerator and denominator have the same degree</button></div><p class="why">Polynomial division leaves the constant $1$, whose inverse is $\delta(t)$.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Forward: split by linearity; a factor $e^{-at}$ in time shifts $p\to p+a$; a delay $T$ multiplies by $e^{-pT}$ <i>after</i> rewriting in $(t-T)$.</li>
+<li>Inverse: factor, partial fractions (cover-up for simple poles, two terms for a double pole, completing the square for complex poles), then the table. Divide first if the fraction is improper.</li>
+<li>ODEs: $y'\to pY-y(0)$, $y''\to p^2Y-py(0)-y'(0)$. Solution $=$ natural response (initial conditions) $+$ $H(p)X(p)$ (forced response).</li>
+<li>Second-order systems: $\omega_0$, $\zeta$; poles $-\zeta\omega_0\pm\omega_0\sqrt{\zeta^2-1}$; overshoot $e^{-\pi\zeta/\sqrt{1-\zeta^2}}$.</li>
+<li>Always check $f(0^+)=\lim pF$ and, when the signal settles, $f(\infty)=\lim_{p\to0}pF$.</li>
+</ul>
+
+<h2 id="videos">Watch</h2>
+<a class="vid" href="https://www.youtube.com/watch?v=j0wJBEZdwLs"><span class="tag">3B1B</span><b>But what is a Laplace Transform?</b><span>The s-plane and poles, the picture behind partial fractions.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=FE-hM1kRK4Y"><span class="tag">3B1B</span><b>Why Laplace transforms are so useful</b><span>The derivative rule turning a forced oscillator into algebra, exactly the method of this lesson.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=-j8PzkZ70Lg"><span class="tag">3B1B</span><b>Why complex exponents matter | Laplace Transform Prelude</b><span>Why complex poles mean oscillation.</span></a>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://tutorial.math.lamar.edu/Classes/DE/Laplace_Table.aspx"><span class="tag r">Read</span><b>Laplace table · Paul's Online Math Notes</b><span>A longer table of transform pairs to practise with.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Partial_fraction_decomposition"><span class="tag r">Read</span><b>Partial fraction decomposition · Wikipedia</b><span>The general theory behind the cover-up rule.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Laplace_transform"><span class="tag r">Read</span><b>Laplace transform · Wikipedia</b><span>Properties, table and region of convergence.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch32.htm"><span class="tag r">Read</span><b>The Laplace transform · The Scientist and Engineer's Guide to DSP, chapter 32</b><span>Poles and zeros in the s-plane, with the engineering interpretation.</span></a>
+<a class="vid" href="https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/"><span class="tag r">Course</span><b>MIT 6.003 Signals and Systems · MIT OpenCourseWare</b><span>Lectures and problem sets on Laplace and differential equations.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+function step2(z, w){ // step response at normalised time w = w0*t
+ if (z < 1 - 1e-9) { const a = z, wd = Math.sqrt(1 - z*z); return 1 - Math.exp(-a*w) * (Math.cos(wd*w) + a/wd*Math.sin(wd*w)); }
+ if (Math.abs(z - 1) <= 1e-9) return 1 - (1 + w)*Math.exp(-w);
+ const r = Math.sqrt(z*z - 1), p1 = -z + r, p2 = -z - r;
+ return 1 + (p2*Math.exp(p1*w) - p1*Math.exp(p2*w)) / (p1 - p2);
+}
+function drawSO(){
+ let z = +$('zt').value; if (Math.abs(z - 1) < 0.015) z = 1;
+ $('zto').textContent = z.toFixed(2);
+ const ts = SP.range(0, 16, 500), pts = ts.map(w => [w, step2(z, w)]);
+ const mx = Math.max(1.1, ...pts.map(p => p[1])) * 1.05;
+ SP.plot($('soS'), [{pts: [[0,1],[16,1]], c: SP.css('--line'), w: 2, dash: true}, {pts, c: '#ff2e7e', w: 2.6}],
+  {box: [0, 16, -0.05, mx], xt: [[0,'0'],[4,'4'],[8,'8'],[12,'12'],[16,'ω₀t']], yt: [[1,'1']]});
+ let txt;
+ if (z < 1) { const os = 100*Math.exp(-Math.PI*z/Math.sqrt(1 - z*z)); txt = `Underdamped: poles at −${z.toFixed(2)}ω₀ ± j${Math.sqrt(1-z*z).toFixed(2)}ω₀. Overshoot ${os.toFixed(1)} %, peak at ω₀t = ${(Math.PI/Math.sqrt(1-z*z)).toFixed(2)}.`; }
+ else if (z === 1) txt = 'Critical damping: double pole at −ω₀. Fastest approach to 1 with no overshoot.';
+ else { const r = Math.sqrt(z*z-1); txt = `Overdamped: real poles at ${(-z+r).toFixed(2)}ω₀ and ${(-z-r).toFixed(2)}ω₀. No overshoot; the slow pole dominates, so it creeps up to 1.`; }
+ $('soTxt').textContent = txt;
+}
+SP.live($('soS'), drawSO, [$('zt')]);
+function drawFO(){
+ const a = +$('fa').value, y0 = +$('fy').value;
+ $('fao').textContent = a.toFixed(1); $('fyo').textContent = y0.toFixed(1);
+ const ts = SP.range(0, 6, 300);
+ const nat = ts.map(t => [t, y0*Math.exp(-a*t)]), frc = ts.map(t => [t, 1 - Math.exp(-a*t)]), tot = ts.map((t,i) => [t, nat[i][1] + frc[i][1]]);
+ const all = [...nat, ...frc, ...tot].map(p => p[1]);
+ const lo = Math.min(-0.1, ...all) - 0.1, hi = Math.max(1.1, ...all) + 0.1;
+ SP.plot($('foS'), [{pts: nat, c: SP.css('--sky'), w: 2}, {pts: frc, c: SP.css('--ink'), w: 2}, {pts: tot, c: '#ff2e7e', w: 2.8}],
+  {box: [0, 6, lo, hi], xt: [[0,'0'],[2,'2'],[4,'4'],[6,'t (s)']], yt: [[1,'1'],[0,'0']]});
+ $('foTxt').textContent = `y(t) = ${y0.toFixed(1)}·e^(−${a.toFixed(1)}t) + (1 − e^(−${a.toFixed(1)}t)). Time constant 1/a = ${(1/a).toFixed(2)} s; after 3/a = ${(3/a).toFixed(1)} s the response is within 5 % of its final value.`;
+}
+SP.live($('foS'), drawFO, [$('fa'), $('fy')]);
+}
+</script>
+</body>
+</html>

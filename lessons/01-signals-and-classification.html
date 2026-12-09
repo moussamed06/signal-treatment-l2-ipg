@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Signals and classification · Signal Processing, Explained</title>
+<meta name="description" content="What a signal, noise and a system are, and the four classifications of signals (deterministic or random, energy or power, analog sampled quantized digital, spectral), with derived energy and power formulas, RMS values, stationarity, signal operations, demos, practice problems and a quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="01" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter I · Lesson 01 · Slides 5–10</p>
+ <h1>Signals, noise, systems and their classification</h1>
+ <p class="lede">Before transforming a signal we must be able to say what kind of signal it is. This lesson gives the vocabulary of the course and the four ways of sorting signals, with the energy and power formulas derived, and the basic operations (shift, flip, stretch) you will use on every signal afterwards.</p>
+ <div class="facts"><span><b>You need</b> Lesson 00 (primitives, $\cos^2$ identity)</span><span><b>Time</b> about 90 min</span><span><b>Next</b> special signals</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<h2 id="defs">Signal, noise, system: the definitions (slides 5 and 10)</h2>
+<p>The course opens with four definitions. Each one deserves a sentence of explanation beyond what the slide says.</p>
+<ul>
+<li><b>Signal processing</b> (<i>traitement du signal</i>) is the art of producing or interpreting signals that carry information. Its aim, in the words of the slide, is to extract as much useful information as possible from a signal disturbed by noise, using electronics and computing.</li>
+<li>A <b>signal</b> is the physical representation of information as it travels from its source to its destination. The <b>mathematical description</b> of signals is signal theory, which lets us analyse, design and characterise information-processing systems.</li>
+<li><b>Noise</b> is any phenomenon that disturbs the transmission or the interpretation of a signal.</li>
+<li>A <b>system</b> is a device described by a mathematical model that maps an input signal to an output signal: an amplifier, a filter, a modulator, a cable, an ADC.</li>
+</ul>
+<h3 id="defs-fn">A signal is a function</h3>
+<p>Mathematically a signal is a function: it assigns a value to each value of one or more independent variables (slide 10). The most common form is $x(t)$ with $t$ the time, but $t$ can be anything that orders the values.</p>
+<table class="stack"><thead><tr><th>Form</th><th>Variable(s)</th><th>Example</th></tr></thead><tbody>
+<tr><td>$x(t)$</td><td>time</td><td>microphone voltage, ECG, temperature record</td></tr>
+<tr><td>$x(d)$</td><td>distance</td><td>height of a road profile along a track</td></tr>
+<tr><td>$x(i,j)$</td><td>two space coordinates (pixel row, column)</td><td>a grey-scale photograph</td></tr>
+<tr><td>$x(i,j,t)$</td><td>space and time</td><td>video</td></tr></tbody></table>
+<p>A <b>sensor</b> converts a physical quantity into an electrical signal: a microphone turns sound pressure into voltage, a camera turns light into a video signal. In this course almost every signal is real-valued and depends on time; some (like the complex exponential) are complex-valued.</p>
+<h3 id="defs-chain">The processing chain, and noise as an addition</h3>
+<div class="card intuition"><span class="t">The picture to keep in mind</span>
+<div style="display:flex;flex-wrap:wrap;gap:8px 6px;align-items:center;font-weight:600;margin:6px 0 4px">
+ <span style="border:1.5px solid var(--sky);border-radius:10px;padding:6px 10px">Source</span><span>→</span>
+ <span style="border:1.5px solid var(--sky);border-radius:10px;padding:6px 10px">Sensor</span><span>→ <i style="font-weight:400">+ noise</i> →</span>
+ <span style="border:1.5px solid var(--pink);border-radius:10px;padding:6px 10px">System (filter, ADC…)</span><span>→</span>
+ <span style="border:1.5px solid var(--sky);border-radius:10px;padding:6px 10px">Receiver</span>
+</div>
+The signal leaves a source, is converted, picks up noise on the way, is processed by one or more systems, and reaches a receiver (a loudspeaker, a screen, a decision, a file). Signal processing is everything in the middle.</div>
+<p>The simplest and most useful model is <b>additive noise</b>: what we observe is $y(t)=x(t)+n(t)$, the wanted signal plus a disturbance. How harmful the noise is depends on its power relative to the signal's. The <b>signal-to-noise ratio</b> is
+$$\mathrm{SNR}=\frac{P_x}{P_n}\qquad\mathrm{SNR}_{\mathrm{dB}}=10\log_{10}\frac{P_x}{P_n}$$
+where $P$ is average power (defined below). Example: a signal of power $2$ W with noise of power $0.02$ W has $\mathrm{SNR}=100$, which is $20$ dB. A tenfold power ratio is $10$ dB; a hundredfold ratio is $20$ dB.</p>
+<p>A system is written $y=\mathcal S\{x\}$. Three examples: an amplifier $y(t)=Kx(t)$; a delay line $y(t)=x(t-\tau)$; a squarer $y(t)=x(t)^2$. Which of these are linear and time-invariant is the subject of Lesson 05.</p>
+
+<h2 id="overview">Four ways to sort signals (slide 6)</h2>
+<p>There is no single "type" of signal. The slides sort signals by four different questions, and a given signal gets one answer to each.</p>
+<table class="stack"><thead><tr><th>Classification</th><th>Question asked</th><th>Classes</th></tr></thead><tbody>
+<tr><td>Phenomenological (slide 7)</td><td>Can its future be predicted exactly?</td><td>deterministic · random</td></tr>
+<tr><td>Energetic (slide 8)</td><td>Is its energy finite, or its power?</td><td>finite-energy · finite-power</td></tr>
+<tr><td>Morphological (slide 9)</td><td>Are time and amplitude continuous or discrete?</td><td>analog · sampled · quantized · digital</td></tr>
+<tr><td>Spectral (slide 10)</td><td>Where in frequency does its energy lie?</td><td>low-frequency · high-frequency · narrow-band · wide-band</td></tr></tbody></table>
+<div class="card ex"><span class="t">Example: two labels, four answers each</span>
+<ul>
+<li>A 1 kHz sine from a function generator: deterministic, finite power, analog, narrow-band.</li>
+<li>The hiss of a resistor: random, finite power, analog, wide-band.</li>
+<li>A single square pulse of 1 ms: deterministic, finite energy, analog, wide-band (a short pulse is spread over many frequencies).</li>
+</ul></div>
+
+<h2 id="phen">Phenomenological classification (slide 7)</h2>
+<p>Here the question is whether, knowing the signal up to now, we can calculate its next value.</p>
+<h3 id="phen-det">Deterministic signals</h3>
+<p>A deterministic (or "certain") signal is described exactly by a mathematical function of time. The slide lists three sub-families:</p>
+<ul>
+<li><b>Periodic</b>: $x(t+T)=x(t)$ for all $t$: a sine, a square wave, the output of a rectifier.</li>
+<li><b>Transient</b>: non-zero only for a limited time, or dying out: a rectangular pulse, a decaying exponential, a hammer blow.</li>
+<li><b>Pseudo-random</b>: they look like noise but come from a fixed rule, so anyone who knows the rule can regenerate them. A common generator is the shift register. A 3-bit register with feedback $s_{k+3}=s_{k+2}\oplus s_k$ (XOR) started from $1,1,1$ produces $1,1,1,0,1,0,0,\;1,1,1,0,1,0,0,\dots$ and repeats every $2^3-1=7$ steps. Such sequences are used to test links, to spread spectra (GPS) and to scramble data.</li>
+</ul>
+<h3 id="phen-rand">Random signals</h3>
+<p>The behaviour of a random signal is unpredictable: two recordings under identical conditions differ. We can only describe its <b>statistics</b>: mean, variance, histogram, correlation. Imagine an infinite collection (an <b>ensemble</b>) of all the signals the source could produce; the mean at time $t$ is the average over the ensemble, written $m(t)=\mathbb E[x(t)]$.</p>
+<div class="card key"><span class="t">Stationarity</span>A random signal is <b>stationary</b> if its statistical properties do not change with time (slide 7). Strictly: the statistics of $x(t)$ and of $x(t+t_0)$ are the same for every $t_0$. The practical test used in this course ("wide-sense stationarity") asks only that
+<ul>
+<li>the mean $\mathbb E[x(t)]$ is a constant $m$, and</li>
+<li>the correlation $\mathbb E[x(t)\,x(t+\tau)]$ depends only on the delay $\tau$, not on $t$.</li>
+</ul>
+Many stationary signals are also <b>ergodic</b>: the time average of one long recording equals the ensemble average, which is why we may measure the mean and power of a noise from a single recording.</div>
+<div class="card deriv"><span class="t">A sine with random phase is stationary</span>
+Take $x(t)=A\cos(\omega t+\Theta)$ where the phase $\Theta$ is random, uniformly spread over $[0,2\pi)$ (density $\frac1{2\pi}$). Every single recording is a perfectly predictable cosine, yet the ensemble is random because we do not know which phase we got.
+<ol class="steps">
+<li><b>Mean:</b> $\mathbb E[x(t)]=\dfrac1{2\pi}\displaystyle\int_0^{2\pi}A\cos(\omega t+\theta)\,d\theta=\dfrac A{2\pi}\Big[\sin(\omega t+\theta)\Big]_{0}^{2\pi}=0$. (Primitive of $\cos$, Lesson 00.) It does not depend on $t$.</li>
+<li><b>Correlation:</b> use the product-to-sum identity $\cos P\cos Q=\frac12[\cos(P-Q)+\cos(P+Q)]$ with $P=\omega t+\theta$, $Q=\omega(t+\tau)+\theta$:
+$$\mathbb E[x(t)x(t+\tau)]=\frac{A^2}{2\pi}\int_0^{2\pi}\frac12\Big[\cos(\omega\tau)+\cos(2\omega t+\omega\tau+2\theta)\Big]d\theta$$
+The first term does not depend on $\theta$ and integrates to $2\pi\cos\omega\tau$. The second is a cosine of $2\theta$ integrated over two full periods, which gives $0$. So
+$$\mathbb E[x(t)x(t+\tau)]=\frac{A^2}{2}\cos\omega\tau$$</li>
+<li>Both results depend only on $\tau$, so the signal is stationary. At $\tau=0$ we get $\mathbb E[x^2]=A^2/2$, exactly the time-average power of a sine (derived below): the ensemble average equals the time average.</li>
+</ol></div>
+<div class="card warn"><span class="t">Deterministic or random depends on the model</span>A recording of noise is, once recorded, a fixed list of numbers. We still call the <i>process</i> random because we model the source by statistics, not by a formula. Conversely a signal like $A\cos(\omega t)$ with a random amplitude $A$ is not stationary: $\mathbb E[x^2]=\mathbb E[A^2]\cos^2\omega t$ depends on $t$ (Problem 6).</div>
+<table class="stack"><thead><tr><th>Signal</th><th>Class</th><th>Why</th></tr></thead><tbody>
+<tr><td>$5\cos(2\pi\cdot50t)$</td><td>deterministic, periodic</td><td>formula known</td></tr>
+<tr><td>Thermal noise of a resistor</td><td>random, stationary</td><td>mean 0, variance constant over time</td></tr>
+<tr><td>Speech over 10 minutes</td><td>random, non-stationary</td><td>loudness and spectrum change from word to word</td></tr>
+<tr><td>Speech over 20 ms</td><td>approximately stationary</td><td>a vowel's statistics barely change</td></tr>
+<tr><td>3-bit shift register output</td><td>deterministic, pseudo-random</td><td>looks random, repeats every 7 bits</td></tr></tbody></table>
+
+<h2 id="energy">Energetic classification (slide 8)</h2>
+<p>The slide sorts signals into <b>finite-energy</b> and <b>finite average power</b>. To see why, we define the quantities, working with the signal as the voltage across a $1\,\Omega$ resistor so that $|x(t)|^2$ is the instantaneous power.</p>
+<div class="card key"><span class="t">Energy and average power</span>
+$$W_x=\int_{-\infty}^{+\infty}|x(t)|^2\,dt\qquad\text{(energy)}$$
+$$P_x=\lim_{T\to\infty}\frac1T\int_{-T/2}^{T/2}|x(t)|^2\,dt\qquad\text{(average power)}$$
+The modulus makes the definitions valid for complex signals. For a real signal $|x|^2=x^2$.</div>
+<div class="card deriv"><span class="t">Why a signal cannot have both: $W\lt\infty\Rightarrow P=0$</span>
+Let $W(T)=\int_{-T/2}^{T/2}|x|^2dt$ be the energy inside the window, so $P_x=\lim_{T\to\infty}W(T)/T$. $W(T)$ never decreases as the window grows and is bounded by $W_x$. If $W_x$ is finite, then $0\le W(T)/T\le W_x/T\to0$, so $P_x=0$. The contrapositive: a signal with non-zero power has infinite energy. The converse fails: infinite energy does not guarantee finite power, since a ramp has both infinite (see below).</div>
+<table class="stack"><thead><tr><th>Class</th><th>$W_x$</th><th>$P_x$</th><th>Typical signals</th></tr></thead><tbody>
+<tr><td>Finite energy</td><td>finite</td><td>$0$</td><td>transients: pulses, decaying exponentials (deterministic or random)</td></tr>
+<tr><td>Finite power</td><td>$\infty$</td><td>$0\lt P\lt\infty$</td><td>permanent signals: periodic signals, stationary random signals, constants</td></tr>
+<tr><td>Neither</td><td>$\infty$</td><td>$\infty$</td><td>ramp $t$, growing exponential $e^{t}$</td></tr></tbody></table>
+<p>The slide remarks that finite-power signals "have infinite energy and are therefore physically unrealisable". That is correct and not alarming: no real signal lasts for ever. A finite-power signal is the mathematical idealisation of a signal that lasts so long, compared to the time scales we care about, that its energy is unimportant and its <b>rate</b> of energy (the power) is what matters.</p>
+
+<h3 id="energy-ex">Energy and power, derived for the standard signals</h3>
+<div class="card deriv"><span class="t">Sinusoid: $x(t)=A\cos(\omega t+\varphi)$ has power $A^2/2$</span>
+<ol class="steps">
+<li>Square and use $\cos^2u=\frac{1+\cos2u}2$ (Lesson 00): $x^2=\dfrac{A^2}2+\dfrac{A^2}2\cos(2\omega t+2\varphi)$.</li>
+<li>Average over the window $[-T/2,T/2]$ (primitive of $\cos$ is $\frac{\sin}{2\omega}$ for the argument $2\omega t+2\varphi$):
+$$\frac1T\int_{-T/2}^{T/2}x^2\,dt=\frac{A^2}2+\frac{A^2}{2T}\cdot\frac{\sin(\omega T+2\varphi)-\sin(-\omega T+2\varphi)}{2\omega}=\frac{A^2}2+\frac{A^2\cos(2\varphi)\sin(\omega T)}{2\omega T}$$
+using $\sin(a+b)-\sin(a-b)=2\cos a\sin b$ with $a=2\varphi$, $b=\omega T$.</li>
+<li>The last term is at most $\frac{A^2}{2\omega T}$ in size, which tends to $0$ as $T\to\infty$. So $\boxed{P_x=\dfrac{A^2}{2}}$, independent of frequency and phase. The energy is infinite (the integrand averages to $A^2/2$ over an infinite time). A sinusoid is a power signal.</li>
+</ol>
+The result is "the mean of $\cos^2$ is $\frac12$, times $A^2$".</div>
+<div class="card deriv"><span class="t">Decaying exponential: $x(t)=Ae^{-at}u(t)$, $a\gt0$</span>
+$$W_x=\int_0^\infty A^2e^{-2at}dt=A^2\Big[-\frac{e^{-2at}}{2a}\Big]_0^\infty=\frac{A^2}{2a}$$
+Finite, so $P_x=0$: an energy signal. Example: $e^{-t}u(t)$ has $W=\frac12$. The bigger $a$ (the faster the decay), the smaller the energy.</div>
+<div class="card deriv"><span class="t">Rectangular pulse: height $A$, width $T_p$</span>
+$W_x=\int_{-T_p/2}^{T_p/2}A^2dt=A^2T_p$ (height squared times duration). Finite: an energy signal. (We write $T_p$ for the pulse width here so as not to confuse it with the averaging window $T$.)</div>
+<div class="card deriv"><span class="t">Constant, step and ramp</span>
+<ul>
+<li><b>Constant</b> $x=A$: $P=\frac1T\cdot A^2T=A^2$. Power signal (DC).</li>
+<li><b>Step</b> $x=Au(t)$: only the half-window $[0,T/2]$ counts: $P=\lim\frac1T\int_0^{T/2}A^2dt=\lim\frac{A^2T/2}{T}=\dfrac{A^2}2$. Power signal.</li>
+<li><b>Ramp</b> $x=t\,u(t)$: $\frac1T\int_0^{T/2}t^2dt=\frac1T\cdot\frac{(T/2)^3}{3}=\dfrac{T^2}{24}\to\infty$. Both $W$ and $P$ are infinite: <b>neither</b> class. The same happens for $e^{t}$.</li>
+</ul>
+Use the demo below to watch the difference: the energy of an energy signal levels off, its power dies away; the power of a power signal settles on a non-zero value.</div>
+
+<div class="demo">
+ <p class="dt">Energy $W(T)$ and power $P(T)=W(T)/T$ in a growing window</p>
+ <div class="ctl"><label for="esig">Signal <select id="esig"><option value="pulse">Rectangular pulse, height 1, width 2</option><option value="exp">Decaying exponential e^(−t)·u(t)</option><option value="sine" selected>Sinusoid cos(2πt)</option><option value="step">Unit step u(t)</option><option value="ramp">Ramp t·u(t)</option></select></label>
+ <label for="eT">Window $T$ <input id="eT" type="range" min="0.5" max="40" step="0.5" value="12"><output id="eTo">12 s</output></label></div>
+ <div class="fig short"><svg id="eWf" role="img" aria-label="Energy inside the window as the window grows"></svg></div>
+ <div class="fig short"><svg id="ePf" role="img" aria-label="Average power inside the window as the window grows"></svg></div>
+ <div class="legend"><span><i style="background:var(--sky)"></i>$W(T)=\int_{-T/2}^{T/2}|x|^2dt$ (top)</span><span><i style="background:#ff2e7e"></i>$P(T)=W(T)/T$ (bottom); the dot marks your window</span></div>
+ <p class="small" id="eTxt"></p>
+</div>
+
+<h3 id="rms">Mean value, power and RMS</h3>
+<p>For a signal with finite power define the <b>mean (DC) value</b> $\bar x=\lim\frac1T\int_{-T/2}^{T/2}x\,dt$ and the <b>RMS value</b> (root mean square) $x_{\mathrm{rms}}=\sqrt{P_x}$. For a periodic signal the limits are just averages over one period $T_0$, because every period contributes the same (Lesson 00, periodic integrals).</p>
+<div class="card deriv"><span class="t">Power = mean² + variance</span>
+Write $x=\bar x+x_{ac}$ where $x_{ac}=x-\bar x$ has zero mean. Then $x^2=\bar x^2+2\bar xx_{ac}+x_{ac}^2$. Average: the middle term averages to $2\bar x\cdot0=0$. Hence
+$$P_x=\bar x^2+\sigma^2,\qquad\sigma^2=\overline{x_{ac}^2}\ \text{(the variance, the AC power)}$$
+The power of a signal splits into a DC part and an AC part. Check with $x=3+4\cos\omega t$: $\bar x=3$, $\sigma^2=\frac{16}2=8$, so $P=9+8=17$.</div>
+<div class="card deriv"><span class="t">RMS values of common waveforms (period $T_0$, amplitude $A$)</span>
+<ul>
+<li><b>Sine:</b> $P=A^2/2$, $x_{\mathrm{rms}}=A/\sqrt2\approx0.707A$.</li>
+<li><b>Square wave $\pm A$:</b> $x^2=A^2$ always, so $x_{\mathrm{rms}}=A$.</li>
+<li><b>Sawtooth from $0$ to $A$:</b> $P=\frac1{T_0}\int_0^{T_0}\big(\frac{A}{T_0}t\big)^2dt=\frac{A^2}{T_0^3}\cdot\frac{T_0^3}3=\frac{A^2}3$ (primitive $t^3/3$). $x_{\mathrm{rms}}=A/\sqrt3\approx0.577A$, and since the mean is $A/2$, the AC variance is $\frac{A^2}3-\frac{A^2}4=\frac{A^2}{12}$.</li>
+<li><b>Triangle $\pm A$:</b> each straight segment goes linearly from $0$ to $\pm A$ over a quarter period (or reverse), so $P=\frac{A^2}3$ again: $x_{\mathrm{rms}}=A/\sqrt3$.</li>
+<li><b>Half-wave rectified sine:</b> only one half-period is non-zero, so $P=\frac12\cdot\frac{A^2}2=\frac{A^2}4$, $x_{\mathrm{rms}}=A/2$.</li>
+<li><b>Full-wave rectified sine:</b> $|A\sin|^2=A^2\sin^2$, same power as the sine: $x_{\mathrm{rms}}=A/\sqrt2$.</li>
+</ul></div>
+<table class="stack"><thead><tr><th>Waveform</th><th>Mean</th><th>RMS</th></tr></thead><tbody>
+<tr><td>Sine amplitude $A$</td><td>$0$</td><td>$A/\sqrt2$</td></tr>
+<tr><td>Square $\pm A$</td><td>$0$</td><td>$A$</td></tr>
+<tr><td>Triangle $\pm A$</td><td>$0$</td><td>$A/\sqrt3$</td></tr>
+<tr><td>Sawtooth $0\ldots A$</td><td>$A/2$</td><td>$A/\sqrt3$</td></tr>
+<tr><td>Half-wave rectified sine</td><td>$A/\pi$</td><td>$A/2$</td></tr>
+<tr><td>Full-wave rectified sine</td><td>$2A/\pi$</td><td>$A/\sqrt2$</td></tr></tbody></table>
+<div class="card ex"><span class="t">Example: the mains voltage</span>"230 V" is the RMS value: it delivers the same average heating power as a 230 V DC source. The sine therefore has amplitude $230\sqrt2\approx325$ V. A 100 W lamp at 230 V RMS draws $100/230\approx0.43$ A RMS.</div>
+
+<h2 id="morph">Morphological classification (slide 9)</h2>
+<p>Two independent questions about $x(t)$: is the <b>time</b> variable continuous or restricted to instants $t_k=kT_e$? Is the <b>amplitude</b> continuous or restricted to a finite set of values? Four combinations result:</p>
+<table class="stack"><thead><tr><th></th><th>Amplitude continuous</th><th>Amplitude discrete</th></tr></thead><tbody>
+<tr><td><b>Time continuous</b></td><td><b>Analog</b> signal $x(t)$</td><td><b>Quantized</b> signal $x_q(t)$</td></tr>
+<tr><td><b>Time discrete</b> ($t_k=kT_e$)</td><td><b>Sampled</b> signal $x(kT_e)$</td><td><b>Digital</b> signal</td></tr></tbody></table>
+<ul>
+<li><b>Sampling</b> keeps only the values at $t_k=kT_e$: $x_e[k]=x(kT_e)$. $T_e$ is the sampling period, $f_e=1/T_e$ the sampling frequency. This moves you down in the table.</li>
+<li><b>Quantization</b> rounds each value to the nearest of a finite set of levels, $x_q=Q(x)$. With $N$ bits there are $2^N$ levels. This moves you to the right.</li>
+<li><b>Digital</b> signals are both: a sequence of numbers, each stored as a binary word. This is what a computer can process; Chapter III builds the converters (ADC, DAC) that go back and forth.</li>
+</ul>
+<div class="card warn"><span class="t">"Digital" is not "binary waveform"</span>A digital signal in this sense is a <i>sequence of numbers</i>. The two-level voltage that carries its bits over a wire is another matter. A WAV file is a digital signal; the square-ish voltage on a USB cable is how its bits travel.</div>
+<p>Analog signals are natural (sound, temperature). Digital signals are what computers store, copy without error, compress and transmit with error correction. The price of going digital is two approximations: sampling can lose information if $f_e$ is too low (Lesson 11), and quantization adds a small error (Lesson 12). Try them out:</p>
+<div class="demo">
+ <p class="dt">One signal, four morphologies</p>
+ <div class="ctl"><label for="mtype">Type <select id="mtype"><option value="analog">Analog (continuous time, continuous amplitude)</option><option value="sampled">Sampled (discrete time, continuous amplitude)</option><option value="quant">Quantized (continuous time, discrete amplitude)</option><option value="digital" selected>Digital (discrete time, discrete amplitude)</option></select></label></div>
+ <div class="ctl"><label for="mte">Sampling rate <input id="mte" type="range" min="4" max="30" step="1" value="10"><output id="mteo">10 /s</output></label>
+ <label for="mbits">Resolution <input id="mbits" type="range" min="1" max="5" step="1" value="3"><output id="mbitso">3 bits</output></label></div>
+ <div class="fig tall"><svg id="mfig" role="img" aria-label="A signal shown as analog, sampled, quantized or digital"></svg></div>
+ <div class="legend"><span><i style="background:var(--line)"></i>the underlying analog signal</span><span><i style="background:#ff2e7e"></i>the signal in the chosen form</span></div>
+ <p class="small" id="mTxt"></p>
+</div>
+
+<h2 id="spectral">Spectral classification (slide 10)</h2>
+<p>The <b>spectrum</b> of a signal shows how its energy (or power) is spread over frequency (Chapter II makes this exact). Classify by where the energy sits:</p>
+<ul>
+<li><b>Low-frequency signals:</b> energy concentrated near $0$ Hz: temperature, a heartbeat (ECG, a few hertz to about 100 Hz), slowly varying sensor outputs.</li>
+<li><b>High-frequency signals:</b> energy at high frequencies: radio carriers, Wi-Fi, radar.</li>
+<li><b>Narrow-band signals:</b> energy confined to a small band $\Delta f$ around a centre frequency $f_0$, with $\Delta f\ll f_0$ (rule of thumb: $\Delta f/f_0\lt0.1$). A radio station is the model.</li>
+<li><b>Wide-band signals:</b> energy spread over a band comparable to, or much larger than, its centre frequency: speech, a short pulse, thermal noise.</li>
+</ul>
+<p>"Low" and "high" are relative to the application. The <b>bandwidth</b> $B=f_{\max}-f_{\min}$ is the width of the occupied band, and the <b>relative bandwidth</b> $B/f_0$ separates narrow from wide.</p>
+<table class="stack"><thead><tr><th>Signal</th><th>Occupied band</th><th>Class</th></tr></thead><tbody>
+<tr><td>ECG</td><td>about $0.05$ to $100$ Hz</td><td>low frequency</td></tr>
+<tr><td>Telephone speech</td><td>$300$ to $3400$ Hz ($B=3.1$ kHz)</td><td>low frequency, wide-band</td></tr>
+<tr><td>Hi-fi audio</td><td>$20$ Hz to $20$ kHz</td><td>low frequency, wide-band</td></tr>
+<tr><td>AM radio station</td><td>carrier $1$ MHz, $B\approx10$ kHz ($B/f_0=1\%$)</td><td>high frequency, narrow-band</td></tr>
+<tr><td>Wi-Fi channel</td><td>carrier $2.4$ GHz, $B=20$ MHz ($B/f_0\approx0.8\%$)</td><td>high frequency, narrow-band</td></tr>
+<tr><td>Rectangular pulse of width $1\,\mu$s</td><td>first spectral zero at $1/\tau=1$ MHz (Lesson 04)</td><td>wide-band</td></tr></tbody></table>
+<div class="card intuition"><span class="t">Fast changes mean high frequencies</span>A signal that changes slowly has its energy at low frequencies; a signal with sharp edges, such as a pulse, must contain high frequencies to build the edges. <b>The shorter the pulse in time, the wider its spectrum.</b> Lesson 04 proves this with the Fourier transform of a rectangle. Narrow-band signals are the opposite: a carrier at $f_0$ whose amplitude varies slowly compared to $1/f_0$.</div>
+
+<h2 id="ops">Operations on signals</h2>
+<p>This part goes beyond the slides but is needed everywhere from Lesson 02 onwards. Let $x(t)$ be any signal.</p>
+<h3 id="ops-time">Shift, reversal, scaling</h3>
+<div class="card deriv"><span class="t">Shift (delay): $y(t)=x(t-t_0)$ with $t_0\gt0$ moves the graph to the right</span>
+Suppose $x$ has a feature (a peak, an edge) at time $t_1$. $y(t)$ takes the value $x(t-t_0)$. At $t=t_1+t_0$ we get $y(t_1+t_0)=x(t_1)$: the same value that $x$ had at $t_1$. So every feature appears $t_0$ later: <b>delay by $t_0$</b>. Replacing $t_0$ by $-t_0$, $x(t+t_0)$ is an <b>advance</b>, moving the graph to the left.
+<p class="because">The sign trips everyone: "$t-t_0$" looks like subtraction but means a shift to the <b>right</b>. A delay cannot be realised before the event, which is why delays are physical and advances are not.</p></div>
+<div class="card deriv"><span class="t">Reversal and scaling</span>
+<ul>
+<li><b>Reversal:</b> $y(t)=x(-t)$ mirrors the graph about the vertical axis (time runs backwards): a feature at $t_1$ goes to $-t_1$.</li>
+<li><b>Scaling:</b> $y(t)=x(at)$ with $a\gt0$: a feature at $t_1$ appears where $at=t_1$, i.e. at $t_1/a$. So $a\gt1$ <b>compresses</b> the graph (plays it faster) and $0\lt a\lt1$ <b>stretches</b> it. A recording played at double speed is $x(2t)$, and its frequencies are doubled. With $a\lt0$ you get a compression and a reversal.</li>
+<li><b>Amplitude:</b> $y(t)=Kx(t)$ stretches vertically (gain); $y(t)=x(t)+c$ adds an offset.</li>
+</ul></div>
+<div class="card deriv"><span class="t">Combined: $x(at-b)$</span>
+Write $at-b=a\big(t-\tfrac ba\big)$. So $y(t)=x(at-b)$ is the <b>scaled</b> signal $s(t)=x(at)$ <b>shifted</b> by $b/a$: $y(t)=s(t-b/a)$. A feature at $t_1$ in $x$ appears where $at-b=t_1$, i.e. at $t=\frac{t_1+b}{a}$. The safe recipe: <b>find where the interesting points land</b> by solving $at-b=t_1$ for $t$.</div>
+<div class="card ex"><span class="t">Example</span>$x(t)$ is a triangle: $x=t$ on $[0,1]$, $x=2-t$ on $[1,2]$, zero elsewhere (peak $1$ at $t=1$). For $y(t)=x(2t-1)$: the edges $t_1=0,1,2$ land at $t=\frac{t_1+1}2=\frac12,1,\frac32$. So $y$ is a triangle on $[\tfrac12,\tfrac32]$ with peak $1$ at $t=1$: half as wide, same height. Check: $y(0.75)=x(0.5)=0.5$, and the triangle $y$ at $0.75$ is halfway up its left side ✓.</div>
+<h3 id="ops-eo">Even and odd parts</h3>
+<p>A signal is <b>even</b> if $x(-t)=x(t)$, <b>odd</b> if $x(-t)=-x(t)$. Every signal is the sum of an even and an odd part (Lesson 00 proved the split is unique):
+$$x_e(t)=\frac{x(t)+x(-t)}2\qquad x_o(t)=\frac{x(t)-x(-t)}2\qquad x=x_e+x_o$$</p>
+<div class="card ex"><span class="t">Example: the causal exponential</span>$x(t)=e^{-t}u(t)$ (zero for $t\lt0$). For $t\gt0$: $x(t)=e^{-t}$ and $x(-t)=0$, so $x_e=x_o=\frac12e^{-t}$. For $t\lt0$: $x(t)=0$ and $x(-t)=e^{t}$, so $x_e=\frac12e^{t}$ and $x_o=-\frac12e^{t}$. Hence
+$$x_e(t)=\tfrac12e^{-|t|},\qquad x_o(t)=\tfrac12\operatorname{sgn}(t)\,e^{-|t|}$$
+Energy check: $W_x=\frac12$ (computed above) and $W_{x_e}=\int\frac14e^{-2|t|}dt=\frac14\cdot2\cdot\frac12=\frac14$, $W_{x_o}=\frac14$. They add up.</div>
+<div class="card deriv"><span class="t">Energy splits between the parts</span>
+$\int x^2=\int(x_e+x_o)^2=\int x_e^2+\int x_o^2+2\int x_ex_o$. The product $x_ex_o$ is odd (even times odd), so its integral over $(-\infty,\infty)$ is $0$ (Lesson 00). Hence $W_x=W_{x_e}+W_{x_o}$.</div>
+<h3 id="ops-per">Periodic signals and sums of periodic signals</h3>
+<p>$x$ is periodic with period $T$ if $x(t+T)=x(t)$ for all $t$; the smallest such $T\gt0$ is the <b>fundamental period</b> $T_0$, and $f_0=1/T_0$.</p>
+<div class="card deriv"><span class="t">When is a sum of two periodic signals periodic?</span>
+Let $x_1$ have period $T_1$ and $x_2$ have period $T_2$. The sum repeats at $T$ if $T$ is a whole number of periods of each: $T=mT_1=nT_2$ with $m,n$ integers. This is possible exactly when $T_1/T_2=n/m$ is a <b>rational number</b>. Then the smallest such $T$ is the least common multiple.
+<p class="because">$\cos(2\pi\cdot3t)+\cos(2\pi\cdot5t)$: $T_1=\frac13$, $T_2=\frac15$, ratio $\frac53$ rational; $T=3T_1=5T_2=1$ s, so $f_0=1$ Hz (the greatest common divisor of $3$ and $5$ Hz). But $\cos t+\cos\pi t$ has $T_1=2\pi$, $T_2=2$, ratio $\pi$, irrational: no period at all. The signal never exactly repeats, although it is perfectly deterministic.</p></div>
+<h3 id="ops-others">Other useful properties</h3>
+<ul>
+<li><b>Causal</b> signals are zero for $t\lt0$ (they "switch on" at $0$): the output of a real system started at $t=0$. <b>Finite-duration</b> signals are zero outside an interval (their <b>support</b>).</li>
+<li><b>Sum and product:</b> $x+y$ (mixing two sources), $x\cdot y$ (modulation, windowing: Lessons 02 and 10).</li>
+<li><b>Derivative and integral:</b> $\frac{dx}{dt}$ measures rate of change; $\int_{-\infty}^tx$ accumulates. (Section on the step and ramp, Lesson 02: the ramp is the integral of the step.)</li>
+</ul>
+
+<h2 id="classify">Worked classification</h2>
+<div class="card ex"><span class="t">Classify each signal on all four axes</span>
+<table class="stack"><thead><tr><th>Signal</th><th>Phenomenological</th><th>Energetic</th><th>Morphological</th><th>Spectral</th></tr></thead><tbody>
+<tr><td>Mains voltage $325\cos(2\pi\cdot50t)$ V</td><td>deterministic, periodic</td><td>finite power ($P=325^2/2$ W per ohm)</td><td>analog</td><td>low-frequency, narrow-band (one line at 50 Hz)</td></tr>
+<tr><td>Resistor thermal noise</td><td>random, stationary</td><td>finite power</td><td>analog</td><td>wide-band</td></tr>
+<tr><td>One $1$ ms pulse of height $5$ V</td><td>deterministic, transient</td><td>finite energy ($W=25\cdot10^{-3}$ V²s)</td><td>analog</td><td>wide-band (first zero at $1$ kHz)</td></tr>
+<tr><td>Hourly temperatures in a table</td><td>random</td><td>finite power</td><td>sampled (or digital once stored with finite precision)</td><td>low-frequency</td></tr>
+<tr><td>A CD track</td><td>random (non-stationary)</td><td>finite power, over any finite window</td><td>digital: $f_e=44.1$ kHz, $16$ bits</td><td>audio band, wide-band</td></tr></tbody></table></div>
+
+<h2 id="mistakes">Common mistakes</h2>
+<ul>
+<li>Calling a sine a finite-energy signal because it "looks bounded". Bounded in amplitude is not bounded in energy; it lasts for ever.</li>
+<li>Computing the power of a sinusoid as $A^2$ instead of $A^2/2$, or the RMS of a square wave as $A/\sqrt2$.</li>
+<li>Adding the powers of two sinusoids at the <i>same</i> frequency without looking at their phases (Problem 11). For different frequencies, powers do add.</li>
+<li>Reading $x(t-t_0)$ as a shift to the left.</li>
+<li>Confusing "random" with "non-stationary": noise can be random and stationary.</li>
+<li>Calling any rectangular waveform "digital". Digital means discrete in both time and amplitude.</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Classify (phenomenological, energetic, morphological) the following: (a) $x(t)=5e^{-3t}u(t)$ volts; (b) the output of a 12-bit ADC sampling a sensor at 1 kHz; (c) the vibration of an engine, recorded as a voltage.</span><span class="show"></span></summary><div class="sol">
+<p>(a) Deterministic (a formula), transient; energy $W=\frac{25}{2\cdot3}=\frac{25}6\approx4.17$ V²s finite: finite-energy; analog (time and amplitude continuous).</p>
+<p>(b) Its values are numbers on a grid of $2^{12}=4096$ levels at times $k\cdot1$ ms: <b>digital</b>. What it measures is likely random and permanent: finite power.</p>
+<p>(c) Random (the exact vibration cannot be predicted, only described statistically), permanent so finite power, analog before it is digitised.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Compute the energy of (a) $x(t)=3\operatorname{rect}(t/2)$ (height $3$ on $-1\lt t\lt1$); (b) $x(t)=Ae^{-|t|}$.</span><span class="show"></span></summary><div class="sol">
+<p>(a) $W=3^2\cdot2=18$.</p>
+<p>(b) $W=A^2\int_{-\infty}^{\infty}e^{-2|t|}dt=2A^2\int_0^\infty e^{-2t}dt=2A^2\cdot\frac12=A^2$ (even integrand: twice the half-line; primitive $-\frac{e^{-2t}}{2}$). A finite-energy signal.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">$x(t)=3+4\cos(100t)$ and $y(t)=3\cos(100t)+4\cos(250t)$. Find the mean, power, RMS value and AC variance of $x$, and the power and RMS of $y$.</span><span class="show"></span></summary><div class="sol">
+<p>$x$: mean $\bar x=3$; AC part $4\cos100t$ has power $\frac{16}2=8=\sigma^2$; $P=\bar x^2+\sigma^2=9+8=17$; $x_{\mathrm{rms}}=\sqrt{17}\approx4.12$.</p>
+<p>$y$: different frequencies. The cross term $2\cdot3\cdot4\cos100t\cos250t=12\cdot\frac12[\cos150t+\cos350t]$ has mean zero, so powers add: $P_y=\frac92+\frac{16}2=12.5$ and $y_{\mathrm{rms}}=\sqrt{12.5}\approx3.54$.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">A $2\,\Omega$ heater is driven by a sawtooth voltage rising from $0$ to $6$ V every millisecond. What average power does it dissipate? How does this compare with a DC source at the mean voltage?</span><span class="show"></span></summary><div class="sol">
+<p>Sawtooth $0\ldots A$ with $A=6$: $P_v=\frac{A^2}3=12$ V², so $V_{\mathrm{rms}}=\sqrt{12}\approx3.46$ V. Heater power $=\frac{V_{\mathrm{rms}}^2}{R}=\frac{12}{2}=6$ W.</p>
+<p>A DC source at the mean voltage $3$ V would give $\frac{3^2}{2}=4.5$ W. The sawtooth heats more (6 W) because the AC part adds the variance $\frac{A^2}{12}=3$ V²: $\frac{9+3}{2}=6$ W ✓. Power depends on $\overline{x^2}$, not on $\bar x^2$.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Show that $x(t)=t\,e^{-t}u(t)$ has finite energy and compute it. Which class does it belong to?</span><span class="show"></span></summary><div class="sol">
+<p>$W=\int_0^\infty t^2e^{-2t}dt=\dfrac{2!}{2^3}=\dfrac14$ (the formula $\int_0^\infty t^ne^{-pt}dt=\frac{n!}{p^{n+1}}$ with $n=2$, $p=2$, derived in Lesson 00). Finite, so $P=0$: a finite-energy signal.</p>
+<p>Sanity check: the integrand $t^2e^{-2t}$ peaks at $t=1$ with value $e^{-2}\approx0.135$ and is small outside $[0,3]$; an area of $0.25$ is plausible.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">The random signal $x(t)=A\cos(\omega t)$, where $A$ is a random variable with mean $0$ and variance $1$ (the frequency is known, the amplitude is not). Is it stationary? What is the time-average power of one realisation?</span><span class="show"></span></summary><div class="sol">
+<p>Mean: $\mathbb E[x(t)]=\mathbb E[A]\cos\omega t=0$, constant. Second moment: $\mathbb E[x(t)^2]=\mathbb E[A^2]\cos^2\omega t=\cos^2\omega t$, which depends on $t$ (it is $1$ at $t=0$ and $0$ at $\omega t=\pi/2$). The correlation $\mathbb E[x(t)x(t+\tau)]=\cos\omega t\cos\omega(t+\tau)$ also depends on $t$. So the signal is <b>not stationary</b>.</p>
+<p>One realisation, with its amplitude $a$ fixed, has time-average power $\frac{a^2}2$, which changes from realisation to realisation, whereas the ensemble power $\mathbb E[x^2]$ keeps oscillating: ensemble and time averages disagree, so the signal is not ergodic either. Contrast the random-phase sine of the lesson, where all realisations have power $A^2/2$.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">With the triangle $x(t)$ of the lesson (peak $1$ at $t=1$, support $[0,2]$), sketch $y(t)=x(2t-1)$ and $z(t)=x(3-t)$: give support, peak position and two sample values.</span><span class="show"></span></summary><div class="sol">
+<p>$y(t)=x(2t-1)$: support where $0\le2t-1\le2$, i.e. $\frac12\le t\le\frac32$; peak where $2t-1=1$, $t=1$. $y(0.75)=x(0.5)=0.5$ and $y(1.25)=x(1.5)=0.5$.</p>
+<p>$z(t)=x(3-t)=x\big(-(t-3)\big)$: reverse, then delay by $3$. Support: $0\le3-t\le2$, i.e. $1\le t\le3$; peak where $3-t=1$, $t=2$. $z(1.5)=x(1.5)=0.5$ and $z(2.5)=x(0.5)=0.5$. The shape is symmetric, so reversal does not change the picture, but it would for an asymmetric signal (try a sawtooth).</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">Find the even and odd parts of (a) $x(t)=1+t+t^2+t^3$; (b) $x(t)=\cos(t+\varphi)$.</span><span class="show"></span></summary><div class="sol">
+<p>(a) Even powers form the even part: $x_e=1+t^2$; odd powers the odd part: $x_o=t+t^3$. Check with the formula: $x(-t)=1-t+t^2-t^3$, so $\frac{x(t)+x(-t)}2=1+t^2$ ✓.</p>
+<p>(b) $\cos(t+\varphi)=\cos t\cos\varphi-\sin t\sin\varphi$. $\cos t$ is even and $\sin t$ is odd, so $x_e=\cos\varphi\cos t$ and $x_o=-\sin\varphi\sin t$. Check at $\varphi=\pi/2$: $\cos(t+\pi/2)=-\sin t$ is odd, and $\cos\varphi=0$ ✓.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">(a) Is $x(t)=\cos(2\pi\cdot3t)+2\cos(2\pi\cdot7.5t)$ periodic? Find $T_0$. (b) A $50$ Hz sinusoid is sampled with $T_e=1/120$ s. Show that the sampled sequence $x[k]=\cos(2\pi\cdot50\,kT_e)$ is periodic in $k$ and find its period in samples. For which $f$, $T_e$ is a sampled sinusoid periodic at all?</span><span class="show"></span></summary><div class="sol">
+<p>(a) $T_1=\frac13$ s, $T_2=\frac2{15}$ s, ratio $\frac{T_1}{T_2}=\frac{15}{6}=\frac52$ rational. $T=mT_1=nT_2$ with $\frac mn=\frac{T_2}{T_1}=\frac25$: smallest $m=2$, $n=5$: $T_0=2\cdot\frac13=\frac23$ s ($=5\cdot\frac2{15}$ ✓). Equivalent: $f_0=\gcd(3,7.5)=1.5$ Hz.</p>
+<p>(b) $x[k]=\cos(2\pi\cdot\frac{5}{12}k)$, since $50/120=5/12$. Periodic with period $N$ iff $\frac5{12}N$ is an integer; the smallest $N$ is $12$ (as $\gcd(5,12)=1$): $x[k+12]=\cos(2\pi\frac5{12}k+10\pi)=x[k]$ ✓. In general $\cos(2\pi fT_ek)$ is periodic in $k$ iff $fT_e=f/f_e$ is a rational number $p/q$ in lowest terms, and the period is $q$ samples. With $fT_e$ irrational, the samples never exactly repeat (a surprising difference from continuous time).</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">A $1$ V-amplitude sine is corrupted by noise of RMS $10$ mV. Compute the SNR in dB. Then show that two sinusoids of the <b>same</b> frequency, $x=\cos\omega t+\cos(\omega t+\varphi)$, have power $1+\cos\varphi$, and interpret $\varphi=0$ and $\varphi=\pi$.</span><span class="show"></span></summary><div class="sol">
+<p>$P_x=\frac{1^2}2=0.5$ V², $P_n=(0.01)^2=10^{-4}$ V². $\mathrm{SNR}=\frac{0.5}{10^{-4}}=5000$, which is $10\log_{10}5000\approx37.0$ dB.</p>
+<p>Same frequency: write it as the real part of $(1+e^{j\varphi})e^{j\omega t}$, a sinusoid of amplitude $|1+e^{j\varphi}|$. $|1+e^{j\varphi}|^2=(1+\cos\varphi)^2+\sin^2\varphi=2+2\cos\varphi$. Power $=\frac12(2+2\cos\varphi)=1+\cos\varphi$.</p>
+<p>$\varphi=0$: $P=2$ (the two add to $2\cos\omega t$, amplitude $2$, power $\frac{4}{2}=2$ ✓). $\varphi=\pi$: $P=0$: the two cancel exactly. This is how noise-cancelling headphones work. For different frequencies the cross term averages to zero and powers simply add; at equal frequency the cross term depends on the phase.</p>
+<p>Bonus: the AC part of a sawtooth $0\ldots A$ has RMS $\sqrt{A^2/12}=A/(2\sqrt3)\approx0.289A$, from $P=\bar x^2+\sigma^2$ (derived in the lesson).</p></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="1"><p class="qq">Which of these signals has finite energy?</p><div class="opts"><button class="o">$5\cos(100t)$</button><button class="o">$3e^{-2t}u(t)$</button><button class="o">$u(t)$</button><button class="o">Stationary white noise</button></div><p class="why">$\int_0^\infty9e^{-4t}dt=\frac94$ is finite. The sinusoid, the step and stationary noise all last for ever with non-zero power, so their energy is infinite.</p></div>
+ <div class="qz" data-a="3"><p class="qq">What is the average power of $x(t)=4\sin(2\pi\cdot440t)$?</p><div class="opts"><button class="o">16</button><button class="o">4</button><button class="o">$16/\sqrt2$</button><button class="o">8</button></div><p class="why">$A^2/2=16/2=8$ (the mean of $\sin^2$ is $\frac12$).</p></div>
+ <div class="qz" data-a="2"><p class="qq">A signal is defined at every instant but can only take the values $0,1,2,3$ volts. It is…</p><div class="opts"><button class="o">analog</button><button class="o">sampled</button><button class="o">quantized</button><button class="o">digital</button></div><p class="why">Continuous time with discrete amplitude is a quantized signal. It would be digital only if time were also discrete.</p></div>
+ <div class="qz" data-a="0"><p class="qq">$y(t)=x(t-2)$ is obtained from $x(t)$ by…</p><div class="opts"><button class="o">delaying it by 2 (moving the graph right)</button><button class="o">advancing it by 2 (moving the graph left)</button><button class="o">compressing it by 2</button><button class="o">reversing it and scaling by 2</button></div><p class="why">A feature at $t_1$ appears at $t_1+2$: a delay.</p></div>
+ <div class="qz" data-a="2"><p class="qq">What is the RMS value of a symmetric square wave of amplitude $\pm5$ V?</p><div class="opts"><button class="o">$5/\sqrt2\approx3.5$ V</button><button class="o">$0$ V</button><button class="o">$5$ V</button><button class="o">$5/\sqrt3\approx2.9$ V</button></div><p class="why">$x^2=25$ at every instant, so the mean square is $25$ and the RMS is $5$ V. (The mean is $0$, but RMS is not the mean.)</p></div>
+ <div class="qz" data-a="1"><p class="qq">What does it mean for a random signal to be stationary?</p><div class="opts"><button class="o">It is constant in time</button><button class="o">Its statistical properties do not change with time</button><button class="o">It is periodic</button><button class="o">It has finite energy</button></div><p class="why">Stationarity is about statistics (mean, correlation), not about the waveform itself, which keeps fluctuating.</p></div>
+ <div class="qz" data-a="3"><p class="qq">The even part of $x(t)=t+t^2$ is…</p><div class="opts"><button class="o">$t$</button><button class="o">$t+t^2$</button><button class="o">$0$</button><button class="o">$t^2$</button></div><p class="why">$\frac{x(t)+x(-t)}2=\frac{(t+t^2)+(-t+t^2)}2=t^2$.</p></div>
+ <div class="qz" data-a="0"><p class="qq">An AM radio station with carrier $1$ MHz occupies $10$ kHz. In the spectral classification it is…</p><div class="opts"><button class="o">a narrow-band high-frequency signal</button><button class="o">a wide-band low-frequency signal</button><button class="o">a low-frequency narrow-band signal</button><button class="o">a finite-energy pulse</button></div><p class="why">$B/f_0=10\text{ kHz}/1\text{ MHz}=1\%$, far below the narrow-band threshold, and $1$ MHz is a high frequency.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>A signal carries information; noise disturbs it; a system transforms it. Noise is often modelled as additive, and $\mathrm{SNR}_{\mathrm{dB}}=10\log_{10}(P_x/P_n)$.</li>
+<li>Four classifications: deterministic vs random (stationary if the statistics do not change); finite-energy vs finite-power; analog, sampled, quantized, digital; low, high, narrow, wide band.</li>
+<li>$W=\int|x|^2dt$, $P=\lim\frac1T\int_{-T/2}^{T/2}|x|^2dt$. Energy signals have $P=0$. Sine: $P=A^2/2$. $Ae^{-at}u(t)$: $W=A^2/2a$. Rectangle: $W=A^2T_p$. Ramp and $e^t$ are neither.</li>
+<li>$P=\bar x^2+\sigma^2$. RMS: sine $A/\sqrt2$, square $A$, triangle and sawtooth $A/\sqrt3$.</li>
+<li>Sampling discretises time, quantization discretises amplitude, digital means both.</li>
+<li>$x(t-t_0)$ delays; $x(at)$ compresses by $a$; $x(at-b)$ is scale then shift by $b/a$. Every signal is an even part plus an odd part; sums of periodic signals are periodic only if their periods have a rational ratio.</li>
+</ul>
+
+<h2 id="videos">Watch</h2>
+<p class="small">None of the verified videos for this course is specifically about classifying signals. The Fourier series video in Lesson 03 will give the "spectral" classification its meaning, and the Parth G video on complex numbers in Lesson 00 prepares the exponentials used throughout.</p>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://en.wikipedia.org/wiki/Signal_processing"><span class="tag r">Read</span><b>Signal processing · Wikipedia</b><span>Overview of analog and digital signal processing and its applications.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Signal"><span class="tag r">Read</span><b>Signal · Wikipedia</b><span>Definitions and classification of signals.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Noise_(signal_processing)"><span class="tag r">Read</span><b>Noise (signal processing) · Wikipedia</b><span>Kinds of noise and how they are described.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Energy_(signal_processing)"><span class="tag r">Read</span><b>Energy (signal processing) · Wikipedia</b><span>Energy and power definitions for continuous and discrete signals.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Stationary_process"><span class="tag r">Read</span><b>Stationary process · Wikipedia</b><span>Strict and wide-sense stationarity, with examples.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Quantization_(signal_processing)"><span class="tag r">Read</span><b>Quantization (signal processing) · Wikipedia</b><span>The quantized and digital cases of the morphological classification.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch2.htm"><span class="tag r">Read</span><b>Statistics, probability and noise · The Scientist and Engineer's Guide to DSP, chapter 2</b><span>Mean, standard deviation, noise and signal-to-noise ratio explained for engineers.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch3.htm"><span class="tag r">Read</span><b>ADC and DAC · The Scientist and Engineer's Guide to DSP, chapter 3</b><span>Sampling, quantization and the converters, which Chapter III develops.</span></a>
+<a class="vid" href="https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/"><span class="tag r">Course</span><b>MIT 6.003 Signals and Systems · MIT OpenCourseWare</b><span>Free lecture notes, videos and problem sets for the whole of this course.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PI = Math.PI;
+
+/* Demo 1: energy and power in a growing window */
+const SIG = {
+ pulse: {W: T => Math.min(T, 2), msg: 'Rectangular pulse: W(T) stops growing once the window covers the pulse (W = 1² · 2 = 2). So P = W/T falls like 2/T towards 0. Finite energy, zero power.'},
+ exp:   {W: T => (1 - Math.exp(-T)) / 2, msg: 'Decaying exponential: W(T) = (1 − e^(−T))/2 tends to 1/2 = A²/2a. P = W/T tends to 0. Finite energy.'},
+ sine:  {W: T => T / 2 + Math.sin(2 * PI * T) / (4 * PI), msg: 'Sinusoid: W(T) = T/2 + a small wiggle, which grows without limit (infinite energy), but P(T) = W/T settles on A²/2 = 0.5. Finite power.'},
+ step:  {W: T => T / 2, msg: 'Unit step: only half the window lies at t > 0, so W(T) = T/2 grows without limit, and P(T) = 1/2 exactly. Finite power A²/2.'},
+ ramp:  {W: T => T * T * T / 24, msg: 'Ramp: W(T) = T³/24 and P(T) = T²/24 both grow without limit. Neither finite energy nor finite power.'}
+};
+function drawE(){
+ const k = $('esig').value, f = SIG[k].W, T0 = +$('eT').value;
+ $('eTo').textContent = T0 + ' s';
+ const ts = SP.range(0.2, 40, 300), Ws = ts.map(t => [t, f(t)]), Ps = ts.map(t => [t, f(t) / t]);
+ const mw = Math.max(...Ws.map(p => p[1])) * 1.15, mp = Math.max(...Ps.map(p => p[1])) * 1.15;
+ const xt = [[0, '0'], [10, '10'], [20, '20'], [30, '30'], [40, '40']];
+ SP.plot($('eWf'), [{pts: Ws, c: SP.css('--sky'), w: 2.6}, {dots: [[T0, f(T0)]], c: SP.css('--sky'), r: 5.5}], {box: [0, 40, 0, mw], xt, ylab: 'W(T)', xlab: 'T'});
+ SP.plot($('ePf'), [{pts: Ps, c: '#ff2e7e', w: 2.6}, {dots: [[T0, f(T0) / T0]], c: '#ff2e7e', r: 5.5}], {box: [0, 40, 0, mp], xt, ylab: 'P(T) = W/T', xlab: 'T'});
+ $('eTxt').textContent = `Window T = ${T0} s: W = ${f(T0).toFixed(3)}, P = ${(f(T0) / T0).toFixed(4)}. ` + SIG[k].msg;
+}
+SP.live([$('eWf'), $('ePf')], drawE, [$('esig'), $('eT')]);
+$('esig').addEventListener('change', drawE);
+
+/* Demo 2: morphological types */
+const xs = t => Math.sin(2 * PI * t) + 0.4 * Math.sin(2 * PI * 2.5 * t + 0.5);
+const MSG = {
+ analog: 'Analog: x(t) is defined at every instant and can take any value. This is the physical signal.',
+ sampled: 'Sampled: values are kept only at t = kTe (time discrete), but each value is still any real number. The signal contains 2.5 Hz, so below 5 samples per second the samples cannot describe it (Lesson 11).',
+ quant: 'Quantized: time is still continuous, but the amplitude jumps between a few allowed levels (dashed lines). Fewer bits, coarser staircase.',
+ digital: 'Digital: both time and amplitude are discrete. Each sample is a binary code of N bits (shown above the dots when there is room). This list of codes is what a computer stores.'
+};
+function drawM(){
+ const mode = $('mtype').value, n = +$('mte').value, N = +$('mbits').value, L = 1 << N, p = 3 / L;
+ $('mteo').textContent = n + ' /s'; $('mbitso').textContent = N + (N === 1 ? ' bit' : ' bits') + ' (' + L + ' levels)';
+ const Q = v => { let k = Math.floor((v + 1.5) / p); k = Math.max(0, Math.min(L - 1, k)); return [-1.5 + (k + 0.5) * p, k]; };
+ const ts = SP.range(0, 2, 800), an = ts.map(t => [t, xs(t)]);
+ const svg = $('mfig'), W = svg.clientWidth || 600;
+ const ser = [{pts: an, c: mode === 'analog' ? '#ff2e7e' : SP.css('--line'), w: mode === 'analog' ? 2.6 : 3}];
+ const tk = []; for (let k = 0; k <= 2 * n; k++) tk.push(k / n);
+ let yt = [[1, '1', 1], [-1, '−1', 1]];
+ if (mode === 'sampled') ser.push({stems: tk.map(t => [t, xs(t)]), c: '#ff2e7e'});
+ if (mode === 'quant' || mode === 'digital') { if (N <= 3) { yt = []; for (let k = 0; k < L; k++) yt.push([-1.5 + (k + 0.5) * p, '']); } }
+ if (mode === 'quant') ser.push({pts: ts.map(t => [t, Q(xs(t))[0]]), c: '#ff2e7e', w: 2.6});
+ if (mode === 'digital') {
+  ser.push({stems: tk.map(t => [t, Q(xs(t))[0]]), c: '#ff2e7e'});
+  if (tk.length * (N * 7 + 5) < W - 60) ser.push({text: tk.map(t => { const [v, k] = Q(xs(t)); return [t, v + (v >= 0 ? 0.2 : -0.3), k.toString(2).padStart(N, '0')]; }), c: SP.css('--ink')});
+ }
+ SP.plot(svg, ser, {box: [-0.05, 2.05, -1.75, 1.75], xt: [[0, '0'], [1, '1 s'], [2, '2 s']], yt, xlab: 't'});
+ $('mTxt').textContent = MSG[mode] + (mode === 'quant' || mode === 'digital' ? ` Here: ${N} bit${N > 1 ? 's' : ''}, ${L} levels over ±1.5, step ${p.toFixed(3)}.` : '') + (mode === 'sampled' || mode === 'digital' ? ` Sampling period ${(1 / n).toFixed(3)} s.` : '');
+}
+SP.live([$('mfig')], drawM, [$('mtype'), $('mte'), $('mbits')]);
+$('mtype').addEventListener('change', drawM);
+}
+</script>
+</body>
+</html>

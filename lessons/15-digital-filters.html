@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>15 · Digital filters · Signal Processing, Explained</title>
+<meta name="description" content="Digital filters explained in English: difference equations, impulse response, FIR moving average and first-order IIR filter derived in full, H(z), poles and stability, frequency response, discretizing the RC filter (Euler, bilinear), worked designs, practice problems and quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="15" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter IV · Lesson 15 · Beyond the slides</p>
+ <h1>Digital filters: FIR, IIR and difference equations</h1>
+ <p class="lede">A digital filter is not a circuit but a short recipe applied to every new sample. This lesson shows how to read and write that recipe, how to find what it does to each frequency, and how to turn the analog RC filter into code.</p>
+ <div class="facts"><span><b>You need</b> Lessons 05 (convolution), 08 (Z transform) and 09 (RC filter)</span><span><b>Time</b> about 90 min</span><span><b>Next</b> the formula sheet</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<div class="card beyond"><span class="t">Why this lesson exists</span>The course plan lists Chapter IV, "Digital signal processing", but the slides contain no content for it. The slides do announce the ingredients: slide 46 introduces the transfer function $H(z)$ of a digital filter with impulse response $h[n]$, and slide 53 says filters come in a digital family (programmable chips, DSPs) and an analog family. This lesson is written for completeness: it joins those two statements into a working theory of digital filters. Ask your lecturer whether it is examined; either way it uses only the Z transform and convolution you already know.</div>
+
+<h2 id="why">From circuits to algorithms</h2>
+<p>An analog filter such as the RC circuit of Lesson 09 is built from components that obey a differential equation. A digital filter is a <b>computation</b> on the samples $x_k=x(kT_e)$ delivered by the converter of Chapter III. At every tick of the sampling clock it reads the newest input, remembers a few past values, and outputs one number. No resistor ages, no capacitor drifts, and changing the filter means changing a few coefficients. That is the "stable parameters, excellent reproducibility, more functions" argument of slide 63, now applied to filtering.</p>
+<p>Two questions organise the lesson. <b>What does the recipe do in time?</b> (impulse response, step response.) <b>What does it do to each frequency?</b> (transfer function, frequency response.) Lessons 05, 08 and 09 gave you the analog and Z-domain versions of both. Here they become concrete.</p>
+
+<h2 id="diffeq">Difference equations</h2>
+<p>The discrete counterpart of a differential equation is a <b>difference equation</b>: the output at time $k$ is a weighted sum of recent inputs and recent outputs.</p>
+<div class="card key"><span class="t">General causal linear difference equation</span>
+$$y_k=\sum_{i=0}^{M}b_i\,x_{k-i}+\sum_{i=1}^{L}a_i\,y_{k-i}$$
+The $b_i$ weight the present and past <b>inputs</b> (feed-forward part); the $a_i$ weight past <b>outputs</b> (feedback or recursive part). "Initially at rest" means $x_k=y_k=0$ for $k\lt0$.</div>
+<div class="card warn"><span class="t">Sign convention of the feedback coefficients</span>Here the feedback terms are <i>added</i> with coefficients $a_i$, which matches the first-order filter $y_k=ay_{k-1}+(1-a)x_k$ below. MATLAB and SciPy write the same filter as $y_k=\sum b_ix_{k-i}-\sum a_iy_{k-i}$ (with a leading $a_0=1$), so their $a_i$ are the <i>negatives</i> of ours. Always check the convention before copying coefficients between a book and a program.</div>
+<p>Three small examples, each with an analog cousin:</p>
+<ul>
+<li><b>Difference</b> $y_k=x_k-x_{k-1}$: approximates a derivative ($\frac{x(t)-x(t-T_e)}{T_e}\approx x'$, up to the factor $T_e$).</li>
+<li><b>Accumulator</b> $y_k=y_{k-1}+x_k$: a running sum, the discrete integrator.</li>
+<li><b>Average</b> $y_k=\frac12(x_k+x_{k-1})$: smooths by averaging two neighbours.</li>
+</ul>
+<p>Each costs only a few multiplications and additions per sample, and needs one memory cell per delayed value. A delay by one sample is written $z^{-1}$ (Lesson 08).</p>
+
+<h2 id="impulse">Impulse response, FIR and IIR</h2>
+<p>Feed the Kronecker impulse $\delta_k$ ($1$ at $k=0$, else $0$; slide 43) into a filter that starts at rest. The output is its <b>impulse response</b> $h_k$.</p>
+<div class="card deriv"><span class="t">Output = input convolved with $h$</span>
+<ol class="steps">
+<li>Any input is a sum of delayed, scaled impulses: $x_k=\sum_{i}x_i\,\delta_{k-i}$.</li>
+<li>By <b>time invariance</b>, the input $\delta_{k-i}$ produces $h_{k-i}$. By <b>linearity</b>, the scaled sum produces the scaled sum of responses:
+$$y_k=\sum_{i}x_i\,h_{k-i}=(x*h)_k$$</li>
+<li>For a causal filter $h_k=0$ for $k\lt0$, and for causal inputs the sum runs over $0\le i\le k$.</li>
+</ol>
+<p class="because">This is exactly the superposition argument of Lesson 05, with a sum instead of an integral: the integral $\int x(\tau)h(t-\tau)d\tau$ becomes $\sum_ix_ih_{k-i}$.</p></div>
+<p>The impulse response splits filters into two families.</p>
+<table class="stack"><thead><tr><th>Family</th><th>Difference equation</th><th>Impulse response</th><th>Stability</th></tr></thead><tbody>
+<tr><td>FIR (finite impulse response, "non-recursive")</td><td>only past <i>inputs</i>: all $a_i=0$</td><td>$h_i=b_i$, finitely many non-zero terms</td><td>always stable</td></tr>
+<tr><td>IIR (infinite impulse response, "recursive")</td><td>uses past <i>outputs</i> too</td><td>lasts forever (usually decays)</td><td>depends on the feedback coefficients</td></tr></tbody></table>
+<p>For an FIR filter the impulse response <i>is</i> the list of coefficients $b_0,b_1,\dots,b_M$: put in $\delta$, the delay line shifts the single $1$ past each coefficient in turn. FIR filters can be made to have exactly linear phase (no shape distortion), and are always stable. IIR filters reach a sharp response with far fewer coefficients, but feedback can make them unstable.</p>
+
+<h2 id="ma">FIR example: the moving average</h2>
+<p>Averaging the last $M$ samples is the simplest way to reduce noise:
+$$y_k=\frac1M\sum_{i=0}^{M-1}x_{k-i}\qquad h_i=\frac1M\ \ (0\le i\le M-1)$$
+It is the discrete cousin of the rectangular window of Lesson 02. We find its transfer function and its frequency response with a geometric series (Lesson 00).</p>
+<div class="card deriv"><span class="t">Transfer function and frequency response of the moving average</span>
+<ol class="steps">
+<li><b>$H(z)$.</b> $Z\{h\}=\sum_{i=0}^{M-1}\frac1Mz^{-i}$ is a finite geometric series with ratio $z^{-1}$:
+$$H(z)=\frac1M\cdot\frac{1-z^{-M}}{1-z^{-1}}$$</li>
+<li><b>Frequency response.</b> Put $z=e^{j\omega}$ with $\omega=2\pi fT_e=2\pi f/f_e$ (radians per sample):
+$$H(e^{j\omega})=\frac1M\cdot\frac{1-e^{-jM\omega}}{1-e^{-j\omega}}$$</li>
+<li><b>Factor out half-angles.</b> $1-e^{-jx}=e^{-jx/2}\big(e^{jx/2}-e^{-jx/2}\big)=2j\sin(x/2)\,e^{-jx/2}$. Apply it to numerator ($x=M\omega$) and denominator ($x=\omega$); the factors $2j$ cancel:
+$$H(e^{j\omega})=\frac1M\cdot\frac{\sin(M\omega/2)}{\sin(\omega/2)}\;e^{-j(M-1)\omega/2}$$</li>
+<li><b>Read the result.</b>
+<ul>
+<li><b>Gain:</b> $|H|=\frac1M\left|\frac{\sin(M\omega/2)}{\sin(\omega/2)}\right|$. At $\omega\to0$, $\sin x\approx x$ gives $\frac1M\cdot\frac{M\omega/2}{\omega/2}=1$: DC gain 1.</li>
+<li><b>Zeros:</b> $|H|=0$ when $M\omega/2=\pi i$, i.e. $\omega=2\pi i/M$ and $f=i\,f_e/M$, for $i=1,\dots,M-1$. The filter completely removes the frequencies $f_e/M,\,2f_e/M,\dots$</li>
+<li><b>Phase:</b> $-(M-1)\omega/2$ is a straight line: a pure delay of $(M-1)/2$ samples at every frequency (linear phase). The output is the smoothed signal, late by $(M-1)/2$ samples.</li>
+</ul></li>
+</ol></div>
+<p>The shape is the discrete version of the $\operatorname{sinc}$ of Lesson 04: a rectangle in time is a sinc in frequency. The $-3$ dB point follows from $|\sin x/x|=1/\sqrt2$ at $x\approx1.392$, which gives $\omega_c\approx2.78/M$:
+$$f_c\approx0.443\,\frac{f_e}{M}\qquad(M\ \text{not too small})$$
+The first sidelobe is only about $-13$ dB (as for the rectangular window of Lesson 14), so the moving average is a good <i>smoother</i> but a poor <i>low-pass filter</i>.</p>
+<div class="card deriv"><span class="t">Why averaging reduces noise by $\sqrt M$</span>
+Suppose the samples are signal plus independent noise of variance $\sigma^2$ and zero mean. The variance of a sum of independent variables is the sum of the variances, and $\operatorname{Var}(cX)=c^2\operatorname{Var}(X)$:
+$$\operatorname{Var}(y_k)=\frac1{M^2}\sum_{i=0}^{M-1}\sigma^2=\frac{\sigma^2}{M}$$
+So the noise power drops by $M$ and the RMS noise by $\sqrt M$. The signal, if constant, passes unchanged. The price is the delay $(M-1)/2$ and the loss of fast detail.</div>
+<p><b>A cheaper way to compute it.</b> Subtract two consecutive sums: $\sum_{i=0}^{M-1}x_{k-i}-\sum_{i=0}^{M-1}x_{k-1-i}=x_k-x_{k-M}$. So $y_k=y_{k-1}+\frac1M\big(x_k-x_{k-M}\big)$: two additions per sample whatever $M$ is. It is written recursively yet is still FIR, because the pole at $z=1$ is cancelled by a zero at $z=1$ in $H(z)=\frac1M\frac{1-z^{-M}}{1-z^{-1}}$.</p>
+
+<h2 id="rec">IIR example: the first-order recursive filter</h2>
+<p>Instead of remembering $M$ past inputs, keep one number, the previous output, and blend it with the new input:
+$$y_k=a\,y_{k-1}+(1-a)\,x_k\qquad0\lt a\lt1$$
+A value of $a$ close to $1$ means "trust the past": slow, heavy smoothing. A value near $0$ means "trust the newest sample": little smoothing. This is the exponential moving average used everywhere from stock charts to sensor firmware.</p>
+<div class="card deriv"><span class="t">Impulse response, step response, $H(z)$</span>
+<ol class="steps">
+<li><b>Impulse response.</b> At rest, $h_0=(1-a)\cdot1=1-a$. For $k\ge1$ the input is $0$, so $h_k=ah_{k-1}$. Hence $h_k=(1-a)\,a^k$ for $k\ge0$: a geometric decay that never reaches zero (IIR).</li>
+<li><b>DC gain.</b> $\sum_kh_k=(1-a)\sum_ka^k=(1-a)\cdot\frac1{1-a}=1$ (Lesson 00, geometric series, $|a|\lt1$). A constant input comes out unchanged.</li>
+<li><b>Step response.</b> For $x_k=1$, $k\ge0$: $y_k=\sum_{i=0}^{k}h_i=(1-a)\frac{1-a^{k+1}}{1-a}=1-a^{k+1}$. It climbs to $1$ exponentially, just like an RC charging curve.</li>
+<li><b>Transfer function.</b> The delay rule turns the recursion into $Y(z)=az^{-1}Y(z)+(1-a)X(z)$, so
+$$H(z)=\frac{1-a}{1-az^{-1}}=\frac{(1-a)\,z}{z-a}$$
+Check: $\sum_k(1-a)a^kz^{-k}$ is a geometric series with ratio $az^{-1}$, equal to $\frac{1-a}{1-az^{-1}}$ for $|z|\gt|a|$ ✓. One zero at $z=0$, one pole at $z=a$.</li>
+</ol></div>
+<div class="card deriv"><span class="t">Frequency response and cutoff of the recursive filter</span>
+<ol class="steps">
+<li>On the unit circle $H(e^{j\omega})=\dfrac{1-a}{1-ae^{-j\omega}}$. The squared modulus of the denominator is $|1-a\cos\omega+ja\sin\omega|^2=(1-a\cos\omega)^2+a^2\sin^2\omega=1-2a\cos\omega+a^2$.
+$$|H(e^{j\omega})|^2=\frac{(1-a)^2}{1-2a\cos\omega+a^2}$$</li>
+<li>DC: $\omega=0$ gives $\frac{(1-a)^2}{(1-a)^2}=1$. Nyquist: $\omega=\pi$ gives $\left(\frac{1-a}{1+a}\right)^2$, small when $a$ is near $1$. So it is a low-pass filter.</li>
+<li><b>$-3$ dB point:</b> set $|H|^2=\tfrac12$: $2(1-a)^2=1-2a\cos\omega_c+a^2$, hence
+$$\cos\omega_c=\frac{4a-1-a^2}{2a},\qquad\text{equivalently}\quad1-\cos\omega_c=\frac{(1-a)^2}{2a}$$</li>
+<li><b>Near $a=1$:</b> $1-\cos\omega_c\approx\omega_c^2/2$, so $\omega_c\approx\dfrac{1-a}{\sqrt a}\approx1-a$.</li>
+</ol>
+Example: $a=0.9$ gives $\omega_c=0.1055$ rad/sample, i.e. $f_c=0.0168\,f_e$.</div>
+<div class="card intuition"><span class="t">The same filter as an RC circuit</span>Write $a=e^{-T_e/\tau}$, i.e. $\tau=-T_e/\ln a$. Then $h_k=(1-a)e^{-kT_e/\tau}$ is a sampled decaying exponential, the impulse response of an RC filter with time constant $\tau$ (Lesson 09). For $a=0.9$: $\tau=-1/\ln0.9=9.49$ samples, and the cutoff $\omega_c=0.1055\approx1/\tau=0.1054$, which is the analog rule $2\pi f_c=1/RC$. The recursive filter is a one-line digital RC.</div>
+<div class="card deriv"><span class="t">How much noise does it remove?</span>
+For white input noise of variance $\sigma^2$ the output variance is $\sigma^2\sum_kh_k^2$ (each impulse-response term multiplies an independent noise sample):
+$$\sum_{k=0}^{\infty}h_k^2=(1-a)^2\sum_{k=0}^{\infty}a^{2k}=\frac{(1-a)^2}{1-a^2}=\frac{1-a}{1+a}$$
+A moving average of length $M$ has noise gain $1/M$. Matching the two, the recursive filter removes as much noise as a moving average of length
+$$M_{eq}=\frac{1+a}{1-a}$$
+For $a=0.9$ that is $M_{eq}=19$ (variance gain $0.0526$), obtained with two multiplications and one memory cell instead of 19 additions.</div>
+
+<h2 id="demo1">Demo: smoothing a noisy pulse</h2>
+<p>A clean pulse (dashed) is buried in noise (light line). The blue curve is a moving average of length $M$; the pink one is the recursive filter with coefficient $a$. Try to give both the same smoothing ($M\approx(1+a)/(1-a)$) and compare the shapes: the moving average delays the edges by $(M-1)/2$ samples and ramps linearly; the recursive filter reacts immediately but with an exponential tail.</p>
+<div class="demo">
+ <p class="dt">Moving average (FIR) versus recursive smoothing (IIR)</p>
+ <div class="ctl"><label for="sm">Average length $M$ <input id="sm" type="range" min="1" max="40" value="10"><output id="smo">10</output></label>
+ <label for="sa">Coefficient $a$ <input id="sa" type="range" min="0" max="0.98" step="0.01" value="0.82"><output id="sao">0.82</output></label>
+ <label for="sn">Noise level <input id="sn" type="range" min="0" max="0.8" step="0.05" value="0.5"><output id="sno">0.50</output></label></div>
+ <div class="fig tall"><svg id="smS" role="img" aria-label="Noisy pulse, moving-average output and recursive filter output"></svg></div>
+ <div class="legend"><span><i style="background:var(--line)"></i>noisy input</span><span><i style="background:var(--ink)"></i>clean pulse</span><span><i style="background:var(--sky)"></i>moving average</span><span><i style="background:#ff2e7e"></i>recursive</span></div>
+ <p class="small" id="smTxt"></p>
+</div>
+
+<h2 id="hz">Transfer function, poles, zeros and stability</h2>
+<div class="card deriv"><span class="t">$H(z)$ read straight off the difference equation</span>
+Take the Z transform of $y_k=\sum_{i=0}^{M}b_ix_{k-i}+\sum_{i=1}^{L}a_iy_{k-i}$ using the delay rule $Z\{x_{k-i}\}=z^{-i}X(z)$ (Lesson 08, filter at rest):
+$$Y(z)=\Big(\sum_{i=0}^{M}b_iz^{-i}\Big)X(z)+\Big(\sum_{i=1}^{L}a_iz^{-i}\Big)Y(z)$$
+Collect $Y$ on the left and divide by $X$:
+$$H(z)=\frac{Y(z)}{X(z)}=\frac{\sum_{i=0}^{M}b_iz^{-i}}{1-\sum_{i=1}^{L}a_iz^{-i}}$$
+<p class="because">By the convolution property $Y=HX$ with $H=Z\{h\}$, so this $H$ is also the Z transform of the impulse response: both views agree.</p>
+The roots of the numerator are the <b>zeros</b>, the roots of the denominator (after multiplying by $z^L$) the <b>poles</b>.</div>
+<div class="card deriv"><span class="t">Stability: poles inside the unit circle</span>
+A filter is BIBO stable when every bounded input gives a bounded output, which holds exactly when $\sum_k|h_k|\lt\infty$ (Lesson 05).
+<ol class="steps">
+<li>Partial fractions of $H(z)/z$ (Lesson 08) give $H$ as a sum of terms $\dfrac{Cz}{z-p}$, one per pole $p$ (with extra powers for repeated poles).</li>
+<li>Each such term has impulse response $C\,p^k$, whose absolute values sum to a finite number iff $|p|\lt1$ (geometric series).</li>
+<li>So <b>all poles must lie strictly inside the unit circle</b>. A pole outside gives a growing response; a pole on the circle gives a response that neither decays nor grows (for example the accumulator $y_k=y_{k-1}+x_k$ turns a constant input into a ramp: bounded input, unbounded output).</li>
+</ol>
+FIR filters have no poles except at $z=0$, hence are always stable. This is the discrete twin of "poles in the left half-plane" from Lesson 06, with the unit circle $|z|=1$ playing the role of the imaginary axis.</div>
+<div class="card ex"><span class="t">Example: a resonant second-order filter</span>
+$y_k=y_{k-1}-0.5\,y_{k-2}+x_k$. Then $H(z)=\dfrac1{1-z^{-1}+0.5z^{-2}}=\dfrac{z^2}{z^2-z+0.5}$. The poles solve $z^2-z+0.5=0$: $z=\dfrac{1\pm j}{2}$, with modulus $\sqrt{0.5}=0.707\lt1$, so the filter is stable. The angle $\pm45^\circ=\pm\pi/4$ means the impulse response oscillates at $\omega=\pi/4$ (one cycle every 8 samples, i.e. $f_e/8$) while its envelope shrinks like $0.707^k$. Directly from the recursion:
+$$h=(1,\;1,\;0.5,\;0,\;-0.25,\;-0.25,\;-0.125,\;0,\dots)$$</div>
+
+<h2 id="freq">Frequency response $H(e^{j\omega})$</h2>
+<div class="card deriv"><span class="t">Why $z=e^{j\omega}$ gives the frequency response</span>
+Feed the complex exponential $x_k=e^{j\omega k}$ into a filter with impulse response $h$:
+$$y_k=\sum_ih_i\,e^{j\omega(k-i)}=e^{j\omega k}\sum_ih_i\,e^{-j\omega i}=H(e^{j\omega})\;x_k$$
+So the exponential comes out multiplied by the complex number $H(e^{j\omega})=\sum_ih_ie^{-j\omega i}$, which is $H(z)$ evaluated on the unit circle. For a real input $A\cos(\omega k+\varphi)$ (a combination of $e^{\pm j\omega k}$):
+$$y_k=A\,|H(e^{j\omega})|\cos\!\big(\omega k+\varphi+\arg H(e^{j\omega})\big)$$
+<p class="because">The gain $|H|$ scales the amplitude and $\arg H$ shifts the phase, exactly as for the analog filters of Lesson 09. The variable is $\omega=2\pi f/f_e$, so $\omega=\pi$ is the Nyquist frequency $f_e/2$ and $H$ repeats every $2\pi$.</p></div>
+<p>You can read the shape of $|H|$ from the pole-zero picture. Write $H(z)=g\,\dfrac{\prod(z-z_i)}{\prod(z-p_i)}$. At a point $z=e^{j\omega}$ on the circle,
+$$|H(e^{j\omega})|=|g|\,\frac{\text{product of distances from }z\text{ to the zeros}}{\text{product of distances from }z\text{ to the poles}}$$
+Walk $z$ around the circle from $\omega=0$ to $\pi$. Near a <b>pole</b> the denominator is small and the gain peaks; on a <b>zero</b> the gain is exactly zero. A pole close to $z=1$ therefore boosts low frequencies (low-pass); a zero at $z=1$ kills DC (high-pass); a zero at $z=-1$ kills the Nyquist frequency.</p>
+<table class="stack"><thead><tr><th>Filter</th><th>H(z)</th><th>Gain on the circle</th><th>Type</th></tr></thead><tbody>
+<tr><td>Difference $x_k-x_{k-1}$</td><td>$1-z^{-1}$</td><td>$2|\sin(\omega/2)|$</td><td>high-pass (zero at $z=1$)</td></tr>
+<tr><td>Two-point average</td><td>$\frac12(1+z^{-1})$</td><td>$|\cos(\omega/2)|$</td><td>low-pass (zero at $z=-1$)</td></tr>
+<tr><td>Moving average, length $M$</td><td>$\frac1M\frac{1-z^{-M}}{1-z^{-1}}$</td><td>$\frac1M\left|\frac{\sin(M\omega/2)}{\sin(\omega/2)}\right|$</td><td>low-pass, $M-1$ zeros</td></tr>
+<tr><td>Recursive, pole at $a$</td><td>$\frac{1-a}{1-az^{-1}}$</td><td>$\frac{1-a}{\sqrt{1-2a\cos\omega+a^2}}$</td><td>low-pass for $0\lt a\lt1$</td></tr>
+<tr><td>Accumulator</td><td>$\frac1{1-z^{-1}}$</td><td>$\frac1{2|\sin(\omega/2)|}$</td><td>pole on the circle (not stable)</td></tr></tbody></table>
+<p>The first two gains follow from $1\mp e^{-j\omega}=e^{-j\omega/2}(e^{j\omega/2}\mp e^{-j\omega/2})$, which equals $2j\sin(\omega/2)\,e^{-j\omega/2}$ for the minus sign and $2\cos(\omega/2)\,e^{-j\omega/2}$ for the plus sign. Note that a pole at $z=-a$ (with $0\lt a\lt1$) gives the mirror image of the recursive filter: a high-pass that boosts the Nyquist frequency.</p>
+
+<h2 id="demo2">Demo: magnitude responses</h2>
+<p>The horizontal axis is $f/f_e$ from $0$ to $0.5$ (Nyquist). The dashed line marks the $-3$ dB level $1/\sqrt2$. Increase $M$ and watch the moving average's zeros move left; increase $a$ and watch the recursive filter narrow without any zeros.</p>
+<div class="demo">
+ <p class="dt">$|H|$ of the moving average and of the recursive filter</p>
+ <div class="ctl"><label for="rm">Average length $M$ <input id="rm" type="range" min="1" max="30" value="8"><output id="rmo">8</output></label>
+ <label for="ra">Coefficient $a$ <input id="ra" type="range" min="0" max="0.98" step="0.01" value="0.8"><output id="rao">0.80</output></label></div>
+ <div class="fig tall"><svg id="rS" role="img" aria-label="Magnitude responses of the moving average and recursive filters versus f over fe"></svg></div>
+ <div class="legend"><span><i style="background:var(--sky)"></i>moving average</span><span><i style="background:#ff2e7e"></i>recursive</span><span><i style="background:var(--line)"></i>−3 dB level</span></div>
+ <p class="small" id="rTxt"></p>
+</div>
+
+<h2 id="discretize">Turning the RC filter into an algorithm</h2>
+<p>The analog filter of Lesson 09 obeys $RC\,v'(t)+v(t)=u(t)$ with transfer function $H(p)=\frac1{1+RCp}$ ($p$ is $s$ in English books). Suppose we want a digital filter that mimics it at sampling period $T_e$. There are three standard routes.</p>
+<div class="card deriv"><span class="t">Route 1: Euler (replace the derivative by a difference)</span>
+<b>Backward Euler.</b> At $t=kT_e$ use $v'(kT_e)\approx\dfrac{v_k-v_{k-1}}{T_e}$:
+$$RC\,\frac{v_k-v_{k-1}}{T_e}+v_k=u_k$$
+Multiply by $T_e$ and collect $v_k$: $(RC+T_e)v_k=RC\,v_{k-1}+T_eu_k$, so
+$$v_k=\frac{RC}{RC+T_e}\,v_{k-1}+\frac{T_e}{RC+T_e}\,u_k$$
+This is exactly the recursive filter $y_k=ay_{k-1}+(1-a)x_k$ with $a=\dfrac{RC}{RC+T_e}$ and $1-a=\dfrac{T_e}{RC+T_e}$. Since $0\lt a\lt1$ it is stable for every $T_e$.
+<p class="because">Forward Euler, $v_k=v_{k-1}+\frac{T_e}{RC}(u_{k-1}-v_{k-1})$, has pole $1-T_e/RC$, which is inside the unit circle only if $T_e\lt2RC$. It can blow up when the sampling is too slow; backward Euler cannot.</p></div>
+<div class="card deriv"><span class="t">Route 2: step-invariant (exact for a held input)</span>
+Suppose the input is held at $u_k$ during the interval $((k-1)T_e,\,kT_e]$, as a DAC does. The ODE then has the exact solution $v(t)=u_k+(v_{k-1}-u_k)e^{-(t-(k-1)T_e)/RC}$ on that interval. Evaluating at $t=kT_e$:
+$$v_k=e^{-T_e/RC}\,v_{k-1}+\big(1-e^{-T_e/RC}\big)\,u_k$$
+Again the recursive filter, now with $a=e^{-T_e/RC}$: no approximation of the derivative, so the decay per sample matches the analog exponential exactly. This is the "$a=e^{-T_e/\tau}$" of the intuition card above.</div>
+<div class="card deriv"><span class="t">Route 3: the bilinear transform</span>
+<ol class="steps">
+<li><b>Integrate with the trapezoid rule.</b> If $y$ is the integral of $x$, then over one step $y_k\approx y_{k-1}+\frac{T_e}{2}(x_k+x_{k-1})$. Its transfer function is $\dfrac{T_e}{2}\cdot\dfrac{1+z^{-1}}{1-z^{-1}}$.</li>
+<li>In the Laplace domain an integrator is $1/p$. Equating the two gives the substitution
+$$p\ \longrightarrow\ \frac{2}{T_e}\cdot\frac{1-z^{-1}}{1+z^{-1}}$$</li>
+<li><b>Apply it to the RC filter.</b> With $c=2RC/T_e$: $H(z)=\dfrac{1}{1+c\,\frac{1-z^{-1}}{1+z^{-1}}}=\dfrac{1+z^{-1}}{(1+c)+(1-c)z^{-1}}$. Dividing numerator and denominator by $1+c$:
+$$y_k=\frac{c-1}{c+1}\,y_{k-1}+\frac1{1+c}\big(x_k+x_{k-1}\big)$$
+One pole at $\frac{c-1}{c+1}$ and a zero at $z=-1$ (no gain at Nyquist). DC gain: $\frac{2/(1+c)}{1-(c-1)/(c+1)}=\frac{2/(1+c)}{2/(c+1)}=1$ ✓.</li>
+<li><b>Where does the frequency axis go?</b> Put $z=e^{j\omega}$ in the substitution: $\dfrac{1-e^{-j\omega}}{1+e^{-j\omega}}=\dfrac{2j\sin(\omega/2)}{2\cos(\omega/2)}=j\tan\dfrac\omega2$. So the analog frequency $\Omega$ (rad/s, $p=j\Omega$) and the digital frequency are related by
+$$\Omega=\frac{2}{T_e}\tan\frac{\omega}{2}$$
+The entire analog axis $0\le\Omega\lt\infty$ is squeezed onto $0\le\omega\lt\pi$: <b>no aliasing</b>, and stable analog poles map inside the unit circle. The price is a nonlinear (tangent) warping of frequencies.</li>
+<li><b>Prewarping.</b> To place the digital cutoff exactly at $\omega_c$, design the analog prototype at $\Omega_c=\frac2{T_e}\tan\frac{\omega_c}2$, i.e. $RC=1/\Omega_c$, which gives
+$$c=\frac{2RC}{T_e}=\frac{1}{\tan(\omega_c/2)}$$</li>
+</ol></div>
+<div class="card ex"><span class="t">Comparison: $f_c=1$ kHz at $f_e=8$ kHz</span>
+Target: a one-pole low-pass with $-3$ dB at 1 kHz ($\omega_c=2\pi/8=\pi/4$). The analog filter has $RC=1/(2\pi\cdot1000)=159.2$ µs, and $T_e=125$ µs. Using the cutoff formula $\cos\omega_c=\frac{4a-1-a^2}{2a}$ (or $|H|=1/\sqrt2$ for the bilinear one):
+<table class="stack"><thead><tr><th>Method</th><th>Coefficients</th><th>Actual −3 dB point</th></tr></thead><tbody>
+<tr><td>Backward Euler</td><td>$a=0.5601$, $1-a=0.4399$</td><td>760 Hz</td></tr>
+<tr><td>Step-invariant</td><td>$a=0.4559$, $1-a=0.5441$</td><td>1056 Hz</td></tr>
+<tr><td>Bilinear, no prewarp ($c=2.546$)</td><td>$a=0.4361$, $b=0.2820$</td><td>953 Hz</td></tr>
+<tr><td>Bilinear, prewarped ($c=2.414$)</td><td>$a=0.4142$, $b=0.2929$</td><td>1000 Hz</td></tr></tbody></table>
+Here $b=1/(1+c)$ multiplies both $x_k$ and $x_{k-1}$. With the sampling rate only 8 times the cutoff, the plain methods are roughly 5 % to 24 % off; the prewarped bilinear design is exact at the one frequency you care about. When $f_e\gg f_c$ all four agree.</div>
+
+<h2 id="designs">Worked designs</h2>
+<div class="card ex"><span class="t">Design 1: remove 50 Hz mains hum and all its harmonics</span>
+A sensor is sampled at $f_e=1000$ Hz and contaminated by hum at $50$ Hz and its multiples. A moving average of length $M$ has zeros at $i\,f_e/M$. Choose $M$ so that $f_e/M=50$ Hz:
+<ol class="steps">
+<li>$M=1000/50=20$. Zeros at $50,100,150,\dots,500$ Hz: <i>every</i> harmonic of the hum below Nyquist is removed exactly.</li>
+<li>Cost to the wanted signal: at $10$ Hz, $\omega=2\pi\cdot10/1000=0.0628$ and $|H|=\frac1{20}\frac{\sin(0.628)}{\sin(0.0314)}=0.9356$, only $-0.58$ dB. The $-3$ dB point is near $0.443\cdot1000/20\approx22$ Hz.</li>
+<li>Delay: $(M-1)/2=9.5$ samples $=9.5$ ms.</li>
+<li>Sensitivity: if the mains drifts to $49.5$ Hz the hum is no longer exactly on a zero, but the gain is still only $0.0101$ ($-39.9$ dB), a $100$-fold reduction.</li>
+</ol></div>
+<div class="card ex"><span class="t">Design 2: smoother with a given time constant</span>
+Requirement: the response should settle with a time constant of $10$ samples. From $\tau=-1/\ln a$: $a=e^{-1/10}=0.9048$. The cutoff is $\omega_c=0.1001$ rad/sample ($0.0159\,f_e$) and the equivalent moving average has length $M_{eq}=\frac{1+a}{1-a}=20$. Implementation: <code>y = a*y + (1-a)*x</code> once per sample.</div>
+<div class="card ex"><span class="t">Design 3: one-pole filter with a prescribed $-3$ dB frequency</span>
+From $1-\cos\omega_c=\dfrac{(1-a)^2}{2a}$, put $g=1-\cos\omega_c$. Then $a^2-2(1+g)a+1=0$, whose root inside the unit circle is
+$$a=1+g-\sqrt{g^2+2g}$$
+For $f_c=1$ kHz at $f_e=8$ kHz: $\omega_c=\pi/4$, $g=0.2929$, $a=1.2929-\sqrt{0.0858+0.5858}=1.2929-0.8195=0.4734$. Check: $\frac{4a-1-a^2}{2a}=\frac{1.8934-1-0.2241}{0.9468}=0.7071=\cos(\pi/4)$ ✓. So $y_k=0.4734\,y_{k-1}+0.5266\,x_k$ has its $-3$ dB point at exactly 1 kHz, designed directly in the digital domain.</div>
+
+<h2 id="mistakes">Common mistakes</h2>
+<ul>
+<li>Mixing the sign convention of the feedback coefficients between a textbook and a library.</li>
+<li>Forgetting that $z=e^{j\omega}$ with $\omega=2\pi f/f_e$: frequencies above $f_e/2$ are not distinct from lower ones.</li>
+<li>Testing stability on the zeros instead of the poles.</li>
+<li>Calling the "recursive" implementation of the moving average IIR: the impulse response is still finite.</li>
+<li>Using forward Euler with a sampling period longer than $2RC$.</li>
+<li>Forgetting the delay $(M-1)/2$ of the moving average when comparing input and output in time.</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">The filter $y_k=0.5x_k+0.5x_{k-1}$ starts at rest. Find its output for $x=(2,4,6,8)$, its impulse response, $H(z)$, and its gain at DC and at the Nyquist frequency.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$y_0=0.5\cdot2=1$; $y_1=0.5(4+2)=3$; $y_2=0.5(6+4)=5$; $y_3=0.5(8+6)=7$. Output $(1,3,5,7)$: a ramp delayed by half a sample.</li>
+<li>Impulse response: $h=(0.5,\,0.5)$, finite, so FIR.</li>
+<li>$H(z)=0.5(1+z^{-1})$, and $|H(e^{j\omega})|=|\cos(\omega/2)|$.</li>
+<li>DC ($\omega=0$): gain $1$. Nyquist ($\omega=\pi$): $\cos(\pi/2)=0$: a zero at $z=-1$. Low-pass.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Classify each filter as FIR or IIR and say whether it is stable: (a) $y_k=x_k-x_{k-1}$; (b) $y_k=0.8y_{k-1}+x_k$; (c) $y_k=1.1y_{k-1}+x_k$; (d) $y_k=\frac13(x_k+x_{k-1}+x_{k-2})$; (e) $y_k=y_{k-1}+x_k$.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>(a) FIR (coefficients $1,-1$), stable.</li>
+<li>(b) IIR, pole at $0.8$, inside the circle: stable. $h_k=0.8^k$.</li>
+<li>(c) IIR, pole at $1.1$, outside: unstable ($h_k=1.1^k$ grows).</li>
+<li>(d) FIR (moving average, $M=3$), stable.</li>
+<li>(e) IIR with a pole exactly at $z=1$: marginal, not BIBO stable. A constant input (bounded) gives a ramp (unbounded).</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">For $y_k=0.8y_{k-1}+0.2x_k$ find the impulse response, the step response, the first sample at which the step response reaches $90\%$, the time constant in samples, and the $-3$ dB frequency.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$a=0.8$: $h_k=0.2\cdot0.8^k$, i.e. $0.2,\,0.16,\,0.128,\,0.1024,\dots$</li>
+<li>Step response $y_k=1-0.8^{k+1}$.</li>
+<li>$y_k\ge0.9\iff0.8^{k+1}\le0.1\iff k+1\ge\frac{\ln0.1}{\ln0.8}=10.32$, so $k=10$. Check: $y_9=1-0.8^{10}=0.893\lt0.9$ and $y_{10}=1-0.8^{11}=0.914$ ✓.</li>
+<li>$\tau=-1/\ln0.8=4.48$ samples. (At $f_e=1$ kHz that is $4.48$ ms.)</li>
+<li>$\cos\omega_c=\frac{4(0.8)-1-0.64}{1.6}=\frac{1.56}{1.6}=0.975$, so $\omega_c=0.224$ rad/sample, $f_c=0.0357f_e$. Compare $1/\tau=0.223$ ✓.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">A moving average of length $M=4$ is applied at $f_e=8$ kHz. Find $H(z)$, the zeros in Hz, the gain at $1$ kHz in dB, and the delay. What happens to a $2$ kHz cosine?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$H(z)=\frac14(1+z^{-1}+z^{-2}+z^{-3})=\frac14\frac{1-z^{-4}}{1-z^{-1}}$.</li>
+<li>Zeros at $f=i\,f_e/M=2000i$ Hz: $2$ kHz and $4$ kHz (and $6$ kHz, which is above Nyquist and indistinguishable from $2$ kHz).</li>
+<li>$1$ kHz: $\omega=2\pi\cdot1000/8000=\pi/4$. $|H|=\frac14\left|\frac{\sin(4\cdot\pi/8)}{\sin(\pi/8)}\right|=\frac1{4\cdot0.38268}=0.6533$, which is $20\log_{10}0.6533=-3.70$ dB.</li>
+<li>Delay: $(M-1)/2=1.5$ samples $=1.5/8000=187.5$ µs.</li>
+<li>A $2$ kHz cosine is $\cos(\pi k/2)=1,0,-1,0,1,\dots$ Any four consecutive samples sum to $0$, so once the window is full the output is exactly $0$ ✓ (this is the zero at $2$ kHz).</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">Mains hum (50 Hz and harmonics) disturbs a signal sampled at $f_e=1$ kHz. (a) Which moving-average length removes it? (b) What does it do to a wanted 10 Hz component (gain, delay)? (c) What is the filter's $-3$ dB frequency? (d) How well is hum suppressed if the mains frequency is $49.5$ Hz?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>Zeros at $if_e/M$: require $f_e/M=50$, so $M=20$; zeros at $50,100,\dots,500$ Hz.</li>
+<li>At $10$ Hz: $\omega=0.0628$; $|H|=\frac{\sin(20\cdot0.0314)}{20\sin(0.0314)}=\frac{0.5878}{0.6282}=0.9356$ ($-0.58$ dB). Delay $(20-1)/2=9.5$ samples $=9.5$ ms.</li>
+<li>$f_c\approx0.443f_e/M=0.443\cdot1000/20=22.2$ Hz.</li>
+<li>At $49.5$ Hz: $\omega=0.3110$; $|H|=\frac{\sin(3.110)}{20\sin(0.1555)}=\frac{0.0314}{3.098}=0.0101$, i.e. $-39.9$ dB: still a $100$-fold reduction.</li></ol>
+<p>A longer filter would be needed to track a drifting hum more robustly.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">Design a digital version of an RC low-pass with cutoff $1$ kHz at $f_e=8$ kHz by (a) backward Euler and (b) the prewarped bilinear transform. Write both difference equations and check the bilinear gain at $1$ kHz.</span><span class="show"></span></summary><div class="sol">
+<p>$RC=\frac1{2\pi\cdot1000}=159.15$ µs and $T_e=125$ µs.</p>
+<ol class="steps"><li><b>Backward Euler:</b> $a=\frac{RC}{RC+T_e}=\frac{159.15}{284.15}=0.5601$, $1-a=0.4399$:
+$y_k=0.5601\,y_{k-1}+0.4399\,x_k$. Its true $-3$ dB point is $760$ Hz, not $1000$ Hz.</li>
+<li><b>Bilinear, prewarped:</b> $\omega_c=2\pi\cdot1000/8000=\pi/4$, $c=1/\tan(\pi/8)=2.4142$. Then $\frac{c-1}{c+1}=0.4142$ and $\frac1{1+c}=0.2929$:
+$y_k=0.4142\,y_{k-1}+0.2929\,(x_k+x_{k-1})$.</li>
+<li><b>Check DC:</b> $\frac{2(0.2929)}{1-0.4142}=\frac{0.5858}{0.5858}=1$ ✓.</li>
+<li><b>Check $1$ kHz</b> ($\omega=\pi/4$, $e^{-j\omega}=0.7071-0.7071j$): numerator $0.2929\,|1+e^{-j\omega}|=0.2929\cdot1.8478=0.5412$; denominator $|1-0.4142\,e^{-j\omega}|=|0.7071+0.2929j|=0.7654$. Ratio $0.7071=1/\sqrt2$ ✓: exactly $-3$ dB at $1$ kHz.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">A moving average of length $M=10$ is replaced by a recursive filter $y_k=ay_{k-1}+(1-a)x_k$ that removes exactly as much white noise. Find $a$ and compare the two $-3$ dB frequencies.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>Noise variance gain of the average: $1/10$. Of the recursive filter: $\sum h_k^2=\frac{1-a}{1+a}$.</li>
+<li>$\frac{1-a}{1+a}=\frac1{10}\Rightarrow10-10a=1+a\Rightarrow a=\frac9{11}=0.8182$ (equivalently $M_{eq}=\frac{1+a}{1-a}=\frac{20/11}{2/11}=10$ ✓).</li>
+<li>Recursive cutoff: $\cos\omega_c=\frac{4a-1-a^2}{2a}=0.9798$, so $\omega_c=0.2013$, $f_c=0.0320f_e$.</li>
+<li>Moving average cutoff: $0.443/10=0.0443f_e$ ($\omega_c=0.2795$).</li></ol>
+<p>For equal noise reduction the recursive filter has the lower cutoff: its exponential tail is a worse "rectangle" than a true average, so it must narrow its bandwidth further to remove the same noise. Among all FIR filters of length $M$ that pass a constant unchanged, the moving average has the smallest noise gain (by the Cauchy–Schwarz inequality, $\sum h_i^2\ge1/M$ when $\sum h_i=1$); the recursive filter wins in cost and memory.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">The filter $y_k=y_{k-1}-c\,y_{k-2}+x_k$ has real $c$. For which $c$ is it stable? Verify with $c=0.5$ and $c=1.01$.</span><span class="show"></span></summary><div class="sol">
+<p>The poles solve $z^2-z+c=0$: $z=\frac{1\pm\sqrt{1-4c}}2$.</p>
+<ol class="steps"><li><b>Complex poles ($c\gt\frac14$):</b> $|z|^2=\text{product of the roots}=c$. Stable iff $c\lt1$.</li>
+<li><b>Real poles ($c\le\frac14$):</b> write $s=\sqrt{1-4c}\ge0$, so the roots are $\frac{1\pm s}{2}$. For $0\lt c\le\frac14$ we have $0\le s\lt1$ and both roots lie in $(0,1)$: stable. For $c=0$ the roots are $1$ and $0$ (marginal), and for $c\lt0$, $s\gt1$ and the larger root exceeds $1$: unstable.</li>
+<li>Together: stable iff $0\lt c\lt1$.</li></ol>
+<p>Check: $c=0.5$ gives poles $\frac{1\pm j}2$, $|z|=0.707$ stable (the example above). $c=1.01$ gives $|z|=\sqrt{1.01}=1.005\gt1$: unstable, but it takes hundreds of samples for the growth to become visible, a classic trap for numerical tests. At $c=0$ the filter degenerates to the accumulator (pole at 1).</p></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="2"><p class="qq">What is the DC gain of $y_k=0.7y_{k-1}+0.3x_k$?</p><div class="opts"><button class="o">0.3</button><button class="o">0.7</button><button class="o">1</button><button class="o">3.33</button></div><p class="why">Set the output constant $=y$ and the input constant $=x$: $y=0.7y+0.3x$, so $y=x$. Equivalently $H(1)=\frac{0.3}{1-0.7}=1$.</p></div>
+ <div class="qz" data-a="3"><p class="qq">Which filter has a finite impulse response?</p><div class="opts"><button class="o">$y_k=0.9y_{k-1}+0.1x_k$</button><button class="o">$y_k=y_{k-1}+x_k$</button><button class="o">Any filter with feedback</button><button class="o">$y_k=\frac14(x_k+x_{k-1}+x_{k-2}+x_{k-3})$</button></div><p class="why">A filter with only past <i>inputs</i> (no feedback) has $h_i=b_i$, a finite list. The recursive implementation of a moving average is still FIR, but "any feedback" does not guarantee IIR.</p></div>
+ <div class="qz" data-a="1"><p class="qq">A causal filter is BIBO stable when…</p><div class="opts"><button class="o">all zeros are inside the unit circle</button><button class="o">all poles are strictly inside the unit circle</button><button class="o">all poles are on the unit circle</button><button class="o">$H(1)=1$</button></div><p class="why">Each pole $p$ contributes a term $p^k$ to $h_k$, which is summable iff $|p|\lt1$. Zeros do not affect stability.</p></div>
+ <div class="qz" data-a="0"><p class="qq">A moving average of length $M=10$ runs at $f_e=1$ kHz. At which frequency is its first zero?</p><div class="opts"><button class="o">100 Hz</button><button class="o">10 Hz</button><button class="o">500 Hz</button><button class="o">50 Hz</button></div><p class="why">Zeros are at $i\,f_e/M=i\cdot100$ Hz.</p></div>
+ <div class="qz" data-a="2"><p class="qq">A moving average of length 25 is applied to white noise. By what factor does the noise RMS fall?</p><div class="opts"><button class="o">25</button><button class="o">$\sqrt{25}/2$</button><button class="o">5</button><button class="o">It does not change</button></div><p class="why">Variance falls by $M=25$, so the RMS falls by $\sqrt{25}=5$.</p></div>
+ <div class="qz" data-a="3"><p class="qq">Why do we prewarp when using the bilinear transform?</p><div class="opts"><button class="o">To make the filter FIR</button><button class="o">To avoid aliasing</button><button class="o">To make the gain at DC equal to 1</button><button class="o">Because $\Omega=\frac2{T_e}\tan\frac\omega2$ bends the frequency axis, so a cutoff would otherwise land at the wrong frequency</button></div><p class="why">The bilinear mapping is already alias-free and keeps DC gain; prewarping only corrects the tangent distortion at the one frequency that matters.</p></div>
+ <div class="qz" data-a="0"><p class="qq">Which recursive filter smooths more strongly: $a=0.95$ or $a=0.5$?</p><div class="opts"><button class="o">$a=0.95$: lower cutoff, longer time constant</button><button class="o">$a=0.5$: it reacts faster so it smooths more</button><button class="o">Both smooth equally</button><button class="o">$a=0.95$ is unstable</button></div><p class="why">$\omega_c\approx(1-a)/\sqrt a$: $0.05$ versus $0.5$. Poles near $z=1$ mean heavy smoothing but a slow response.</p></div>
+ <div class="qz" data-a="1"><p class="qq">Backward Euler applied to $RC\,v'+v=u$ gives a filter $v_k=a\,v_{k-1}+(1-a)u_k$ with…</p><div class="opts"><button class="o">$a=e^{-RC/T_e}$</button><button class="o">$a=\dfrac{RC}{RC+T_e}$</button><button class="o">$a=1-\dfrac{T_e}{RC}$</button><button class="o">$a=\dfrac{T_e}{RC+T_e}$</button></div><p class="why">Replacing $v'$ by $(v_k-v_{k-1})/T_e$ and solving for $v_k$ gives $a=RC/(RC+T_e)$. Option 3 comes from forward Euler; option 1 mixes up the exponent of the step-invariant method, $e^{-T_e/RC}$.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>A digital filter is a difference equation $y_k=\sum b_ix_{k-i}+\sum a_iy_{k-i}$. Its impulse response $h$ gives $y=h*x$.</li>
+<li>FIR: no feedback, $h_i=b_i$, always stable, can have linear phase. IIR: feedback, infinite $h$, stable iff all poles are inside the unit circle.</li>
+<li>$H(z)=\dfrac{\sum b_iz^{-i}}{1-\sum a_iz^{-i}}$; the frequency response is $H(e^{j\omega})$ with $\omega=2\pi f/f_e$.</li>
+<li>Moving average: $|H|=\frac1M\left|\frac{\sin(M\omega/2)}{\sin(\omega/2)}\right|$, zeros at $if_e/M$, delay $(M-1)/2$, noise RMS $/\sqrt M$.</li>
+<li>Recursive filter $y_k=ay_{k-1}+(1-a)x_k$: $h_k=(1-a)a^k$, $\omega_c\approx(1-a)/\sqrt a$, time constant $-1/\ln a$, equivalent to a moving average of length $\frac{1+a}{1-a}$.</li>
+<li>RC to digital: backward Euler gives $a=\frac{RC}{RC+T_e}$; step-invariant gives $a=e^{-T_e/RC}$; the bilinear transform $p\to\frac2{T_e}\frac{1-z^{-1}}{1+z^{-1}}$ needs prewarping to hit a chosen cutoff.</li>
+</ul>
+
+<h2 id="videos">Watch</h2>
+<a class="vid" href="https://www.youtube.com/watch?v=KuXjwB4LzSA"><span class="tag">3B1B</span><b>But what is a convolution?</b><span>The formula $y_k=\sum_ix_ih_{k-i}$ as flip, slide and multiply: exactly what an FIR filter computes on every sample.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=j0wJBEZdwLs"><span class="tag">3B1B</span><b>But what is a Laplace Transform?</b><span>The $s$-plane picture of poles and stability, whose discrete version is the unit circle of this lesson.</span></a>
+<p class="small">Neither channel has a video on digital filter design itself.</p>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://www.dspguide.com/ch14.htm"><span class="tag r">Read</span><b>Introduction to Digital Filters · The Scientist and Engineer's Guide to DSP</b><span>Chapter 14: filter parameters, step and frequency response, FIR versus IIR.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch15.htm"><span class="tag r">Read</span><b>Moving Average Filters · The Scientist and Engineer's Guide to DSP</b><span>Chapter 15: the moving average, its frequency response and recursive implementation.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch19.htm"><span class="tag r">Read</span><b>Recursive Filters · The Scientist and Engineer's Guide to DSP</b><span>Chapter 19: single-pole filters and how to choose their coefficients.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch33.htm"><span class="tag r">Read</span><b>The z-Transform · The Scientist and Engineer's Guide to DSP</b><span>Chapter 33: poles, zeros and stability in the z-plane.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Finite_impulse_response"><span class="tag r">Read</span><b>Finite impulse response · Wikipedia</b><span>Definitions, linear phase and design methods.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Infinite_impulse_response"><span class="tag r">Read</span><b>Infinite impulse response · Wikipedia</b><span>Recursive filters, stability and the comparison with FIR.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Z-transform"><span class="tag r">Read</span><b>Z-transform · Wikipedia</b><span>Region of convergence, properties and the link to the Laplace transform.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Low-pass_filter"><span class="tag r">Read</span><b>Low-pass filter · Wikipedia</b><span>Analog and discrete-time first-order filters side by side, including the exponential moving average.</span></a>
+<a class="vid" href="https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/"><span class="tag r">Course</span><b>MIT 6.003 Signals and Systems · MIT OpenCourseWare</b><span>Free lecture notes, videos and problem sets, including discrete-time filters.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PI = Math.PI, K = 160;
+// fixed pseudo-random noise (unit variance) so the demo is repeatable
+let seed = 7; const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+const U = Array.from({length: K}, () => (rnd() + rnd() + rnd() + rnd() - 2) * Math.sqrt(3));
+const S = Array.from({length: K}, (_, k) => (k >= 30 && k < 100) ? 1 : 0);
+
+function drawSmooth() {
+ const M = +$('sm').value, a = +$('sa').value, sg = +$('sn').value;
+ $('smo').textContent = M; $('sao').textContent = a.toFixed(2); $('sno').textContent = sg.toFixed(2);
+ const x = S.map((s, k) => s + sg * U[k]);
+ const ma = [], rc = []; let acc = 0, y = 0;
+ for (let k = 0; k < K; k++) { acc += x[k]; if (k >= M) acc -= x[k - M]; ma.push([k, acc / M]); y = a * y + (1 - a) * x[k]; rc.push([k, y]); }
+ SP.plot($('smS'), [
+  {pts: x.map((v, k) => [k, v]), c: SP.css('--line'), w: 1.6},
+  {pts: S.map((v, k) => [k, v]), c: SP.css('--ink'), w: 1.6, dash: true},
+  {pts: ma, c: SP.css('--sky'), w: 2.6},
+  {pts: rc, c: '#ff2e7e', w: 2.6}
+ ], {box: [0, K, -1.6, 2.6], xt: [[0, '0'], [40, '40'], [80, '80'], [120, '120'], [160, 'k', 1]], yt: [[0, '0'], [1, '1']]});
+ const Meq = (1 + a) / (1 - a), tau = a > 0 ? -1 / Math.log(a) : 0;
+ $('smTxt').textContent = `Moving average: noise RMS ÷ ${Math.sqrt(M).toFixed(2)}, delay ${((M - 1) / 2).toFixed(1)} samples. Recursive: noise RMS ÷ ${Math.sqrt(Meq).toFixed(2)} (equivalent to a moving average of length ${Meq.toFixed(1)}), time constant ${tau.toFixed(1)} samples.`;
+}
+SP.live([$('smS')], drawSmooth, [$('sm'), $('sa'), $('sn')]);
+
+const hMA = (M, w) => { const d = Math.sin(w / 2); return Math.abs(d) < 1e-12 ? 1 : Math.abs(Math.sin(M * w / 2) / (M * d)); };
+const hRC = (a, w) => (1 - a) / Math.sqrt(1 - 2 * a * Math.cos(w) + a * a);
+function cutoff(h) { // first omega in (0, pi] where gain drops below 1/sqrt2, or null
+ const t = Math.SQRT1_2; let prev = 1e-6;
+ for (let i = 1; i <= 4000; i++) { const w = PI * i / 4000; if (h(w) < t) { let lo = prev, hi = w; for (let j = 0; j < 40; j++) { const m = (lo + hi) / 2; if (h(m) < t) hi = m; else lo = m; } return (lo + hi) / 2; } prev = w; }
+ return null;
+}
+function drawResp() {
+ const M = +$('rm').value, a = +$('ra').value;
+ $('rmo').textContent = M; $('rao').textContent = a.toFixed(2);
+ const fs = SP.range(0.0005, 0.5, 500);
+ SP.plot($('rS'), [
+  {pts: [[0, Math.SQRT1_2], [0.5, Math.SQRT1_2]], c: SP.css('--line'), w: 1.4, dash: true},
+  {pts: fs.map(f => [f, hMA(M, 2 * PI * f)]), c: SP.css('--sky'), w: 2.6},
+  {pts: fs.map(f => [f, hRC(a, 2 * PI * f)]), c: '#ff2e7e', w: 2.6}
+ ], {box: [0, 0.5, 0, 1.08], xt: [[0, '0'], [0.1, '0.1'], [0.2, '0.2'], [0.3, '0.3'], [0.4, '0.4'], [0.5, '0.5']], yt: [[0, '0'], [0.5, '0.5'], [1, '1']], ylab: '|H| versus f / fe'});
+ const c1 = cutoff(w => hMA(M, w)), c2 = cutoff(w => hRC(a, w));
+ const f = c => c === null ? 'never drops to −3 dB' : (c / (2 * PI)).toFixed(4) + ' fe';
+ $('rTxt').textContent = `−3 dB frequency: moving average ${f(c1)}; recursive ${f(c2)}. The moving average has zeros at ${M > 1 ? 'i/' + M + ' fe' : 'none (M = 1 passes everything)'}.`;
+}
+SP.live([$('rS')], drawResp, [$('rm'), $('ra')]);
+}
+</script>
+</body>
+</html>

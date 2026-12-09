@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Special signals · Signal Processing, Explained</title>
+<meta name="description" content="The standard building-block signals of signal processing: sign, step, ramp, rectangle, triangle, Dirac impulse, Dirac comb, cardinal sine, exponentials and sinusoids, with derivations of the Dirac properties, interactive demos, practice problems, a quiz and a first look at the frequency view.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="02" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter I · Lesson 02 · Slides 10–14</p>
+ <h1>Special signals and the frequency view</h1>
+ <p class="lede">A handful of simple signals appear in every calculation of the course: the step, the ramp, the rectangle, the Dirac impulse, the comb, the cardinal sine, the exponential and the sinusoid. This lesson defines each one, derives their properties, shows how to build complicated signals from them, and ends with the first picture of a spectrum.</p>
+ <div class="facts"><span><b>You need</b> Lessons 00 and 01 (substitution, $e^{j\theta}$, signal operations)</span><span><b>Time</b> about 90 min</span><span><b>Next</b> Fourier series</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<h2 id="model">Why standard signals? (slide 10)</h2>
+<p>A signal is a function of one, two or three variables: $x(t)$, $x(i,j)$, $x(i,j,t)$ (Lesson 01). The most common case is $x(t)$, and $t$ is usually time, though it can be any ordered quantity such as a distance. A sensor (a microphone for sound, a camera for video) produces the signal.</p>
+<p>The slide's point is practical: to <b>simplify operations and formulas</b>, a few signals that come up constantly get their own names and notation. Instead of writing a piecewise definition every time ("$1$ for $-\frac12\lt t\lt\frac12$ and $0$ otherwise") we write $\operatorname{rect}(t)$. More importantly, once the properties of these building blocks are known, every other signal is assembled from them and every property follows by linearity. The rest of the course uses them in this way, so learn the shapes and the formulas.</p>
+
+<h2 id="step">Sign and unit step (slide 11)</h2>
+<div class="card key"><span class="t">Definitions</span>
+$$\operatorname{sgn}(t)=\begin{cases}-1&t\lt0\\0&t=0\\+1&t\gt0\end{cases}\qquad u(t)=\begin{cases}0&t\lt0\\\tfrac12&t=0\\1&t\gt0\end{cases}$$
+The sign function models an abrupt change of polarity. The <b>unit step</b> $u(t)$ (Heaviside function, also written $\epsilon(t)$ or $\Gamma(t)$) models switching on at $t=0$.</div>
+<p><b>The value at the jump is a convention.</b> The slide says "by convention $u(0)=\frac12$; in some cases $u(0)=1$ is preferable". Both are used:</p>
+<ul>
+<li>$u(0)=\frac12$ is the midpoint of the jump. It is the right choice when the symmetry matters: it makes $u(t)+u(-t)=1$ for every $t$, it is what a Fourier series or transform returns at a jump, and it makes $\operatorname{sgn}$ and $u$ consistent below.</li>
+<li>$u(0)=1$ (right-continuous) is convenient for sequences: the discrete step $u[k]=1$ for $k\ge0$.</li>
+<li>$u(0)=0$ is sometimes used in textbooks as well.</li>
+</ul>
+<p>For integrals the single value at $t=0$ is irrelevant: changing a function at one point does not change its area. State your convention when it matters.</p>
+<div class="card deriv"><span class="t">Sign and step are the same signal, scaled</span>
+For $t\gt0$: $2u(t)-1=2-1=1=\operatorname{sgn}t$. For $t\lt0$: $2\cdot0-1=-1=\operatorname{sgn}t$. At $t=0$ with $u(0)=\frac12$: $2\cdot\frac12-1=0=\operatorname{sgn}0$ ✓. So
+$$\operatorname{sgn}(t)=2u(t)-1\qquad u(t)=\frac{1+\operatorname{sgn}(t)}{2}$$
+This is why the convention $u(0)=\frac12$ matches "$\operatorname{sgn}(0)=0$".</div>
+<h3 id="step-use">What the step is for</h3>
+<ul>
+<li><b>Switching on</b>: $f(t)\,u(t)$ equals $f(t)$ for $t\gt0$ and $0$ before: it turns any signal into a <b>causal</b> one. $e^{-at}u(t)$ is a decaying exponential that starts at $t=0$.</li>
+<li><b>Delayed switch</b>: $u(t-t_0)$ switches on at $t_0$ (Lesson 01: $t-t_0$ shifts right).</li>
+<li><b>Switching off</b>: $1-u(t-t_0)=u(t_0-t)$ is on until $t_0$ (with the convention $u(0)=\frac12$, because $u(t_0-t)=1-u(t-t_0)$).</li>
+<li><b>Windowing</b>: $u(t-a)-u(t-b)$ with $a\lt b$ equals $1$ only for $a\lt t\lt b$. It is a gate (next sections).</li>
+</ul>
+
+<h2 id="ramp">The ramp (slide 11)</h2>
+<div class="card key"><span class="t">Definition</span>
+$$r(t)=t\,u(t)=\begin{cases}0&t\lt0\\t&t\ge0\end{cases}=\int_{-\infty}^{t}u(\tau)\,d\tau$$
+The ramp is the <b>integral of the step</b>, and the step is the derivative of the ramp (except at $0$).</div>
+<div class="card deriv"><span class="t">Why $\int_{-\infty}^tu(\tau)d\tau=t\,u(t)$</span>
+If $t\lt0$ the integrand is $0$ on the whole path of integration, so the integral is $0$. If $t\gt0$, the integrand is $0$ for $\tau\lt0$ and $1$ for $0\lt\tau\lt t$, giving $\int_0^t1\,d\tau=t$ (primitive of $1$ is $\tau$). Together: $t\,u(t)$ ✓. The area under a constant grows linearly, which is exactly a ramp.</div>
+<p>A shifted ramp $r(t-t_0)=(t-t_0)u(t-t_0)$ starts rising at $t_0$ with slope $1$. Ramps are the building blocks of any piecewise-linear signal, because a ramp's only "event" is a change of slope. Note also $|t|=r(t)+r(-t)$ and $\max(t,0)=r(t)$.</p>
+
+<h2 id="rect">The rectangle and the triangle (slide 12)</h2>
+<div class="card key"><span class="t">Rectangular function (gate, "porte")</span>
+$$\operatorname{rect}\!\Big(\frac tT\Big)=\begin{cases}1&|t|\lt\frac T2\\0&|t|\gt\frac T2\end{cases}$$
+Height $1$, width $T$, centred at $0$. At the edges $t=\pm T/2$ its value is $\frac12$ with the midpoint convention. The slide notes that it is the elementary <b>windowing function</b>: multiplying a signal by it cuts out a piece.</div>
+<div class="card deriv"><span class="t">A rectangle is a difference of two steps</span>
+$u\big(t+\frac T2\big)$ switches on at $-\frac T2$ and $u\big(t-\frac T2\big)$ switches on at $+\frac T2$. Their difference is $1$ only between the two instants:
+$$\operatorname{rect}\!\Big(\frac tT\Big)=u\Big(t+\frac T2\Big)-u\Big(t-\frac T2\Big)$$
+Check: for $-\frac T2\lt t\lt\frac T2$: $1-0=1$; for $t\gt\frac T2$: $1-1=0$; for $t\lt-\frac T2$: $0-0=0$ ✓.</div>
+<ul>
+<li><b>Centred at $t_0$</b>: $\operatorname{rect}\big(\frac{t-t_0}{T}\big)$. Between $a$ and $b$: $\operatorname{rect}\big(\frac{t-(a+b)/2}{b-a}\big)=u(t-a)-u(t-b)$.</li>
+<li><b>Height $A$</b>: $A\operatorname{rect}(t/T)$, area $AT$, energy $A^2T$ (Lesson 01).</li>
+<li><b>Area</b> of $\operatorname{rect}(t/T)$ is $T$.</li>
+</ul>
+<h3 id="rect-tri">The triangle</h3>
+<p>The unit triangle is $\operatorname{tri}(t)=1-|t|$ for $|t|\le1$ and $0$ elsewhere (height $1$, base $2$, area $1$). It will appear as the convolution of two rectangles (Lesson 05). It is a sum of three ramps, because its slope changes three times: at $-1$ (from $0$ to $+1$), at $0$ (from $+1$ to $-1$, a change of $-2$), at $+1$ (from $-1$ to $0$, a change of $+1$):
+$$\operatorname{tri}(t)=r(t+1)-2r(t)+r(t-1)$$
+Check: for $-1\lt t\lt0$ only the first ramp is on: $t+1$ ✓. For $0\lt t\lt1$: $(t+1)-2t=1-t$ ✓. For $t\gt1$: $(t+1)-2t+(t-1)=0$ ✓.</p>
+
+<h2 id="dirac">The Dirac impulse (slide 12)</h2>
+<p>The slide's definition: the Dirac impulse is a gate whose width tends to $0$ while its area stays equal to $1$. Let us make it precise.</p>
+<div class="card key"><span class="t">Definition by a limit</span>
+Let $\delta_\varepsilon(t)=\dfrac1\varepsilon\operatorname{rect}\!\Big(\dfrac t\varepsilon\Big)$: a gate of width $\varepsilon$ and height $\frac1\varepsilon$. Its area is $\frac1\varepsilon\cdot\varepsilon=1$ <b>for every</b> $\varepsilon$. As $\varepsilon\to0$ the gate gets narrower and taller:
+$$\delta(t)=\lim_{\varepsilon\to0}\delta_\varepsilon(t):\qquad\delta(t)=0\ (t\ne0),\qquad\int_{-\infty}^{\infty}\delta(t)\,dt=1$$
+It is drawn as an arrow at $t=0$; the number written next to the arrow is its <b>weight</b> (its area), not its height, which is infinite.</div>
+<div class="card intuition"><span class="t">Not really a function</span>No ordinary function is zero everywhere except at one point <i>and</i> has area $1$. The Dirac "function" is a <b>generalised function</b> (distribution): it is defined by what it does to another function inside an integral, not by its values. The limit of a different shape (a triangle, a Gaussian) of unit area and shrinking width gives the same result: try the demo. Physically: a hammer blow (a huge force for a tiny time with total impulse $J=\int F\,dt$), a point charge, an ideal sample.</div>
+
+<div class="demo">
+ <p class="dt">From a rectangle to the Dirac impulse</p>
+ <div class="ctl"><label for="dsh">Pulse shape <select id="dsh"><option value="rect" selected>Rectangle</option><option value="tri">Triangle</option><option value="gauss">Gaussian</option></select></label>
+ <label for="dep">Width $\varepsilon$ <input id="dep" type="range" min="-1.7" max="0.3" step="0.01" value="0.3"><output id="depo">2.00</output></label>
+ <label for="dt0">Position $t_0$ <input id="dt0" type="range" min="-1.5" max="1.5" step="0.1" value="0.5"><output id="dt0o">0.5</output></label></div>
+ <div class="fig short"><svg id="dsPulse" role="img" aria-label="A unit-area pulse of adjustable width, centred at t0"></svg></div>
+ <div class="fig short"><svg id="dsFun" role="img" aria-label="A test function f(t) with the pulse window highlighted"></svg></div>
+ <div class="legend"><span><i style="background:#ff2e7e"></i>pulse $\delta_\varepsilon(t-t_0)$ (top), window on $f$ (bottom)</span><span><i style="background:var(--sky)"></i>test function $f(t)=1+\tfrac12t+\cos(1.5t)$</span></div>
+ <p class="small" id="dsTxt"></p>
+</div>
+
+<h3 id="dirac-sift">The sifting property, derived</h3>
+<div class="card deriv"><span class="t">$\displaystyle\int_{-\infty}^{\infty}f(t)\,\delta(t-t_0)\,dt=f(t_0)$</span>
+For the rectangular version, $\delta_\varepsilon(t-t_0)$ is $\frac1\varepsilon$ on $\big(t_0-\frac\varepsilon2,t_0+\frac\varepsilon2\big)$ and $0$ elsewhere, so
+$$\int f(t)\,\delta_\varepsilon(t-t_0)\,dt=\frac1\varepsilon\int_{t_0-\varepsilon/2}^{t_0+\varepsilon/2}f(t)\,dt$$
+This is the <b>average of $f$</b> over a window of width $\varepsilon$ around $t_0$. If $f$ is continuous at $t_0$, the average of values that all tend to $f(t_0)$ tends to $f(t_0)$. To see how fast, expand $f(t)=f(t_0)+f'(t_0)s+\frac12f''(t_0)s^2+\dots$ with $s=t-t_0$: the term in $s$ is odd and integrates to $0$ over the symmetric window, the $s^2$ term gives $\frac1\varepsilon\cdot\frac{f''(t_0)}{2}\cdot\frac{2(\varepsilon/2)^3}{3}=\frac{\varepsilon^2}{24}f''(t_0)$:
+$$\frac1\varepsilon\int_{t_0-\varepsilon/2}^{t_0+\varepsilon/2}f\,dt=f(t_0)+\frac{\varepsilon^2}{24}f''(t_0)+\dots\ \xrightarrow[\varepsilon\to0]{}\ f(t_0)$$
+<p class="because">The impulse "sifts out" or samples the value of $f$ at the point where it sits. The demo shows exactly this: the integral you read off is the average of the blue curve under the pink window.</p></div>
+<div class="card deriv"><span class="t">Consequences, each derived</span>
+<ol class="steps">
+<li><b>Area:</b> take $f=1$: $\int\delta(t)dt=1$.</li>
+<li><b>Product with a function:</b> $f(t)\,\delta(t-t_0)=f(t_0)\,\delta(t-t_0)$. Both sides give the same integral against any test function $\varphi$: $\int\varphi f\,\delta(t-t_0)dt=\varphi(t_0)f(t_0)$ and $\int\varphi\,f(t_0)\delta(t-t_0)dt=f(t_0)\varphi(t_0)$. So multiplying by $f$ just rescales the weight.</li>
+<li><b>Scaling:</b> $\delta(at)=\dfrac1{|a|}\delta(t)$ for $a\ne0$. Proof with the limit: $\delta_\varepsilon(at)=\frac1\varepsilon\operatorname{rect}\!\big(\frac{at}{\varepsilon}\big)=\frac1\varepsilon\operatorname{rect}\!\big(\frac{t}{\varepsilon/|a|}\big)$ (the rectangle is even, so the sign of $a$ does not matter). That is a gate of width $\varepsilon'=\varepsilon/|a|$ and height $\frac1\varepsilon=\frac{1}{|a|\varepsilon'}$, that is $\frac1{|a|}\delta_{\varepsilon'}(t)$. Letting $\varepsilon\to0$ gives $\frac1{|a|}\delta(t)$. (The same result comes from the substitution $u=at$ in $\int\varphi(t)\delta(at)dt$; Lesson 00.)</li>
+<li><b>Even:</b> $a=-1$ gives $\delta(-t)=\delta(t)$.</li>
+<li><b>Shift and scale together:</b> $\delta(at-b)=\delta\big(a(t-\tfrac ba)\big)=\dfrac1{|a|}\delta\big(t-\tfrac ba\big)$.</li>
+<li><b>A function inside:</b> if $g(t_i)=0$ and $g'(t_i)\ne0$, near $t_i$ we have $g(t)\approx g'(t_i)(t-t_i)$, so by scaling $\delta(g(t))=\sum_i\dfrac{\delta(t-t_i)}{|g'(t_i)|}$ summed over all roots. Example: $g=t^2-4$, $g'=2t$, roots $\pm2$ with $|g'|=4$: $\delta(t^2-4)=\frac14[\delta(t-2)+\delta(t+2)]$.</li>
+</ol>
+<p class="because">Units: since $\int\delta(t)dt=1$, $\delta(t)$ has the units of $1/\text{time}$. Compressing time by $a$ must therefore divide by $|a|$: $\delta(at)=\delta(t)/|a|$.</p></div>
+
+<h3 id="dirac-step">The Dirac is the derivative of the step (slide 12)</h3>
+<div class="card deriv"><span class="t">$\dfrac{du}{dt}=\delta(t)$</span>
+<ol class="steps">
+<li><b>By smoothing.</b> Replace the abrupt step by a steep but continuous ramp of width $\varepsilon$: $u_\varepsilon(t)=0$ for $t\lt-\frac\varepsilon2$, $\frac t\varepsilon+\frac12$ for $|t|\le\frac\varepsilon2$, $1$ for $t\gt\frac\varepsilon2$. Its slope is $0$, then $\frac1\varepsilon$ on the ramp, then $0$: that is exactly $u_\varepsilon'=\delta_\varepsilon(t)$, the unit-area gate. As $\varepsilon\to0$, $u_\varepsilon\to u$ and $\delta_\varepsilon\to\delta$, so $u'=\delta$.</li>
+<li><b>By parts.</b> For any smooth test function $\varphi$ that vanishes at $\pm\infty$: $\int u'(t)\varphi(t)\,dt=\big[u\varphi\big]_{-\infty}^{\infty}-\int u(t)\varphi'(t)\,dt=0-\int_0^\infty\varphi'(t)\,dt=-\big[\varphi\big]_0^\infty=\varphi(0)$. That is what $\delta$ does to $\varphi$ (sifting). Integration by parts is in Lesson 00.</li>
+<li><b>Reversed:</b> $\int_{-\infty}^{t}\delta(\tau)\,d\tau=u(t)$. The area of the impulse switches on at $t=0$.</li>
+</ol>
+So: <b>$\delta$ is the derivative of the step, and the step is the derivative of the ramp</b>: ramp $\to$ step $\to$ Dirac. This chain is the key to differentiating any signal with jumps.</div>
+<div class="card deriv"><span class="t">Derivative of a signal with a jump</span>
+If $x$ has a jump of height $h=x(t_0^+)-x(t_0^-)$ at $t_0$, then $x'(t)=\{\text{ordinary derivative}\}+h\,\delta(t-t_0)$. Reason: near the jump write $x=x_{\mathrm{smooth}}+h\,u(t-t_0)$ and differentiate each part.
+<p class="because">Example: $x(t)=e^{-t}u(t)$. Product rule: $x'=-e^{-t}u(t)+e^{-t}\delta(t)=-e^{-t}u(t)+\delta(t)$, using $e^{-t}\delta(t)=e^{0}\delta(t)=\delta(t)$ (product property). The jump is $h=1-0=1$ ✓. Check by integrating back: for $t\gt0$, $\int_{-\infty}^tx'=1-(1-e^{-t})=e^{-t}$ ✓.</p>
+Example: $x(t)=A\operatorname{rect}(t/T)$ has jumps $+A$ at $-\frac T2$ and $-A$ at $+\frac T2$, so $x'=A\delta\big(t+\frac T2\big)-A\delta\big(t-\frac T2\big)$.</div>
+<p><b>Derivative of the Dirac</b> (the "doublet"): defined by integration by parts, $\int\varphi(t)\,\delta'(t)\,dt=-\varphi'(0)$. It appears when you differentiate a signal with a jump <i>twice</i>.</p>
+<div class="card ex"><span class="t">Reading the arrow</span>$\delta$ has weight $1$, so $A\,\delta(t-t_0)$ has weight $A$. Written as an arrow of "height" $A$ at $t_0$, it models an ideal sample of value $A$ taken at $t_0$ (next section).</div>
+
+<h2 id="comb">The Dirac comb (slide 13)</h2>
+<div class="card key"><span class="t">Definition</span>
+$$\delta_T(t)=\sum_{k=-\infty}^{+\infty}\delta(t-kT)$$
+A periodic train of impulses of weight $1$, spaced by $T$ (the period of the comb). The slide also calls it a pulse train or the <b>sampling function</b>.</div>
+<div class="card deriv"><span class="t">Why the comb models sampling</span>
+Multiply a signal $x(t)$ by the comb. By the product property (each impulse keeps the value of $x$ where it sits):
+$$x(t)\,\delta_T(t)=\sum_{k}x(t)\,\delta(t-kT)=\sum_{k=-\infty}^{\infty}x(kT)\,\delta(t-kT)$$
+The result is a train of impulses whose weights are the samples $x(kT)$: the <b>ideally sampled signal</b>. In Chapter III, the Fourier transform of this product explains Shannon's theorem.</div>
+<div class="card deriv"><span class="t">The comb has equal lines at every harmonic (preview)</span>
+The comb is periodic with period $T$, so it has a Fourier series $\sum S_ne^{jn\omega_0t}$ with $\omega_0=2\pi/T$ (Lesson 03). Over the period $[-T/2,T/2]$ only the impulse at $0$ lies inside, and the formula $S_n=\frac1T\int_{-T/2}^{T/2}f(t)e^{-jn\omega_0t}dt$ together with the sifting property gives
+$$S_n=\frac1T\int_{-T/2}^{T/2}\delta(t)\,e^{-jn\omega_0t}\,dt=\frac1T\,e^{0}=\frac1T\ \text{ for every }n,\qquad\text{so}\qquad\delta_T(t)=\frac1T\sum_{n=-\infty}^{\infty}e^{j2\pi nt/T}$$
+All harmonics $n/T$ are present with the same strength. This is why a comb "copies" a spectrum at every multiple of the sampling frequency in Chapter III.</div>
+
+<h2 id="sinc">The cardinal sine (slide 13)</h2>
+<div class="card key"><span class="t">Definition (the slides' convention)</span>
+$$\operatorname{sinc}(t)=\frac{\sin(\pi t)}{\pi t},\qquad\operatorname{sinc}(0)=1$$
+Some books use $\mathrm{Sa}(x)=\frac{\sin x}{x}$ instead; the two are related by $\operatorname{sinc}(t)=\mathrm{Sa}(\pi t)$. We always use the first, "normalised" one.</div>
+<p>The slide says this function plays a very important role. Its main features:</p>
+<ul>
+<li><b>Value at $0$:</b> $\frac{\sin x}{x}\to1$ as $x\to0$ (Lesson 00 proved this limit), so $\operatorname{sinc}(0)=1$, the maximum.</li>
+<li><b>Zeros:</b> $\sin(\pi t)=0$ when $t$ is a non-zero integer: $\operatorname{sinc}(n)=0$ for $n=\pm1,\pm2,\dots$ The main lobe lies between $-1$ and $1$ (width $2$); every side lobe has width $1$ and alternates in sign.</li>
+<li><b>Even</b> function, with an envelope that decays slowly like $\frac1{\pi|t|}$. The first side lobe is the most prominent: its minimum is $\approx-0.217$ at $t\approx1.43$.</li>
+<li><b>Stretching:</b> $\operatorname{sinc}(t/T)$ has zeros at $t=\pm T,\pm2T,\dots$</li>
+<li>Examples: $\operatorname{sinc}(0.5)=\frac{1}{\pi/2}=\frac2\pi\approx0.637$; $\operatorname{sinc}(2.5)=\frac{1}{2.5\pi}\approx0.127$; $\operatorname{sinc}(3)=0$.</li>
+</ul>
+<div class="card deriv"><span class="t">Where it comes from: the sinc is the inverse transform of a rectangle</span>
+Using $\int e^{ax}dx=\frac{e^{ax}}{a}$ (Lesson 00) with $a=j2\pi t$:
+$$\int_{-1/2}^{1/2}e^{j2\pi ft}\,df=\Big[\frac{e^{j2\pi ft}}{j2\pi t}\Big]_{-1/2}^{1/2}=\frac{e^{j\pi t}-e^{-j\pi t}}{j2\pi t}=\frac{\sin\pi t}{\pi t}=\operatorname{sinc}(t)$$
+A rectangle of unit width in frequency corresponds to a sinc in time. This is the reason the sinc appears everywhere: every time a signal is cut out by a sharp window, the window's transform is a sinc (Lessons 03, 04, 11).</div>
+<div class="card deriv"><span class="t">The two integrals $\int\operatorname{sinc}=1$ and $\int\operatorname{sinc}^2=1$</span>
+<ol class="steps">
+<li><b>The Dirichlet integral.</b> Let $I(a)=\int_0^\infty e^{-ax}\frac{\sin x}{x}dx$ for $a\gt0$. Differentiate under the integral sign: $I'(a)=-\int_0^\infty e^{-ax}\sin x\,dx=-\dfrac{1}{a^2+1}$ (Lesson 00: $\int_0^\infty e^{-pt}\sin\omega t\,dt=\frac\omega{p^2+\omega^2}$ with $\omega=1$). Since $|\frac{\sin x}x|\le1$, $0\le I(a)\le\frac1a\to0$ as $a\to\infty$. So $I(a)=\int_a^\infty\frac{ds}{1+s^2}=\frac\pi2-\arctan a$ (primitive $\arctan$). As $a\to0^+$ we get $\int_0^\infty\frac{\sin x}{x}dx=\frac\pi2$, and by evenness $\displaystyle\int_{-\infty}^\infty\frac{\sin x}{x}dx=\pi$.</li>
+<li><b>$\int\operatorname{sinc}=1$.</b> Substitute $x=\pi t$: $\int_{-\infty}^\infty\frac{\sin\pi t}{\pi t}dt=\frac1\pi\int_{-\infty}^\infty\frac{\sin x}{x}dx=\frac1\pi\cdot\pi=1$.</li>
+<li><b>$\int\operatorname{sinc}^2=1$.</b> By parts with $u=\sin^2x$, $v'=\frac1{x^2}$, $v=-\frac1x$: $\int_{-\infty}^\infty\frac{\sin^2x}{x^2}dx=\Big[-\frac{\sin^2x}{x}\Big]_{-\infty}^{\infty}+\int_{-\infty}^\infty\frac{2\sin x\cos x}{x}dx=0+\int_{-\infty}^\infty\frac{\sin2x}{x}dx=\pi$ (the bracket is $0$ at both ends; then $u=2x$ turns the last integral into the Dirichlet integral). Substituting $x=\pi t$ as before gives $\int\operatorname{sinc}^2(t)dt=\frac1\pi\cdot\pi=1$.</li>
+</ol>
+Scaling (Lesson 00): $\int\operatorname{sinc}(t/T)\,dt=T$ and $\int\operatorname{sinc}^2(t/T)\,dt=T$.
+<p class="because">$\int\operatorname{sinc}^2=1$ also follows from Parseval's identity (Lesson 04), since $\operatorname{sinc}$ and the unit rectangle are transform pairs and the rectangle has energy $1$.</p></div>
+
+<h2 id="expo">The exponential</h2>
+<p>This signal is not on slides 10–14, but it appears on every other slide that follows. Let $a\gt0$.</p>
+<div class="card key"><span class="t">Real decaying exponential and its time constant</span>
+$x(t)=e^{-at}u(t)=e^{-t/\tau}u(t)$ with <b>time constant</b> $\tau=\dfrac1a$ (seconds).
+<table class="stack"><thead><tr><th>$t$</th><th>$\tau$</th><th>$2\tau$</th><th>$3\tau$</th><th>$5\tau$</th></tr></thead><tbody>
+<tr><td>$e^{-t/\tau}$</td><td>$0.368$</td><td>$0.135$</td><td>$0.050$</td><td>$0.0067$</td></tr></tbody></table>
+After one time constant the signal has fallen to $e^{-1}\approx37\%$ of its start; after $5\tau$ it is below $1\%$ and we say it has "died out". A charging $1-e^{-t/\tau}$ has reached $63\%$ at $t=\tau$.</div>
+<div class="card deriv"><span class="t">Three facts about $\tau$</span>
+<ul>
+<li><b>Tangent:</b> $x'(0^+)=-a=-\frac1\tau$, so the tangent line at the start is $1-\frac t\tau$, which reaches $0$ at $t=\tau$. The time constant is where the initial slope would take the signal to zero.</li>
+<li><b>Area:</b> $\int_0^\infty e^{-at}dt=\big[-\frac{e^{-at}}a\big]_0^\infty=\frac1a=\tau$: the same area as a rectangle of height $1$ and width $\tau$.</li>
+<li><b>Half-life:</b> $e^{-t_{1/2}/\tau}=\frac12\Rightarrow t_{1/2}=\tau\ln2\approx0.693\,\tau$. Reaching $90\%$ of a charging curve takes $\tau\ln10\approx2.30\tau$; $99\%$ takes $\tau\ln100\approx4.61\tau$.</li>
+</ul></div>
+<ul>
+<li><b>Two-sided</b> $e^{-a|t|}$ is even, with area $\frac2a$.</li>
+<li><b>Growing</b> exponential $e^{at}u(t)$ ($a\gt0$): unbounded, neither energy nor power finite (Lesson 01); it is the impulse response of an unstable system.</li>
+</ul>
+<div class="card deriv"><span class="t">Complex exponential $e^{pt}$ with $p=\sigma+j\omega$</span>
+$$e^{pt}=e^{\sigma t}e^{j\omega t}=e^{\sigma t}\big(\cos\omega t+j\sin\omega t\big)$$
+(Euler, Lesson 00.) Its modulus is $e^{\sigma t}$ and it rotates at angular frequency $\omega$: a spiral that shrinks if $\sigma\lt0$, grows if $\sigma\gt0$, and is a pure circle if $\sigma=0$. The real part is the damped cosine $e^{\sigma t}\cos\omega t$. This one signal contains the exponential ($\omega=0$), the sinusoid ($\sigma=0$) and the damped sinusoid, which is why the Laplace transform uses $e^{pt}$ as its building block (Lesson 06). Its discrete cousin is $a^k$ (Lesson 08).</div>
+
+<h2 id="sine">The sinusoid and the phasor</h2>
+<p>The sinusoid is the single most important signal, because it is the only signal that passes through a linear time-invariant system unchanged in shape (Lesson 03). A general sinusoid:
+$$x(t)=A\cos(\omega t+\varphi)=A\cos\big(2\pi ft+\varphi\big)$$
+with <b>amplitude</b> $A$, <b>frequency</b> $f$ (Hz), <b>angular frequency</b> $\omega=2\pi f$ (rad/s), <b>period</b> $T=1/f$ and <b>phase</b> $\varphi$ (rad). Writing $\cos(\omega t+\varphi)=\cos\big(\omega(t-t_d)\big)$ with $t_d=-\varphi/\omega$ shows that a phase is a <b>time shift</b>: $\varphi\gt0$ means the signal is advanced (leads); $\varphi\lt0$ means delayed. A sine is a cosine delayed by a quarter period: $\sin\omega t=\cos(\omega t-\frac\pi2)$.</p>
+<div class="card deriv"><span class="t">The phasor: a sinusoid as one complex number</span>
+By Euler, $A\cos(\omega t+\varphi)=\mathrm{Re}\{Ae^{j(\omega t+\varphi)}\}=\mathrm{Re}\{X\,e^{j\omega t}\}$ with the <b>phasor</b> (complex amplitude)
+$$X=Ae^{j\varphi}$$
+It stores amplitude ($|X|=A$) and phase ($\arg X=\varphi$) in one number. The factor $e^{j\omega t}$ is common to all sinusoids of the same frequency, so we can drop it and work with $X$:
+<ul>
+<li><b>Sum of same-frequency sinusoids:</b> $\mathrm{Re}\{X_1e^{j\omega t}\}+\mathrm{Re}\{X_2e^{j\omega t}\}=\mathrm{Re}\{(X_1+X_2)e^{j\omega t}\}$, so <b>phasors add like complex numbers</b>, and the result is again a sinusoid of the same frequency.</li>
+<li><b>Derivative:</b> $\frac{d}{dt}Xe^{j\omega t}=j\omega Xe^{j\omega t}$, so differentiating multiplies the phasor by $j\omega$ (gain $\omega$, phase $+90^\circ$). <b>Integral:</b> divides by $j\omega$.</li>
+<li><b>Two-sided form:</b> $A\cos(\omega t+\varphi)=\frac X2e^{j\omega t}+\frac{X^*}2e^{-j\omega t}$ (cosine $=\frac{e^{jx}+e^{-jx}}2$): two rotating arrows, at $+\omega$ and $-\omega$.</li>
+</ul></div>
+<div class="card ex"><span class="t">Example</span>$3\cos\omega t+4\cos(\omega t+\frac\pi2)$: phasors $3$ and $4e^{j\pi/2}=4j$. Sum $3+4j$: modulus $5$, argument $\arctan\frac43=0.927$ rad $=53.13^\circ$. So the sum is $5\cos(\omega t+0.927)$. Direct check: $4\cos(\omega t+\frac\pi2)=-4\sin\omega t$, so the sum is $3\cos\omega t-4\sin\omega t$, and $5\cos(\omega t+\varphi)=5\cos\varphi\cos\omega t-5\sin\varphi\sin\omega t$ needs $\cos\varphi=\frac35$ and $\sin\varphi=\frac45$ ✓.</div>
+
+<h2 id="build">Building signals from steps, ramps and rectangles</h2>
+<p>This is the practical payoff of the lesson. A signal described piece by piece can be written as one formula by adding <b>switches</b>.</p>
+<div class="card key"><span class="t">Toolbox</span>
+<table class="stack"><thead><tr><th>You want</th><th>Write</th></tr></thead><tbody>
+<tr><td>Switch a signal on at $t_0$</td><td>$f(t)\,u(t-t_0)$</td></tr>
+<tr><td>Keep only $a\lt t\lt b$</td><td>$f(t)\,[u(t-a)-u(t-b)]$</td></tr>
+<tr><td>Jump of height $h$ at $t_0$</td><td>$h\,u(t-t_0)$</td></tr>
+<tr><td>Change of slope by $m$ at $t_0$</td><td>$m\,r(t-t_0)$</td></tr>
+<tr><td>Impulse of weight $w$ at $t_0$</td><td>$w\,\delta(t-t_0)$</td></tr></tbody></table></div>
+<div class="card ex"><span class="t">Example A: piecewise-constant</span>$x=2$ on $(0,1)$, $x=-1$ on $(1,3)$, $0$ elsewhere. Add a step at each place where the value changes, with the <b>jump</b> as the height: at $0$ the value goes from $0$ to $2$ (jump $+2$), at $1$ from $2$ to $-1$ (jump $-3$), at $3$ from $-1$ to $0$ (jump $+1$):
+$$x(t)=2u(t)-3u(t-1)+u(t-3)$$
+Check: on $(0,1)$: $2$ ✓; on $(1,3)$: $2-3=-1$ ✓; after $3$: $2-3+1=0$ ✓. With rectangles: $x=2\operatorname{rect}(t-\frac12)-\operatorname{rect}\big(\frac{t-2}{2}\big)$.</div>
+<div class="card ex"><span class="t">Example B: piecewise-linear, with ramps</span>A trapezoid rises from $0$ to $1$ on $[0,1]$, stays at $1$ until $t=2$, and falls to $0$ at $t=3$. The slope changes by $+1$ at $0$, by $-1$ at $1$, by $-1$ at $2$ and by $+1$ at $3$:
+$$x(t)=r(t)-r(t-1)-r(t-2)+r(t-3)$$
+Check: $(0,1)$: $t$ ✓; $(1,2)$: $t-(t-1)=1$ ✓; $(2,3)$: $1-(t-2)=3-t$ ✓; after $3$: $t-(t-1)-(t-2)+(t-3)=0$ ✓.
+<p>Differentiating twice (ramp $\to$ step $\to$ Dirac) gives $x''=\delta(t)-\delta(t-1)-\delta(t-2)+\delta(t-3)$: the second derivative of a piecewise-linear signal is a set of impulses whose weights are the slope changes. This is a quick way to find a signal's transform later.</p></div>
+<div class="card ex"><span class="t">Example C: windowing</span>
+<ul>
+<li>A sinusoid switched on at $0$: $\sin(\omega t)\,u(t)$.</li>
+<li>A damped pulse of length $2$: $e^{-t}\,[u(t)-u(t-2)]=e^{-t}\operatorname{rect}\big(\frac{t-1}{2}\big)$.</li>
+<li>One arch of a sine: $\sin(\omega t)\operatorname{rect}\big(\frac{t-T/4}{T/2}\big)$ with $T=\frac{2\pi}\omega$.</li>
+<li>A square wave of period $T$ taking values $0/1$: $\sum_k\operatorname{rect}\big(\frac{t-kT-T/4}{T/2}\big)$.</li>
+</ul></div>
+
+<div class="demo">
+ <p class="dt">Build a signal from steps</p>
+ <div class="ctl"><label for="spre">Preset <select id="spre"><option value="free">Free (use the sliders)</option><option value="pulse" selected>Pulse on (1,2): +1, −1, 0</option><option value="stair">Staircase: +1, +1, +1</option><option value="mix">Pulse then plateau: +1, +1, −2</option><option value="zig">Up, down, up: +2, −3, +2</option></select></label></div>
+ <div class="ctl"><label for="sh1">Jump at $t=1$ <input id="sh1" type="range" min="-3" max="3" step="0.25" value="1"><output id="sh1o">1.00</output></label>
+ <label for="sh2">Jump at $t=2$ <input id="sh2" type="range" min="-3" max="3" step="0.25" value="-1"><output id="sh2o">−1.00</output></label>
+ <label for="sh3">Jump at $t=3$ <input id="sh3" type="range" min="-3" max="3" step="0.25" value="0"><output id="sh3o">0.00</output></label></div>
+ <div class="fig"><svg id="stX" role="img" aria-label="Signal built from three weighted unit steps, with each step in dashed grey"></svg></div>
+ <div class="fig short"><svg id="stD" role="img" aria-label="Derivative of the signal: Dirac impulses at the jump times"></svg></div>
+ <div class="legend"><span><i style="background:#ff2e7e"></i>$x(t)=\sum h_k\,u(t-t_k)$ (top)</span><span><i style="background:var(--line)"></i>the individual steps $h_k\,u(t-t_k)$</span><span><i style="background:var(--sky)"></i>$x'(t)=\sum h_k\,\delta(t-t_k)$ (bottom)</span></div>
+ <p class="small" id="stTxt"></p>
+</div>
+
+<h2 id="freq">Frequency representation: the first look (slide 14)</h2>
+<p>We describe signals against time because that is how we perceive them. But in electronics the properties of a signal in <b>frequency</b> matter most: which bandwidth a cable needs, what interference a filter must remove, how fast to sample. The representation as a function of frequency is the <b>spectrum</b>, and the tools of Chapter II compute it. Here is the simplest case, a sinusoid.</p>
+<div class="card deriv"><span class="t">The line spectrum of a sine</span>
+$x(t)=A\cos(2\pi f_0t+\varphi)$. By Euler,
+$$x(t)=\frac A2e^{j\varphi}e^{j2\pi f_0t}+\frac A2e^{-j\varphi}e^{-j2\pi f_0t}$$
+So $x$ contains exactly two complex exponentials, at $+f_0$ and $-f_0$. Its spectrum is two <b>lines</b>:
+<ul>
+<li><b>Two-sided spectrum:</b> lines at $\pm f_0$ of height $\frac A2$, with phases $+\varphi$ and $-\varphi$.</li>
+<li><b>One-sided spectrum</b> (engineers' usual picture): a single line at $f_0$ of height $A$ and phase $\varphi$.</li>
+</ul>
+Plotted against $f$: the <b>amplitude spectrum</b> shows the heights, the <b>phase spectrum</b> the angles. A sine says everything about itself with three numbers $(A,f_0,\varphi)$, and that is exactly what its spectrum shows.</div>
+<div class="card ex"><span class="t">Example: a sum of sinusoids</span>$x(t)=2+3\cos(2\pi\cdot100t)+\sin(2\pi\cdot300t)$. Write $\sin u=\cos(u-\frac\pi2)$.
+<table class="stack"><thead><tr><th>Component</th><th>Frequency</th><th>One-sided amplitude</th><th>Phase</th><th>Two-sided lines</th></tr></thead><tbody>
+<tr><td>constant</td><td>$0$</td><td>$2$</td><td>$0$</td><td>$2$ at $0$</td></tr>
+<tr><td>$3\cos(2\pi\cdot100t)$</td><td>$100$ Hz</td><td>$3$</td><td>$0$</td><td>$1.5$ at $\pm100$ Hz</td></tr>
+<tr><td>$\sin(2\pi\cdot300t)$</td><td>$300$ Hz</td><td>$1$</td><td>$-\frac\pi2$</td><td>$\frac12$ at $\pm300$ Hz (phase $\mp\frac\pi2$)</td></tr></tbody></table>
+Three lines (one-sided). This list of $(f,A,\varphi)$ triples <i>is</i> the signal. Adding more sinusoids adds more lines.</div>
+<p>This is the bridge to Chapter II. Every periodic signal is a sum of sinusoids at multiples of $f_0$, so its spectrum is a set of lines (Fourier series, Lesson 03). A non-periodic signal has a continuous spectrum (Fourier transform, Lesson 04). A short dictionary of what to expect:</p>
+<table class="stack"><thead><tr><th>Signal</th><th>Spectrum</th></tr></thead><tbody>
+<tr><td>constant (DC)</td><td>one line at $f=0$</td></tr>
+<tr><td>sinusoid</td><td>two lines at $\pm f_0$ (one at $f_0$ one-sided)</td></tr>
+<tr><td>Dirac impulse $\delta(t)$</td><td>flat: all frequencies equally (as for the comb: equal lines)</td></tr>
+<tr><td>rectangular pulse</td><td>a sinc: wide if the pulse is short, narrow if it is long</td></tr>
+<tr><td>periodic pulse train</td><td>lines at multiples of $f_0$ under a sinc envelope</td></tr>
+<tr><td>Dirac comb of period $T$</td><td>another comb, of spacing $1/T$</td></tr></tbody></table>
+
+<h2 id="mistakes">Common mistakes</h2>
+<ul>
+<li>Treating $\delta(t)$ as a function with value "$\infty$" and computing with it pointwise. Only its integrals have meaning.</li>
+<li>Forgetting the factor $\frac1{|a|}$ in $\delta(at)$, or the sign: $\delta(-t)=\delta(t)$ but $\delta(at)\ne a\,\delta(t)$.</li>
+<li>Sifting at a point outside the integration range: $\int_{1}^{2}f(t)\delta(t)\,dt=0$ since $0\notin(1,2)$.</li>
+<li>Writing $\operatorname{sinc}(t)=\frac{\sin t}{t}$ when the course means $\frac{\sin\pi t}{\pi t}$.</li>
+<li>Writing $\operatorname{rect}(t/T)$ for a gate of width $T/2$ (the argument is $|t/T|\lt\frac12$, so the width is $T$).</li>
+<li>Describing a signal's jumps by their new level instead of their height. In $x=2u(t)-3u(t-1)+u(t-3)$ the coefficients are jumps, not levels.</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Evaluate: (a) $\int_{-\infty}^\infty(t^2+1)\delta(t-3)\,dt$; (b) $\int_{-\infty}^\infty\cos(\pi t)\,\delta\big(t-\tfrac13\big)\,dt$; (c) $\int_{-\infty}^\infty(t+1)\,\delta(3-2t)\,dt$; (d) $\int_{-\infty}^\infty e^{-t^2}\delta(t^2-1)\,dt$.</span><span class="show"></span></summary><div class="sol">
+<p>(a) Sifting at $t=3$: $3^2+1=10$.</p>
+<p>(b) $\cos(\pi/3)=\frac12$.</p>
+<p>(c) $\delta(3-2t)=\delta\big(-2(t-\tfrac32)\big)=\frac12\delta\big(t-\tfrac32\big)$ (scaling, evenness). So the integral is $\frac12\big(\frac32+1\big)=\frac54=1.25$.</p>
+<p>(d) $\delta(t^2-1)=\frac12[\delta(t-1)+\delta(t+1)]$ (roots $\pm1$, $|g'|=2$). Result $\frac12(e^{-1}+e^{-1})=e^{-1}\approx0.368$.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Write as a combination of steps and as a combination of rectangles: the signal equal to $1$ on $(0,2)$, to $3$ on $(2,3)$, and $0$ elsewhere.</span><span class="show"></span></summary><div class="sol">
+<p>Jumps: $0\to1$ at $0$ ($+1$), $1\to3$ at $2$ ($+2$), $3\to0$ at $3$ ($-3$). So $x=u(t)+2u(t-2)-3u(t-3)$. Check: $(0,2)$: $1$; $(2,3)$: $3$; $t\gt3$: $1+2-3=0$ ✓.</p>
+<p>Rectangles: $(0,2)$ has centre $1$, width $2$; $(2,3)$ has centre $2.5$, width $1$: $x=\operatorname{rect}\big(\frac{t-1}{2}\big)+3\operatorname{rect}(t-2.5)$.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">(a) Compute $\operatorname{sinc}(1.5)$, $\operatorname{sinc}(-2)$ and $\operatorname{sinc}(0.25)$. (b) Compute $\int_{-\infty}^\infty\operatorname{sinc}(2t)\,dt$ and $\int_{-\infty}^\infty\operatorname{sinc}^2(2t)\,dt$. (c) Where are the first zeros of $\operatorname{sinc}(t/5)$?</span><span class="show"></span></summary><div class="sol">
+<p>(a) $\operatorname{sinc}(1.5)=\frac{\sin1.5\pi}{1.5\pi}=\frac{-1}{4.712}=-0.212$. $\operatorname{sinc}(-2)=0$. $\operatorname{sinc}(0.25)=\frac{\sin(\pi/4)}{\pi/4}=\frac{0.7071}{0.7854}=0.900$.</p>
+<p>(b) Scaling $t\to2t$ divides the integral by $2$: $\frac12$ and $\frac12$.</p>
+<p>(c) $\sin(\pi t/5)=0$ for $t=\pm5,\pm10,\dots$: first zeros at $\pm5$, so the main lobe has width $10$.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">An RC circuit's capacitor voltage after switching on a 5 V source is $v(t)=5\big(1-e^{-t/\tau}\big)u(t)$ with $\tau=2$ ms. When does $v$ reach $90\%$, $99\%$ of $5$ V? What is the $10\%$ to $90\%$ rise time?</span><span class="show"></span></summary><div class="sol">
+<p>$90\%$: $1-e^{-t/\tau}=0.9\Rightarrow e^{-t/\tau}=0.1\Rightarrow t=\tau\ln10=2.303\tau=4.61$ ms.</p>
+<p>$99\%$: $t=\tau\ln100=4.605\tau=9.21$ ms.</p>
+<p>$10\%$ is reached at $t_{10}=\tau\ln\frac1{0.9}=\tau\ln\frac{10}9=0.1054\tau$, and $90\%$ at $\tau\ln10$. The rise time is $\tau(\ln10-\ln\frac{10}9)=\tau\ln9=2.197\tau=4.39$ ms.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Differentiate (with Dirac impulses where needed): (a) $x(t)=A\operatorname{rect}(t/T)$; (b) $y(t)=(1-t)\,[u(t)-u(t-1)]$; (c) the trapezoid of Example B, using the ramp form.</span><span class="show"></span></summary><div class="sol">
+<p>(a) Jumps $+A$ at $-\frac T2$ and $-A$ at $+\frac T2$: $x'=A\delta\big(t+\frac T2\big)-A\delta\big(t-\frac T2\big)$.</p>
+<p>(b) $y$ is $1-t$ on $(0,1)$: it jumps from $0$ to $1$ at $t=0$ (jump $+1$) and is continuous at $t=1$ (value $0$ on both sides). On $(0,1)$ the slope is $-1$. So $y'=\delta(t)-\big[u(t)-u(t-1)\big]=\delta(t)-\operatorname{rect}\big(t-\frac12\big)$. Check: $\int y'=1-1=0$ equals $y(\infty)-y(-\infty)=0$ ✓.</p>
+<p>(c) $x=r(t)-r(t-1)-r(t-2)+r(t-3)$, so $x'=u(t)-u(t-1)-u(t-2)+u(t-3)$ (slopes $1,0,-1,0$ on successive intervals ✓), and $x''=\delta(t)-\delta(t-1)-\delta(t-2)+\delta(t-3)$.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">Add $x_1=5\cos(\omega t+30^\circ)$ and $x_2=3\cos(\omega t-60^\circ)$ using phasors. Give amplitude and phase of the sum, and check with $t=0$.</span><span class="show"></span></summary><div class="sol">
+<p>$X_1=5e^{j30^\circ}=4.330+2.500j$; $X_2=3e^{-j60^\circ}=1.500-2.598j$. Sum: $X=5.830-0.098j$.</p>
+<p>Amplitude $|X|=\sqrt{5.830^2+0.098^2}=5.831$. The phasors are $90^\circ$ apart, so also $|X|=\sqrt{5^2+3^2}=\sqrt{34}=5.831$ ✓. Phase $\arg X=-\arctan\frac{0.098}{5.830}=-0.96^\circ$ ($=30^\circ-\arctan\frac35$).</p>
+<p>Result: $5.83\cos(\omega t-0.96^\circ)$. Check at $t=0$: $5\cos30^\circ+3\cos(-60^\circ)=4.330+1.5=5.830$ and $5.831\cos(-0.96^\circ)=5.830$ ✓.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">The signal $x(t)=\cos(2\pi\cdot50t)$ is sampled ideally with a Dirac comb of period $T_e=5$ ms. (a) Write the sampled signal. (b) List the first eight sample values. (c) What is the sampling frequency, and how many samples per period of $x$?</span><span class="show"></span></summary><div class="sol">
+<p>(a) $x_e(t)=x(t)\delta_{T_e}(t)=\sum_k\cos(2\pi\cdot50\cdot0.005k)\,\delta(t-0.005k)=\sum_k\cos\big(\tfrac{\pi k}{2}\big)\delta(t-kT_e)$.</p>
+<p>(b) $k=0,1,2,\dots,7$: $1,0,-1,0,1,0,-1,0$.</p>
+<p>(c) $f_e=\frac1{T_e}=200$ Hz. The period of $x$ is $20$ ms $=4T_e$, so $4$ samples per period (the pattern above repeats every $4$ samples). Four samples per cycle is above the minimum of two that Shannon's theorem will require (Lesson 11).</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">(a) Show that $t\,\delta'(t)=-\delta(t)$, where $\delta'$ is defined by $\int\varphi\,\delta'\,dt=-\varphi'(0)$. (b) Prove that $\int_{-\infty}^{\infty}\varphi(t)\,\delta(at-b)\,dt=\dfrac{\varphi(b/a)}{|a|}$ for $a\lt0$ too.</span><span class="show"></span></summary><div class="sol">
+<p>(a) For any test function $\varphi$: $\int\varphi(t)\,t\,\delta'(t)\,dt=-\frac{d}{dt}\big[t\varphi(t)\big]_{t=0}=-\big[\varphi(t)+t\varphi'(t)\big]_{t=0}=-\varphi(0)$. And $\int\varphi(t)\big(-\delta(t)\big)dt=-\varphi(0)$. The two agree for every $\varphi$, so $t\delta'(t)=-\delta(t)$.</p>
+<p>(b) Put $u=at-b$, so $t=\frac{u+b}{a}$ and $dt=\frac{du}{a}$. If $a\lt0$, the limits $\pm\infty$ swap, which turns $\int_{-\infty}^{\infty}\ldots\frac{du}{a}$ into $\int_{-\infty}^{\infty}\ldots\frac{du}{|a|}$. Then $\frac1{|a|}\int\varphi\big(\frac{u+b}{a}\big)\delta(u)\,du=\frac{\varphi(b/a)}{|a|}$ by sifting. Hence $\delta(at-b)=\frac1{|a|}\delta(t-\frac ba)$.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">Let $x(t)=\max\big(\sin\omega t,0\big)$ (half-wave rectified sine), period $T=2\pi/\omega$. Write one period with a rectangle, then compute $x'$ and $x''$ on one period, including any Dirac impulses.</span><span class="show"></span></summary><div class="sol">
+<p>On $0\le t\le T/2$ the sine is non-negative and on $T/2\le t\le T$ it is replaced by $0$. One period: $x(t)=\sin(\omega t)\operatorname{rect}\Big(\dfrac{t-T/4}{T/2}\Big)$.</p>
+<p>Continuity: $x(0)=0$ and $x(T/2)=\sin\pi=0$, so $x$ has <b>no jumps</b>, hence $x'$ has no impulses: $x'(t)=\omega\cos(\omega t)\operatorname{rect}\Big(\dfrac{t-T/4}{T/2}\Big)$. But $x'$ jumps: at $t=0$ from $0$ to $\omega\cos0=\omega$ (jump $+\omega$), at $t=T/2$ from $\omega\cos\pi=-\omega$ to $0$ (jump $+\omega$).</p>
+<p>So $x''=-\omega^2x(t)+\omega\,\delta(t)+\omega\,\delta\big(t-\tfrac T2\big)$ on one period, since $\frac{d}{dt}\big[\omega\cos\omega t\big]=-\omega^2\sin\omega t$ on the arch. The two impulses are what makes the half-wave rectified sine <i>not</i> a solution of $x''+\omega^2x=0$ over a whole period.</p></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="2"><p class="qq">With the convention used in the slides, $u(0)=$…</p><div class="opts"><button class="o">$0$</button><button class="o">$1$</button><button class="o">$\frac12$ (and $1$ is sometimes preferred)</button><button class="o">$\infty$</button></div><p class="why">The midpoint of the jump, $\frac12$, is the default convention; $u(0)=1$ is used in some settings such as discrete sequences.</p></div>
+ <div class="qz" data-a="1"><p class="qq">What is $\int_{-\infty}^{\infty}(t^2+1)\,\delta(t-2)\,dt$?</p><div class="opts"><button class="o">$2$</button><button class="o">$5$</button><button class="o">$1$</button><button class="o">$0$</button></div><p class="why">Sifting: $f(2)=2^2+1=5$.</p></div>
+ <div class="qz" data-a="3"><p class="qq">What is $\delta(2t)$?</p><div class="opts"><button class="o">$2\delta(t)$</button><button class="o">$\delta(t)$</button><button class="o">$\delta(t/2)$</button><button class="o">$\frac12\delta(t)$</button></div><p class="why">$\delta(at)=\delta(t)/|a|$: compressing time by 2 halves the area.</p></div>
+ <div class="qz" data-a="0"><p class="qq">The derivative of $u(t-3)$ is…</p><div class="opts"><button class="o">$\delta(t-3)$</button><button class="o">$\delta(t+3)$</button><button class="o">$u(t-3)$</button><button class="o">$r(t-3)$</button></div><p class="why">A unit jump at $t=3$ differentiates to a unit impulse at $t=3$.</p></div>
+ <div class="qz" data-a="2"><p class="qq">Which statement about $\operatorname{sinc}(t)=\frac{\sin\pi t}{\pi t}$ is false?</p><div class="opts"><button class="o">$\operatorname{sinc}(0)=1$</button><button class="o">It is zero at every non-zero integer</button><button class="o">Its main lobe has width $1$</button><button class="o">$\int\operatorname{sinc}\,dt=1$</button></div><p class="why">The main lobe stretches from $-1$ to $1$, so its width is $2$ (the side lobes have width 1).</p></div>
+ <div class="qz" data-a="1"><p class="qq">An RC signal $e^{-t/\tau}$ is at about what fraction of its initial value after $3\tau$?</p><div class="opts"><button class="o">37%</button><button class="o">5%</button><button class="o">0.7%</button><button class="o">13.5%</button></div><p class="why">$e^{-3}\approx0.050$. ($37\%$ is after $\tau$, $13.5\%$ after $2\tau$, $0.7\%$ after $5\tau$.)</p></div>
+ <div class="qz" data-a="3"><p class="qq">What is the phasor of $4\sin(\omega t)$ (using the cosine reference)?</p><div class="opts"><button class="o">$4$</button><button class="o">$4j$</button><button class="o">$-4$</button><button class="o">$-4j$</button></div><p class="why">$4\sin\omega t=4\cos(\omega t-\frac\pi2)$, so $X=4e^{-j\pi/2}=-4j$.</p></div>
+ <div class="qz" data-a="0"><p class="qq">Multiplying a signal $x(t)$ by the Dirac comb $\delta_T(t)$ gives…</p><div class="opts"><button class="o">impulses of weights $x(kT)$ at the instants $kT$ (ideal sampling)</button><button class="o">a periodic repetition of $x$</button><button class="o">the derivative of $x$</button><button class="o">a staircase signal</button></div><p class="why">Each impulse of the comb keeps the value of $x$ where it sits (product property), so $x\,\delta_T=\sum x(kT)\delta(t-kT)$.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Sign $\operatorname{sgn}=2u-1$; step $u$ with $u(0)=\frac12$ by convention; ramp $r=t\,u=\int u$; rectangle $\operatorname{rect}(t/T)=u(t+\frac T2)-u(t-\frac T2)$; triangle $\operatorname{tri}=r(t+1)-2r(t)+r(t-1)$.</li>
+<li>Dirac: limit of a unit-area gate. Sifting $\int f\delta(t-t_0)=f(t_0)$; $f\delta(t-t_0)=f(t_0)\delta(t-t_0)$; $\delta(at)=\delta(t)/|a|$; $\delta(g(t))=\sum\delta(t-t_i)/|g'(t_i)|$; $u'=\delta$; a jump of height $h$ differentiates to $h\,\delta$.</li>
+<li>Comb $\delta_T=\sum\delta(t-kT)$ models sampling: $x\,\delta_T=\sum x(kT)\delta(t-kT)$; its Fourier series has equal coefficients $1/T$.</li>
+<li>$\operatorname{sinc}t=\frac{\sin\pi t}{\pi t}$: value $1$ at $0$, zeros at non-zero integers, $\int\operatorname{sinc}=\int\operatorname{sinc}^2=1$.</li>
+<li>Exponential $e^{-t/\tau}$: $37\%$ at $\tau$, area $\tau$, half-life $0.693\tau$. $e^{pt}=e^{\sigma t}e^{j\omega t}$ covers exponentials and sinusoids.</li>
+<li>Sinusoid $A\cos(\omega t+\varphi)=\mathrm{Re}\{Ae^{j\varphi}e^{j\omega t}\}$: phasors add as complex numbers. Its spectrum is two lines at $\pm f_0$ of height $A/2$ (one line of height $A$ one-sided).</li>
+<li>Build any piecewise signal from switches: jumps by steps, slope changes by ramps, windows by rectangles.</li>
+</ul>
+
+<h2 id="videos">Watch</h2>
+<a class="vid" href="https://www.youtube.com/watch?v=aPnBZG2y_UM"><span class="tag p">Parth G</span><b>The impossible function that's essential to theoretical physics: Dirac delta explained</b><span>Exactly slide 12: the delta as a shrinking pulse of area 1, and the sifting property.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=-j8PzkZ70Lg"><span class="tag">3B1B</span><b>Why complex exponents matter | Laplace Transform Prelude</b><span>The complex exponential $e^{pt}$, spirals and rotation: the signal behind the exponential and sinusoid sections.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=Ms2Y9g0VC-c"><span class="tag p">Parth G</span><b>How imaginary numbers make real physics easier to understand</b><span>Why oscillations are written with complex numbers, the idea behind phasors.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=r6sGWTCMz2k"><span class="tag">3B1B</span><b>But what is a Fourier series? From heat flow to drawing with circles</b><span>A preview of the frequency view: sinusoids and rotating arrows adding up to any signal.</span></a>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://en.wikipedia.org/wiki/Heaviside_step_function"><span class="tag r">Read</span><b>Heaviside step function · Wikipedia</b><span>The value at zero and its relation to the Dirac delta.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Dirac_delta_function"><span class="tag r">Read</span><b>Dirac delta function · Wikipedia</b><span>Definitions, properties, and approximations by other shapes.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Dirac_comb"><span class="tag r">Read</span><b>Dirac comb · Wikipedia</b><span>The sampling function and its Fourier series.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Sinc_function"><span class="tag r">Read</span><b>Sinc function · Wikipedia</b><span>Normalised and unnormalised sinc, zeros, integrals.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Rectangular_function"><span class="tag r">Read</span><b>Rectangular function · Wikipedia</b><span>The gate function and its transform.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Euler%27s_formula"><span class="tag r">Read</span><b>Euler's formula · Wikipedia</b><span>The identity behind the complex exponential and phasors.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch11.htm"><span class="tag r">Read</span><b>Fourier transform pairs · The Scientist and Engineer's Guide to DSP, chapter 11</b><span>Delta, rectangle, sinc, Gaussian and their spectra, with pictures.</span></a>
+<a class="vid" href="https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/"><span class="tag r">Course</span><b>MIT 6.003 Signals and Systems · MIT OpenCourseWare</b><span>Free lecture notes, videos and problem sets for the whole of this course.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PI = Math.PI;
+
+/* Demo 1: rectangle -> Dirac, sifting */
+const F = t => 1 + 0.5 * t + Math.cos(1.5 * t);
+function pulse(shape, e, t) {
+ if (shape === 'rect') return Math.abs(t) < e / 2 ? 1 / e : 0;
+ if (shape === 'tri') return Math.abs(t) < e ? (1 - Math.abs(t) / e) / e : 0;
+ const s = e / 2; return Math.exp(-t * t / (2 * s * s)) / (s * Math.sqrt(2 * PI));
+}
+function drawD() {
+ const shape = $('dsh').value, e = Math.pow(10, +$('dep').value), t0 = +$('dt0').value;
+ $('depo').textContent = e.toFixed(2); $('dt0o').textContent = t0.toFixed(1);
+ const half = shape === 'rect' ? e / 2 : shape === 'tri' ? e : e * 3; /* integration half-width */
+ const n = 4000; let area = 0, I = 0;
+ for (let i = 0; i < n; i++) { const t = -half + (i + 0.5) * 2 * half / n, w = pulse(shape, e, t) * 2 * half / n; area += w; I += w * F(t0 + t); }
+ let top;
+ const peak = shape === 'gauss' ? 2 / (e * Math.sqrt(2 * PI)) : 1 / e, ym = peak * 1.18;
+ if (shape === 'rect') top = [[-2.5, 0], [t0 - e / 2, 0], [t0 - e / 2, 1 / e], [t0 + e / 2, 1 / e], [t0 + e / 2, 0], [2.5, 0]];
+ else if (shape === 'tri') top = [[-2.5, 0], [t0 - e, 0], [t0, 1 / e], [t0 + e, 0], [2.5, 0]];
+ else top = SP.range(-2.5, 2.5, 800).map(t => [t, pulse('gauss', e, t - t0)]);
+ const xt = [[-2, '−2'], [-1, '−1'], [0, '0'], [1, '1'], [2, '2']];
+ SP.plot($('dsPulse'), [{pts: top, c: '#ff2e7e', w: 2.8}], {box: [-2.5, 2.5, 0, ym], xt, ylab: 'δε(t − t0)'});
+ const ft = SP.range(-2.5, 2.5, 300).map(t => [t, F(t)]);
+ const lo = Math.max(-2.5, t0 - half), hi = Math.min(2.5, t0 + half);
+ const seg = SP.range(lo, hi, 40).map(t => [t, F(t)]);
+ SP.plot($('dsFun'), [{pts: ft, c: SP.css('--sky'), w: 2.2}, {pts: seg, c: '#ff2e7e', w: 5}, {dots: [[t0, F(t0)]], c: SP.css('--ink'), r: 5}], {box: [-2.5, 2.5, -1.6, 2.6], xt, ylab: 'f(t)'});
+ $('dsTxt').textContent = `ε = ${e.toFixed(2)}: area of the pulse = ${area.toFixed(4)}. ∫f(t)·δε(t − t0)dt = ${I.toFixed(4)}, while f(t0) = ${F(t0).toFixed(4)} (difference ${(I - F(t0)).toFixed(4)}). As ε shrinks the integral converges to f(t0): the pulse samples f at t0, whatever its shape.`;
+}
+SP.live([$('dsPulse'), $('dsFun')], drawD, [$('dsh'), $('dep'), $('dt0')]);
+$('dsh').addEventListener('change', drawD);
+
+/* Demo 2: build from steps */
+const PRE = {pulse: [1, -1, 0], stair: [1, 1, 1], mix: [1, 1, -2], zig: [2, -3, 2]};
+const hs = [$('sh1'), $('sh2'), $('sh3')], fmt = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+$('spre').addEventListener('change', () => { const p = PRE[$('spre').value]; if (p) { hs.forEach((h, i) => h.value = p[i]); } drawS(); });
+function drawS() {
+ const h = hs.map(e => +e.value), tk = [1, 2, 3];
+ h.forEach((v, i) => $('sh' + (i + 1) + 'o').textContent = fmt(v));
+ const pts = [[-0.5, 0]]; let lv = 0;
+ tk.forEach((t, i) => { pts.push([t, lv]); lv += h[i]; pts.push([t, lv]); });
+ pts.push([4.5, lv]);
+ const ser = tk.map((t, i) => ({pts: [[-0.5, 0], [t, 0], [t, h[i]], [4.5, h[i]]], c: SP.css('--line'), w: 1.8, dash: true}));
+ ser.push({pts, c: '#ff2e7e', w: 3});
+ const xt = [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4']];
+ SP.plot($('stX'), ser, {box: [-0.5, 4.5, -3.6, 3.6], xt, yt: [[-2, '−2'], [2, '2']], xlab: 't', ylab: 'x(t)'});
+ SP.plot($('stD'), [{arrows: tk.map((t, i) => [t, h[i]]).filter(a => a[1] !== 0), c: SP.css('--sky')}], {box: [-0.5, 4.5, -3.6, 3.6], xt, yt: [[-2, '−2'], [2, '2']], xlab: 't', ylab: "x'(t): weights"});
+ const terms = h.map((v, i) => v === 0 ? '' : `${v < 0 ? ' − ' : ' + '}${Math.abs(v) === 1 ? '' : Math.abs(v).toFixed(2).replace(/\.?0+$/, '')}u(t − ${tk[i]})`).join('').replace(/^ \+ /, '').replace(/^ − /, '−');
+ $('stTxt').textContent = `x(t) = ${terms || '0'}. Final level after t = 3: ${fmt(lv)} (the sum of the jumps). Differentiating gives one Dirac impulse per jump, with the jump as its weight.`;
+}
+SP.live([$('stX'), $('stD')], drawS, hs);
+}
+</script>
+</body>
+</html>

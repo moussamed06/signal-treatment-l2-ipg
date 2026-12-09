@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · The Z transform · Signal Processing, Explained</title>
+<meta name="description" content="The Z transform explained in English: discrete signals, definition and region of convergence, every table entry and property derived from the geometric series, the link with Laplace and Fourier, inverse by partial fractions and long division, transfer function and stability, with practice problems, demos and a quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="08" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter II · Lesson 08 · Slides 42–52</p>
+ <h1>The Z transform</h1>
+ <p class="lede">The Laplace transform for lists of numbers. A signal that has been sampled becomes a sequence; its Z transform turns delays into powers of $z^{-1}$ and difference equations into algebra, and tells you from the position of its poles whether a digital system is stable.</p>
+ <div class="facts"><span><b>You need</b> Lessons 06 and 07 (Laplace), Lesson 00 (geometric series, partial fractions, Euler)</span><span><b>Time</b> about 110 min</span><span><b>Next</b> filtering</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<h2 id="why">Why a new transform? (slide 42)</h2>
+<p>A computer can only handle <b>digital</b> signals: numbers taken at regular instants (sampling) and rounded to a finite number of levels (quantization). That raises two problems for the Fourier and Laplace tools we have seen:</p>
+<ul>
+ <li>Sampling and quantization change the spectrum, so analysis has to account for it (Chapters III and IV).</li>
+ <li>A Fourier integral is a sum over infinitely many values. A computer has finite time and finite memory.</li>
+</ul>
+<p>The Z transform is the natural tool for <b>sequences</b>. It plays for discrete time the role Laplace plays for continuous time, and almost every property you learned has a discrete twin. If you have done Lessons 06 and 07 properly, this lesson is mostly translation: the integral $\int_0^\infty\dots e^{-pt}dt$ becomes the sum $\sum_{k\ge0}\dots z^{-k}$, and the exponential $e^{-at}$ becomes the geometric sequence $a^k$.</p>
+<div class="card intuition"><span class="t">The one-line picture</span>$z^{-1}$ means "one sample ago". Multiplying a transform by $z^{-1}$ delays the sequence by one sample. A digital filter is a recipe built only from delays, additions and multiplications by constants, so in the $z$ domain it is simply a polynomial or a ratio of polynomials in $z^{-1}$.</div>
+<p><b>Notation.</b> A sampled signal with sampling period $T_e$ is the sequence $x(k)=x(kT_e)$ for integer $k$. English books often write $x[k]$ or $x[n]$; the slides write $x(k)$. $T_e$ is the sampling period, $f_e=1/T_e$ the sampling frequency. As before, the Laplace variable is $p$ (the English $s$).</p>
+
+<h2 id="signals">Basic discrete-time signals (slide 43)</h2>
+<table class="stack"><thead><tr><th>Name</th><th>Definition</th><th>Remark</th></tr></thead><tbody>
+<tr><td>Unit impulse (Kronecker)</td><td>$\delta(k)=1$ if $k=0$, else $0$</td><td>A genuine finite value 1, unlike the continuous Dirac</td></tr>
+<tr><td>Unit step</td><td>$\Gamma(k)=1$ for $k\ge0$, else $0$</td><td>The slides use $\Gamma$; many books use $u(k)$</td></tr>
+<tr><td>Unit ramp</td><td>$r(k)=k$ for $k\ge0$, else $0$</td><td>$r(k)=k\,\Gamma(k)$</td></tr>
+<tr><td>Geometric sequence</td><td>$a^k\Gamma(k)$</td><td>The discrete exponential; $a=e^{-bT_e}$ samples $e^{-bt}$</td></tr>
+<tr><td>Sampled sinusoid</td><td>$\sin(\beta k)$, $\cos(\beta k)$</td><td>$\beta=2\pi fT_e=2\pi f/f_e$ in radians per sample</td></tr></tbody></table>
+<p>Relations you will use: $\delta(k)=\Gamma(k)-\Gamma(k-1)$ (the step "just turned on" at $k=0$), and any sequence is a sum of scaled, shifted impulses, $x(k)=\sum_l x(l)\,\delta(k-l)$. This last identity is the discrete version of the sifting property and is why impulse responses describe digital filters completely (see Lesson 05).</p>
+<div class="card intuition"><span class="t">Frequency of a sampled sinusoid</span>$\sin(\beta k)$ with $\beta$ in radians per sample is the sampling of $\sin(2\pi ft)$ at $t=kT_e$: $\beta=2\pi fT_e$. A $50$ Hz sine sampled at $f_e=400$ Hz has $\beta=2\pi\cdot50/400=\pi/4$ rad/sample, so it repeats every $8$ samples.</div>
+
+<h2 id="def">Definition and region of convergence (slide 44)</h2>
+<div class="card key"><span class="t">Z transform</span>
+$$X(z)=\sum_{k=-\infty}^{+\infty}x(k)\,z^{-k}\quad\text{(bilateral)}\qquad X(z)=\sum_{k=0}^{+\infty}x(k)\,z^{-k}\quad\text{(unilateral, signals with }x(k)=0\text{ for }k\lt0\text{)}$$
+$z=\rho e^{j\theta}$ is a complex variable. The transform exists for the values of $z$ where the series converges: the <b>region of convergence</b> (ROC).</div>
+<p>The definition is copied from Laplace: replace $\int\dots dt$ by $\sum\dots$ and $e^{-pt}$ by $z^{-k}$. For causal signals (all the exercises) only the unilateral version is needed.</p>
+<div class="card deriv"><span class="t">Where does a causal series converge?</span>
+Suppose $|x(k)|\le M\,r_0^{\,k}$ for all $k\ge0$ (the signal grows no faster than a geometric sequence). With $z=\rho e^{j\theta}$, $|z^{-k}|=\rho^{-k}$, so
+$$|X(z)|\le\sum_{k\ge0}M r_0^{\,k}\rho^{-k}=M\sum_{k\ge0}\Big(\frac{r_0}{\rho}\Big)^k$$
+<p class="because">This is a geometric series (Lesson 00) with ratio $r_0/\rho$. It converges to $M/(1-r_0/\rho)$ exactly when $r_0/\rho\lt1$.</p>
+So the ROC of a causal signal is <b>the outside of a circle</b>: $|z|\gt r_0$. The slides write this as "valid for $|z|\gt r_0$". This is the discrete version of "Re $p\gt$ something" for Laplace: the ROC is a half-plane there and the exterior of a disc here.</div>
+<div class="card warn"><span class="t">Why the ROC cannot be ignored</span>The right-sided sequence $a^k\Gamma(k)$ and the left-sided sequence $-a^k\Gamma(-k-1)$ have the <i>same</i> algebraic transform $\frac z{z-a}$ but different ROC ($|z|\gt|a|$ against $|z|\lt|a|$). Only the ROC tells them apart. In this course all signals are causal, so the ROC is always "outside the outermost pole" and we mostly leave it implicit.</div>
+
+<h2 id="geo">The geometric series: the only tool you need</h2>
+<p>Every table entry below comes from one fact (derived in Lesson 00, <a href="00-math-toolkit.html">Math toolkit</a>). For $|q|\lt1$:
+$$\sum_{k=0}^{\infty}q^k=\frac1{1-q}$$
+<i>Proof in two lines.</i> The partial sum $S_N=1+q+\dots+q^{N-1}$ satisfies $S_N-qS_N=1-q^N$, hence $S_N=\frac{1-q^N}{1-q}$; as $N\to\infty$, $q^N\to0$ when $|q|\lt1$.</p>
+<p>Differentiating this identity gives a second one. Differentiate both sides with respect to $q$: $\sum_{k\ge1}kq^{k-1}=\frac1{(1-q)^2}$, and multiplying by $q$:
+$$\sum_{k=0}^{\infty}kq^k=\frac q{(1-q)^2}\qquad(|q|\lt1)$$</p>
+
+<h2 id="pairs">Deriving the table of pairs (slides 47–50)</h2>
+<div class="card deriv"><span class="t">Unit impulse and unit step (slides 47–48)</span>
+<ol class="steps">
+<li><b>Impulse.</b> $X(z)=\delta(0)z^{0}+\delta(1)z^{-1}+\dots=1+0+0+\dots=1$. The ROC is the whole plane.</li>
+<li><b>Step.</b> $X(z)=\sum_{k\ge0}1\cdot z^{-k}=\sum_{k\ge0}(z^{-1})^k$, a geometric series with $q=z^{-1}$. It converges for $|z^{-1}|\lt1$, i.e. $|z|\gt1$:
+$$\Gamma(k)\ \longleftrightarrow\ \frac1{1-z^{-1}}=\frac{z}{z-1},\qquad|z|\gt1$$
+<p class="because">Multiplying top and bottom of $\frac1{1-z^{-1}}$ by $z$ gives $\frac z{z-1}$. We always write results with positive powers of $z$, as in the slides.</p></li>
+</ol></div>
+<div class="card deriv"><span class="t">Geometric sequence $a^k$ (the discrete exponential)</span>
+$$X(z)=\sum_{k\ge0}a^kz^{-k}=\sum_{k\ge0}\Big(\frac az\Big)^k=\frac1{1-a/z}=\frac z{z-a},\qquad|z|\gt|a|$$
+The case $a=1$ is the step. Sampling $e^{-bt}$ at $t=kT_e$ gives $a=e^{-bT_e}$, hence the slide-50 entry $e^{-bT_ek}\leftrightarrow\frac z{z-e^{-bT_e}}$. The <b>pole</b> is at $z=a$: it tells you everything about the sequence. $|a|\lt1$ decays, $|a|\gt1$ grows, $a\lt0$ alternates in sign.</div>
+<div class="card deriv"><span class="t">Ramp $k$ and $k\,a^k$</span>
+Put $q=a/z$ in $\sum kq^k=\frac q{(1-q)^2}$:
+$$\sum_{k\ge0}k\,a^kz^{-k}=\frac{a/z}{(1-a/z)^2}=\frac{a/z\cdot z^2}{(z-a)^2}=\frac{a\,z}{(z-a)^2}$$
+For $a=1$ this is the ramp: $k\ \leftrightarrow\ \dfrac{z}{(z-1)^2}$ (slide 50). It is the discrete analogue of $t\leftrightarrow1/p^2$. A <i>double</i> pole gives a sequence that grows like $k$ times a geometric factor, exactly as $te^{-at}$ does for Laplace.</div>
+<div class="card deriv"><span class="t">Sampled cosine and sine, $\cos(\beta k)$ and $\sin(\beta k)$</span>
+Write them with Euler's formula (Lesson 00): $\cos\beta k=\frac12\big(e^{j\beta k}+e^{-j\beta k}\big)$, and $e^{j\beta k}=(e^{j\beta})^k$ is a geometric sequence with $a=e^{j\beta}$ (modulus $1$):
+$$\cos\beta k\ \leftrightarrow\ \frac12\Big[\frac z{z-e^{j\beta}}+\frac z{z-e^{-j\beta}}\Big]=\frac z2\cdot\frac{(z-e^{-j\beta})+(z-e^{j\beta})}{(z-e^{j\beta})(z-e^{-j\beta})}$$
+<p class="because">Common denominator: $(z-e^{j\beta})(z-e^{-j\beta})=z^2-(e^{j\beta}+e^{-j\beta})z+1=z^2-2z\cos\beta+1$. The numerator sum is $2z-2\cos\beta$.</p>
+$$\cos(\beta k)\ \leftrightarrow\ \frac{z\,(z-\cos\beta)}{z^2-2z\cos\beta+1}$$
+Same steps for the sine, using $\sin\beta k=\frac1{2j}\big(e^{j\beta k}-e^{-j\beta k}\big)$: the numerator becomes $z\,(e^{j\beta}-e^{-j\beta})=2jz\sin\beta$, and the $2j$ cancels:
+$$\sin(\beta k)\ \leftrightarrow\ \frac{z\,\sin\beta}{z^2-2z\cos\beta+1}$$
+The poles are $e^{\pm j\beta}$, <i>on</i> the unit circle at angle $\pm\beta$: a pure sampled oscillation never decays.</div>
+<div class="card deriv"><span class="t">Damped sinusoids $r^k\cos(\beta k)$ and $r^k\sin(\beta k)$ (scaling property)</span>
+We will prove below that multiplying a sequence by $r^k$ replaces $z$ by $z/r$. Applying it to the cosine pair:
+$$r^k\cos(\beta k)\ \leftrightarrow\ \frac{z\,(z-r\cos\beta)}{z^2-2r\cos\beta\,z+r^2}\qquad r^k\sin(\beta k)\ \leftrightarrow\ \frac{r\,z\sin\beta}{z^2-2r\cos\beta\,z+r^2}$$
+(Substitute $z\to z/r$ and multiply top and bottom by $r^2$.) The poles are $re^{\pm j\beta}$: distance $r$ from the origin, angle $\beta$. This is the discrete version of $e^{-at}\cos\omega t$. For $r=e^{-aT_e}$ and $\beta=\omega T_e$ it is exactly the sampled damped cosine.</div>
+<div class="card key"><span class="t">Table of Z transforms ($k\ge0$)</span>
+<table class="stack"><thead><tr><th>Sequence</th><th>Transform</th><th>Sequence</th><th>Transform</th></tr></thead><tbody>
+<tr><td>$\delta(k)$</td><td>$1$</td><td>$k$</td><td>$\dfrac z{(z-1)^2}$</td></tr>
+<tr><td>$\Gamma(k)$</td><td>$\dfrac z{z-1}$</td><td>$k\,a^k$</td><td>$\dfrac{az}{(z-a)^2}$</td></tr>
+<tr><td>$a^k$ (or $e^{-bT_ek}$)</td><td>$\dfrac z{z-a}$ (or $\dfrac z{z-e^{-bT_e}}$)</td><td>$\sin\beta k$</td><td>$\dfrac{z\sin\beta}{z^2-2z\cos\beta+1}$</td></tr>
+<tr><td>$\delta(k-d)$</td><td>$z^{-d}$</td><td>$\cos\beta k$</td><td>$\dfrac{z(z-\cos\beta)}{z^2-2z\cos\beta+1}$</td></tr></tbody></table></div>
+
+<h2 id="props">Properties, each one proved (slide 46)</h2>
+<p>Take causal signals $x,y$ with transforms $X,Y$ and constants $a,b$.</p>
+<div class="card deriv"><span class="t">Linearity</span>
+$\sum(ax(k)+by(k))z^{-k}=a\sum x(k)z^{-k}+b\sum y(k)z^{-k}$, since sums are linear: $\mathcal Z\{ax+by\}=aX(z)+bY(z)$. This is what lets us split a complicated signal into table entries.</div>
+<div class="card deriv"><span class="t">Delay by $d$ samples</span>
+For a causal $x$, let $y(k)=x(k-d)$ with $d\ge0$ an integer (it is $0$ for $k\lt d$). Change the summation index to $m=k-d$:
+$$Y(z)=\sum_{k=d}^{\infty}x(k-d)z^{-k}=\sum_{m=0}^{\infty}x(m)z^{-(m+d)}$$
+$$Y(z)=z^{-d}\sum_{m=0}^{\infty}x(m)z^{-m}=z^{-d}X(z)$$
+So <b>a delay of $d$ samples is a multiplication by $z^{-d}$</b>: $\mathcal Z\{x(k-d)\}=z^{-d}X(z)$. Example: $\delta(k-3)\leftrightarrow z^{-3}$, and $\Gamma(k-3)\leftrightarrow z^{-3}\frac z{z-1}$.</div>
+<div class="card deriv"><span class="t">Advance (needed for difference equations with initial values)</span>
+For $y(k)=x(k+1)$: $Y(z)=\sum_{k\ge0}x(k+1)z^{-k}=z\sum_{m\ge1}x(m)z^{-m}=z\big(X(z)-x(0)\big)$ with $m=k+1$. Applying it twice:
+$$\mathcal Z\{x(k+1)\}=zX(z)-z\,x(0)\qquad\mathcal Z\{x(k+2)\}=z^2X(z)-z^2x(0)-z\,x(1)$$
+(These are the exact counterparts of $\mathcal L[y']=pY-y(0)$ and $\mathcal L[y'']$ in Lesson 07.)</div>
+<div class="card deriv"><span class="t">Geometric scaling $a^kx(k)$ and multiplication by $k$</span>
+<ol class="steps">
+<li>$\sum a^kx(k)z^{-k}=\sum x(k)\,(z/a)^{-k}=X(z/a)$: multiplying by $a^k$ replaces $z$ by $z/a$ (the analogue of the exponential shift $p\to p+a$). Check: $x=\Gamma$ gives $\frac{z/a}{z/a-1}=\frac z{z-a}$ ✓.</li>
+<li>$\dfrac{d}{dz}z^{-k}=-k\,z^{-k-1}$, so $\dfrac{dX}{dz}=-\sum k\,x(k)z^{-k-1}$. Multiply by $-z$:
+$$\mathcal Z\{k\,x(k)\}=-z\,\frac{dX(z)}{dz}$$
+Check with $x=a^k$: $-z\frac{d}{dz}\frac{z}{z-a}=-z\frac{(z-a)-z}{(z-a)^2}=\frac{az}{(z-a)^2}$ ✓ (the pair for $ka^k$ found above).</li>
+</ol></div>
+<div class="card deriv"><span class="t">Convolution (slide 46)</span>
+The convolution of a filter's impulse response $g$ with an input $u$ is $y(k)=\sum_{l=0}^{k}g(k-l)u(l)$. Its transform:
+$$Y(z)=\sum_{k\ge0}\sum_{l=0}^{k}g(k-l)u(l)z^{-k}=\sum_{l\ge0}u(l)\sum_{k\ge l}g(k-l)z^{-k}$$
+<p class="because">We swapped the order of summation: the pairs $(k,l)$ with $0\le l\le k$ can also be read as "$l\ge0$, then $k\ge l$". Now put $m=k-l$ in the inner sum, so $z^{-k}=z^{-l}z^{-m}$.</p>
+$$Y(z)=\sum_{l\ge0}u(l)z^{-l}\sum_{m\ge0}g(m)z^{-m}=G(z)\,U(z)$$
+Convolution in time becomes a <b>product</b> in $z$, exactly as in Fourier and Laplace. For a digital filter with impulse response $h$: $Y=H\cdot X$.</div>
+<div class="card deriv"><span class="t">Initial value and final value</span>
+<ol class="steps">
+<li><b>Initial value.</b> $X(z)=x(0)+x(1)z^{-1}+x(2)z^{-2}+\dots$ As $z\to\infty$ every $z^{-k}$ with $k\ge1$ tends to $0$, so
+$$x(0)=\lim_{z\to\infty}X(z)$$
+(For the slide-52 example $X=\frac{z^2}{z^2-3z+2}\to1$: $x(0)=1$.)</li>
+<li><b>Final value.</b> From the advance rule, $\mathcal Z\{x(k+1)-x(k)\}=zX-zx(0)-X=(z-1)X(z)-zx(0)$. Let $z\to1$: the left side becomes $\sum_{k\ge0}\big(x(k+1)-x(k)\big)$, a telescoping sum equal to $x(\infty)-x(0)$. Hence $\lim_{z\to1}(z-1)X(z)-x(0)=x(\infty)-x(0)$:
+$$x(\infty)=\lim_{z\to1}(z-1)X(z)$$</li>
+</ol>
+The final value theorem is valid only if the sequence settles: all poles of $(z-1)X(z)$ must lie strictly inside the unit circle.</div>
+<table class="stack"><thead><tr><th>Property</th><th>Time</th><th>z domain</th></tr></thead><tbody>
+<tr><td>Linearity</td><td>$ax+by$</td><td>$aX+bY$</td></tr>
+<tr><td>Delay</td><td>$x(k-d)$</td><td>$z^{-d}X(z)$</td></tr>
+<tr><td>Advance</td><td>$x(k+1)$</td><td>$zX(z)-zx(0)$</td></tr>
+<tr><td>Geometric scaling</td><td>$a^kx(k)$</td><td>$X(z/a)$</td></tr>
+<tr><td>Multiplication by $k$</td><td>$k\,x(k)$</td><td>$-z\,X'(z)$</td></tr>
+<tr><td>Convolution</td><td>$g*u$</td><td>$G(z)U(z)$</td></tr>
+<tr><td>Accumulation</td><td>$\sum_{l=0}^kx(l)$</td><td>$\dfrac z{z-1}X(z)$ (convolve with $\Gamma$)</td></tr>
+<tr><td>Initial / final value</td><td>$x(0)$, $x(\infty)$</td><td>$\lim_{z\to\infty}X$, $\lim_{z\to1}(z-1)X$</td></tr></tbody></table>
+
+<h2 id="calc">Computing a transform: the method (slides 49–51)</h2>
+<p>As the slides say, a signal that is not in the table can usually be written as a linear combination of table signals. The recipe: (1) sample the signal, $t=kT_e$; (2) write $x(k)$ as a combination of entries; (3) apply linearity.</p>
+<div class="card ex"><span class="t">Sampled charging curve (slides 49–51)</span>
+A capacitor charges as $x(t)=\epsilon(t)\big(1-e^{-t/T}\big)$ (unit step times the charging curve). It is sampled every $h$ seconds (the slides use $h$ for the sampling period).
+<ol class="steps">
+<li>Sample: $x(k)=\Gamma(k)-\Gamma(k)\big(e^{-h/T}\big)^k$. Put $a=e^{-h/T}$: $x(k)=\Gamma(k)-a^k\Gamma(k)$.</li>
+<li>Linearity and the table (step and geometric sequence):
+$$X(z)=\frac z{z-1}-\frac z{z-a}$$</li>
+<li>Common denominator: $\dfrac{z(z-a)-z(z-1)}{(z-1)(z-a)}=\dfrac{z(1-a)}{(z-1)(z-a)}$:
+$$X(z)=\frac{z\,\big(1-e^{-h/T}\big)}{(z-1)\big(z-e^{-h/T}\big)}$$</li>
+</ol>
+Checks: $x(0)=\lim_{z\to\infty}X=0$ ✓ (the capacitor starts empty, $\deg$ numerator $\lt\deg$ denominator). Final value: $(z-1)X\to\frac{1\cdot(1-a)}{1-a}=1$ ✓. Numerically, with $h=T/2$: $a=e^{-0.5}\approx0.6065$ and $x(1)=1-a\approx0.393$.</div>
+<div class="card ex"><span class="t">A sampled sinusoid</span>
+A $50$ Hz sine is sampled at $f_e=400$ Hz. Then $\beta=2\pi\cdot\frac{50}{400}=\frac\pi4$, $\sin\beta=\cos\beta=\frac{\sqrt2}{2}\approx0.7071$ and $2\cos\beta=\sqrt2\approx1.4142$:
+$$X(z)=\frac{0.7071\,z}{z^2-1.4142\,z+1}$$</div>
+
+<h2 id="links">Links with Laplace and Fourier (slide 45)</h2>
+<div class="card deriv"><span class="t">Why $z=e^{pT_e}$</span>
+An ideally sampled signal is the continuous signal multiplied by a train of impulses: $x_e(t)=\sum_{k\ge0}x(kT_e)\,\delta(t-kT_e)$. By the delay rule ($\mathcal L[\delta(t-T)]=e^{-pT}$, Lesson 07), its Laplace transform is
+$$X_e(p)=\sum_{k\ge0}x(k)\,e^{-kpT_e}=\sum_{k\ge0}x(k)\,\big(e^{pT_e}\big)^{-k}$$
+This is exactly $X(z)=\sum x(k)z^{-k}$ with the change of variable
+$$z=e^{pT_e}$$
+So the Z transform is the Laplace transform of an ideally sampled signal, written in a new variable.</div>
+<p>This substitution maps the $p$-plane onto the $z$-plane in a way that carries stability over. Write $p=\sigma+j\omega$:
+$$z=e^{\sigma T_e}\,e^{j\omega T_e}\quad\Rightarrow\quad|z|=e^{\sigma T_e},\quad\arg z=\omega T_e$$</p>
+<table class="stack"><thead><tr><th>p-plane</th><th>z-plane</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Left half-plane, $\sigma\lt0$</td><td>Inside the unit circle, $|z|\lt1$</td><td>Decaying: stable</td></tr>
+<tr><td>Imaginary axis, $\sigma=0$</td><td>The unit circle, $|z|=1$</td><td>Pure oscillation: the frequency axis</td></tr>
+<tr><td>Right half-plane, $\sigma\gt0$</td><td>Outside the unit circle</td><td>Growing: unstable</td></tr>
+<tr><td>A pole at $p=-b$ (real)</td><td>A pole at $z=e^{-bT_e}$ on the positive real axis</td><td>Example: $RC=1$ ms, $T_e=0.1$ ms $\Rightarrow z=e^{-0.1}\approx0.905$</td></tr></tbody></table>
+<div class="card deriv"><span class="t">Link with the Fourier transform: the unit circle is the frequency axis</span>
+Setting $\sigma=0$, i.e. $p=j2\pi f$, gives $z=e^{j2\pi fT_e}$, a point on the unit circle at angle $\beta=2\pi fT_e$:
+$$X(f)=\sum_{k}x(k)\,e^{-j2\pi fkT_e}=X(z)\Big|_{z=e^{j2\pi fT_e}}$$
+This is the spectrum of the sampled signal (the discrete-time Fourier transform). Because $e^{j2\pi fT_e}$ returns to the same point when $f$ increases by $1/T_e=f_e$, the spectrum is <b>periodic with period $f_e$</b>. That periodicity is the heart of sampling theory (Lesson 11): going once round the unit circle covers $f_e$ hertz.</div>
+<p>One consequence you can use immediately: the gain of a digital filter at frequency $f$ is $|H(z)|$ evaluated at the point $z=e^{j2\pi f/f_e}$ of the unit circle (Lesson 15 develops this).</p>
+
+<h2 id="inverse">Inverse Z transform (slide 52)</h2>
+<p>The formal inverse is a contour integral, $x(k)=\frac1{2\pi j}\oint X(z)z^{k-1}dz$, but in practice we use two simpler methods.</p>
+<h3 id="inv-pf">Method 1: partial fractions of $X(z)/z$</h3>
+<div class="card deriv"><span class="t">Why we expand $X(z)/z$ and not $X(z)$</span>
+Every useful table entry has a factor $z$ in the numerator ($\frac z{z-a}$, $\frac{az}{(z-a)^2}$, …). If we expand $X(z)$ directly we get terms like $\frac A{z-a}$, which are <i>not</i> in the table. But $\frac A{z-a}$ <i>is</i> in the table once multiplied by $z$. So: expand $\dfrac{X(z)}z=\sum\dfrac{A_i}{z-a_i}$, then multiply the whole thing by $z$ to get $X(z)=\sum A_i\dfrac{z}{z-a_i}$, and read off $x(k)=\sum A_ia_i^k$. The coefficients are found by cover-up exactly as for Laplace (Lesson 07).</div>
+<div class="card ex"><span class="t">The slide example · $X(z)=\dfrac{z^2}{z^2-3z+2}$</span>
+<ol class="steps">
+<li>Factor: $z^2-3z+2=(z-1)(z-2)$.</li>
+<li>Divide by $z$: $\dfrac{X(z)}z=\dfrac{z}{(z-1)(z-2)}=\dfrac A{z-1}+\dfrac B{z-2}$.</li>
+<li>Cover-up: $A=\dfrac{1}{1-2}=-1$ (at $z=1$); $B=\dfrac{2}{2-1}=2$ (at $z=2$).</li>
+<li>Multiply by $z$: $X(z)=-\dfrac z{z-1}+2\dfrac z{z-2}$.</li>
+<li>Table: $x(k)=\big(-1+2\cdot2^k\big)\Gamma(k)=\big(2^{k+1}-1\big)\Gamma(k)$.</li>
+</ol>
+Check: $x(0)=1$, $x(1)=3$, $x(2)=7$, $x(3)=15$. The poles $1$ and $2$ are on and outside the unit circle, so the sequence grows like $2^k$.</div>
+<h3 id="inv-div">Method 2: long division in powers of $z^{-1}$</h3>
+<p>Since $X(z)=x(0)+x(1)z^{-1}+x(2)z^{-2}+\dots$, simply divide the numerator by the denominator after writing both in decreasing powers of $z$. The successive coefficients of $z^0,z^{-1},z^{-2},\dots$ <i>are</i> the samples.</p>
+<div class="card ex"><span class="t">The same example by long division</span>
+Divide $z^2$ by $z^2-3z+2$:
+<ol class="steps">
+<li>$1\cdot(z^2-3z+2)=z^2-3z+2$. Remainder: $z^2-(z^2-3z+2)=3z-2$. First coefficient: $x(0)=1$.</li>
+<li>$3z^{-1}\cdot(z^2-3z+2)=3z-9+6z^{-1}$. Remainder: $(3z-2)-(3z-9+6z^{-1})=7-6z^{-1}$. $x(1)=3$.</li>
+<li>$7z^{-2}\cdot(z^2-3z+2)=7-21z^{-1}+14z^{-2}$. Remainder: $15z^{-1}-14z^{-2}$. $x(2)=7$.</li>
+<li>Next quotient term: $15z^{-3}$: $x(3)=15$.</li>
+</ol>
+$X(z)=1+3z^{-1}+7z^{-2}+15z^{-3}+\dots$ agrees with $2^{k+1}-1$ ✓. Long division gives only as many samples as you have patience for, but it needs no factorisation and is ideal as a <b>check</b> on the closed form.</div>
+<div class="card ex"><span class="t">Repeated pole · $X(z)=\dfrac{z}{(z-1)(z-2)^2}$</span>
+<ol class="steps">
+<li>$\dfrac{X}z=\dfrac1{(z-1)(z-2)^2}=\dfrac A{z-1}+\dfrac B{z-2}+\dfrac C{(z-2)^2}$.</li>
+<li>Cover-up: $A=\frac1{(1-2)^2}=1$; $C=\frac1{2-1}=1$. For $B$: multiply by $z$ and let $z\to\infty$, so $A+B=0$ (the left side behaves like $z^{-2}$), giving $B=-1$.</li>
+<li>$X=\dfrac z{z-1}-\dfrac z{z-2}+\dfrac z{(z-2)^2}$. From the table, $\frac{az}{(z-a)^2}\leftrightarrow ka^k$, so $\frac z{(z-2)^2}=\frac1{2}\cdot\frac{2z}{(z-2)^2}\leftrightarrow\frac12k\,2^k=k\,2^{k-1}$.</li>
+<li>$x(k)=1-2^k+k\,2^{k-1}$.</li>
+</ol>
+Check: $x(0)=0$, $x(1)=1-2+1=0$, $x(2)=1-4+4=1$, $x(3)=1-8+12=5$. Long division of $\frac z{z^3-5z^2+8z-4}$ gives $z^{-2}+5z^{-3}+\dots$ ✓.</div>
+<div class="card ex"><span class="t">Complex poles · $X(z)=\dfrac{z}{z^2-z+0.5}$</span>
+The discriminant is $1-2\lt0$, so the poles are complex: $z=\frac{1\pm j}{2}$, modulus $r=\frac{\sqrt2}2\approx0.707$, angle $\beta=\pm45^\circ$. Compare the denominator with $z^2-2r\cos\beta\,z+r^2$: $r^2=0.5$ and $2r\cos\beta=1$ ✓. The numerator $z$ matches the damped sine pair $\frac{rz\sin\beta}{\dots}$ with $r\sin\beta=\frac{\sqrt2}2\cdot\frac{\sqrt2}2=0.5$, so $X=2\cdot\frac{0.5z}{\dots}$:
+$$x(k)=2\,r^k\sin(\beta k)=2\Big(\frac{\sqrt2}2\Big)^k\sin\Big(\frac{\pi k}4\Big)$$
+Check: $x(0)=0$ ✓, $x(1)=2\cdot0.707\cdot0.707=1$, which is the first long-division coefficient ($z/z^2=z^{-1}$). The sequence oscillates with period 8 samples and decays by $0.707$ per sample: poles inside the circle.</div>
+
+<h2 id="tf">Transfer function and stability (slide 46)</h2>
+<p>A digital filter with impulse response $h(k)$ (its output when the input is $\delta$) obeys $y=h*x$. By the convolution property:
+$$\boxed{H(z)=\frac{Y(z)}{X(z)}=\mathcal Z\{h\}}$$
+The <b>transfer function</b> is the Z transform of the impulse response and also the ratio output over input. If the filter is described by a difference equation (Lesson 15), $H(z)$ is read from it directly using the delay rule.</p>
+<div class="card ex"><span class="t">First-order recursive filter</span>
+$y(k)=a\,y(k-1)+x(k)$ with zero initial state. Transform with the delay rule: $Y=az^{-1}Y+X$, so $Y(1-az^{-1})=X$ and
+$$H(z)=\frac1{1-az^{-1}}=\frac{z}{z-a}\ \Rightarrow\ h(k)=a^k\Gamma(k)$$
+One pole at $z=a$. Impulse response: $1,a,a^2,\dots$.</div>
+<div class="card key"><span class="t">Stability criterion</span>
+A causal digital filter is stable (BIBO: every bounded input gives a bounded output) if and only if <b>all poles of $H(z)$ lie strictly inside the unit circle</b>, $|z|\lt1$.</div>
+<div class="card deriv"><span class="t">Why: stability means a summable impulse response</span>
+<ol class="steps">
+<li>If $\sum_k|h(k)|=S\lt\infty$ and $|x(k)|\le M$, then $|y(k)|=\big|\sum_lh(l)x(k-l)\big|\le M\sum_l|h(l)|=MS$: bounded. Conversely, the input $x(k)=\operatorname{sign}h(-k)$ makes $y(0)=\sum|h|$, so a non-summable $h$ gives an unbounded output. Hence BIBO stability $\Leftrightarrow\sum|h(k)|\lt\infty$.</li>
+<li>Partial fractions give $h(k)=\sum_iA_ip_i^k$ (plus terms $kp_i^k$ for repeated poles), where $p_i$ are the poles. Each geometric term $|p|^k$ is summable iff $|p|\lt1$, and $k|p|^k$ too. A pole with $|p|\ge1$ gives a non-summable term.</li>
+</ol>
+Same idea as Laplace: stable $\Leftrightarrow$ poles in the left half-plane, which $z=e^{pT_e}$ maps to the inside of the unit circle.</div>
+<table class="stack"><thead><tr><th>Pole position</th><th>Impulse response</th></tr></thead><tbody>
+<tr><td>Real, $0\lt a\lt1$</td><td>Decays smoothly, $a^k$</td></tr>
+<tr><td>Real, $-1\lt a\lt0$</td><td>Decays while alternating sign</td></tr>
+<tr><td>$a=1$</td><td>Constant: an accumulator (marginally stable, an integrator)</td></tr>
+<tr><td>$|a|\gt1$</td><td>Grows geometrically: unstable</td></tr>
+<tr><td>Complex $re^{\pm j\beta}$, $r\lt1$</td><td>Decaying oscillation with $\beta$ radians per sample</td></tr>
+<tr><td>Complex on the circle, $r=1$</td><td>Sustained oscillation (an oscillator, not a stable filter)</td></tr></tbody></table>
+<div class="card warn"><span class="t">Do not mix the two stability pictures</span>For Laplace the boundary is the imaginary axis (Re $p=0$); for the Z transform it is the circle $|z|=1$. A pole at $z=0.9$ is stable even though it is "positive"; a pole at $z=-1.1$ is unstable even though it is "negative".</div>
+
+<h2 id="demo">Demo: pole position and the sequence $a^k$</h2>
+<p>Move the pole $a$ along the real axis. The left plot is the impulse response $a^k$; the right plot shows the pole relative to the unit circle (shaded zone: stable).</p>
+<div class="demo">
+ <p class="dt">Real pole at $z=a$ and its impulse response</p>
+ <div class="ctl"><label for="pa">Pole a <input id="pa" type="range" min="-1.3" max="1.3" step="0.01" value="0.7"><output id="pao">0.70</output></label></div>
+ <div class="fig"><svg id="zaS" role="img" aria-label="Impulse response a to the k"></svg></div>
+ <div class="fig short"><svg id="zaP" role="img" aria-label="Pole position on the z plane with unit circle"></svg></div>
+ <p class="small" id="zaTxt"></p>
+</div>
+
+<h2 id="demo2">Demo: complex poles $re^{\pm j\beta}$ and the damped oscillation</h2>
+<p>Choose the pole radius $r$ and angle $\beta$. The sequence is $r^k\cos(\beta k)$. Angle controls how fast it oscillates; radius controls how fast it decays or grows. Push $r$ past $1$ to see instability.</p>
+<div class="demo">
+ <p class="dt">Poles $re^{\pm j\beta}$ and the sequence $r^k\cos\beta k$</p>
+ <div class="ctl"><label for="pr">Radius r <input id="pr" type="range" min="0.3" max="1.15" step="0.01" value="0.9"><output id="pro">0.90</output></label>
+ <label for="pb">Angle β (°) <input id="pb" type="range" min="5" max="175" step="1" value="40"><output id="pbo">40°</output></label></div>
+ <div class="fig"><svg id="zbS" role="img" aria-label="Damped oscillation sequence"></svg></div>
+ <div class="fig"><svg id="zbP" role="img" aria-label="Complex pole pair on the z plane"></svg></div>
+ <p class="small" id="zbTxt"></p>
+</div>
+
+<h2 id="mistakes">Common mistakes</h2>
+<ul>
+<li>Expanding $X(z)$ instead of $X(z)/z$ in partial fractions, then not finding the terms in the table.</li>
+<li>Forgetting the factor $z$ after the expansion ($X=\sum A_i\frac z{z-a_i}$, not $\sum\frac{A_i}{z-a_i}$).</li>
+<li>Writing the delay as $z^{+d}$: a delay is $z^{-d}$, an advance is $z^{+d}$ (with initial-value corrections).</li>
+<li>Using the final value theorem when a pole is on or outside the unit circle.</li>
+<li>Confusing the stable region: it is inside the unit circle, not the left half-plane.</li>
+<li>Forgetting $T_e$: $a=e^{-bT_e}$, not $e^{-b}$, when sampling $e^{-bt}$.</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Find $X(z)$ for $x(k)=\big[3\delta(k)+2-4(0.5)^k\big]\Gamma(k)$ and check $x(0)$ with the initial value theorem.</span><span class="show"></span></summary><div class="sol">
+<p>Linearity and the table: $3\cdot1+2\cdot\frac z{z-1}-4\cdot\frac z{z-0.5}$.</p>
+$$X(z)=3+\frac{2z}{z-1}-\frac{4z}{z-0.5}$$
+<p>Initial value: as $z\to\infty$, $X\to3+2-4=1$. Direct: $x(0)=3+2-4=1$ ✓.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Find the inverse of $X(z)=\dfrac z{z-0.8}+\dfrac{3z}{z+0.5}$. Is the sequence stable (decaying)?</span><span class="show"></span></summary><div class="sol">
+<p>Both terms are table entries $\frac z{z-a}$ with $a=0.8$ and $a=-0.5$: $x(k)=\big[0.8^k+3(-0.5)^k\big]\Gamma(k)$.</p>
+<p>First samples: $x(0)=4$, $x(1)=0.8-1.5=-0.7$, $x(2)=0.64+0.75=1.39$. Both poles satisfy $|a|\lt1$, so $x(k)\to0$ (the second term alternates in sign while decaying).</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Find the Z transform of the sequence $\{1,2,3,0,0,\dots\}$ (starting at $k=0$) and of the delayed step $\Gamma(k-3)$. What does the first one represent for a filter?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>The sequence is $\delta(k)+2\delta(k-1)+3\delta(k-2)$. Each $\delta(k-d)\leftrightarrow z^{-d}$, so $X(z)=1+2z^{-1}+3z^{-2}=\dfrac{z^2+2z+3}{z^2}$. (With the definition you read this off directly: the coefficient of $z^{-k}$ is $x(k)$.)</li>
+<li>Delay rule: $\Gamma(k-3)\leftrightarrow z^{-3}\dfrac z{z-1}=\dfrac1{z^2(z-1)}$.</li>
+<li>As a filter's impulse response, $h=\{1,2,3\}$ describes an FIR filter $y(k)=x(k)+2x(k-1)+3x(k-2)$ with $H(z)=1+2z^{-1}+3z^{-2}$: poles only at $z=0$, always stable.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">A $50$ Hz sine $x(t)=\sin(2\pi\cdot50t)$ is sampled at $f_e=400$ Hz. Find $X(z)$. Then find the Z transform of $e^{-2t}\cos(3t)$ sampled with $T_e=0.1$ s.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$\beta=2\pi\frac{50}{400}=\frac\pi4$. Table: $X=\dfrac{z\sin\beta}{z^2-2z\cos\beta+1}=\dfrac{0.7071z}{z^2-1.4142z+1}$.</li>
+<li>$x(k)=e^{-2kT_e}\cos(3kT_e)=e^{-0.2k}\cos(0.3k)$: $r=e^{-0.2}\approx0.8187$ and $\beta=0.3$ rad. $r\cos\beta=0.8187\cdot0.9553\approx0.7822$ and $r^2=e^{-0.4}\approx0.6703$.</li>
+<li>Damped cosine pair: $X(z)=\dfrac{z\,(z-0.7822)}{z^2-1.5643\,z+0.6703}$.</li>
+<li>Poles: modulus $r=0.8187\lt1$ (decaying), angle $0.3$ rad. Check with $z\to\infty$: $X\to1=x(0)$ ✓.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">$X(z)=\dfrac{z}{(z-1)(z-0.5)}$. Find $x(k)$ by partial fractions and the first three samples by long division. Find $x(\infty)$ with the final value theorem.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$\frac Xz=\frac1{(z-1)(z-0.5)}=\frac A{z-1}+\frac B{z-0.5}$. $A=\frac1{1-0.5}=2$; $B=\frac1{0.5-1}=-2$.</li>
+<li>$X=2\frac z{z-1}-2\frac z{z-0.5}$ so $x(k)=2\big(1-0.5^k\big)$: $0,\ 1,\ 1.5,\ 1.75,\dots$</li>
+<li>Long division: $z\div(z^2-1.5z+0.5)$: first term $z^{-1}$ (remainder $1.5-0.5z^{-1}$), next $1.5z^{-2}$ (remainder $1.75z^{-1}\dots$): coefficients $0,1,1.5,1.75,\dots$ ✓.</li>
+<li>Final value: $(z-1)X\to\frac{1}{1-0.5}=2$ ✓, which matches $2(1-0)$.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">A filter obeys $y(k)=0.5\,y(k-1)+x(k)$ with zero initial state. (a) Find $H(z)$ and $h(k)$. (b) Find the unit-step response $y(k)$ in closed form. (c) Verify the final value with $H(1)$. (d) Is the filter stable?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>(a) $Y=0.5z^{-1}Y+X\Rightarrow H(z)=\dfrac1{1-0.5z^{-1}}=\dfrac z{z-0.5}$, so $h(k)=0.5^k\Gamma(k)$.</li>
+<li>(b) Step input $X=\frac z{z-1}$, so $Y=\dfrac{z^2}{(z-1)(z-0.5)}$. $\frac Yz=\frac z{(z-1)(z-0.5)}=\frac A{z-1}+\frac B{z-0.5}$ with $A=\frac1{0.5}=2$, $B=\frac{0.5}{0.5-1}=-1$. Hence $y(k)=2-0.5^k$.</li>
+<li>Check by recursion: $y(0)=x(0)=1$ ✓ ($2-1$); $y(1)=0.5\cdot1+1=1.5$ ✓ ($2-0.5$).</li>
+<li>(c) $H(1)=\frac1{1-0.5}=2$ is the DC gain, and $y(\infty)=2$ ✓.</li>
+<li>(d) Pole at $z=0.5$, inside the unit circle: stable.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">Find the inverse transform of $X(z)=\dfrac{z}{(z-1)(z-2)^2}$ and verify the first four samples by long division. Then classify the stability of $H(z)=\dfrac1{z^2-1.2z+0.72}$.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>Worked in the text above: $x(k)=1-2^k+k\,2^{k-1}$, with samples $0,0,1,5$.</li>
+<li>Long division: $z^3-5z^2+8z-4$ is the expanded denominator. $z\div(z^3-5z^2+8z-4)=z^{-2}+5z^{-3}+\dots$: samples $x(0)=0$, $x(1)=0$, $x(2)=1$, $x(3)=5$ ✓.</li>
+<li>Stability of $H$: roots of $z^2-1.2z+0.72$: $z=0.6\pm0.6j$. Modulus $\sqrt{0.36+0.36}=0.8485\lt1$: stable. Angle $\arctan(1)=45^\circ$: the impulse response oscillates with $8$ samples per period while decaying by $0.85$ per sample. (Check: $r^2=0.72$ and $2r\cos45^\circ=1.2$ ✓.)</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">The Fibonacci numbers obey $x(k+2)=x(k+1)+x(k)$ with $x(0)=0$, $x(1)=1$. Use the Z transform to find a closed form for $x(k)$ (Binet's formula).</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>Advance rule: $\big[z^2X-z^2x(0)-zx(1)\big]=\big[zX-zx(0)\big]+X$. With $x(0)=0$, $x(1)=1$: $z^2X-z=zX+X$, so $X(z)=\dfrac{z}{z^2-z-1}$.</li>
+<li>Roots: $\varphi=\frac{1+\sqrt5}2\approx1.618$, $\psi=\frac{1-\sqrt5}2\approx-0.618$, with $\varphi-\psi=\sqrt5$.</li>
+<li>$\frac Xz=\frac1{(z-\varphi)(z-\psi)}=\frac1{\sqrt5}\Big[\frac1{z-\varphi}-\frac1{z-\psi}\Big]$ (cover-up: $\frac1{\varphi-\psi}$ and $\frac1{\psi-\varphi}$).</li>
+<li>$X=\frac1{\sqrt5}\Big[\frac z{z-\varphi}-\frac z{z-\psi}\Big]$, so
+$$x(k)=\frac{\varphi^k-\psi^k}{\sqrt5}$$
+Check: $x(2)=\frac{\varphi^2-\psi^2}{\sqrt5}=\frac{(\varphi+\psi)(\varphi-\psi)}{\sqrt5}=1\cdot1=1$ ✓ and $x(5)=5$. The pole $\varphi=1.618$ is outside the unit circle: the sequence grows geometrically, ratio $1.618$ (the golden ratio).</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">Sampling $e^{-t/RC}$: an RC low-pass with $RC=1$ ms has pole $p=-1000$ s$^{-1}$. (a) Where does this pole map to in the $z$-plane for $f_e=10$ kHz and for $f_e=1$ kHz? (b) What is the fraction of the previous output retained at each step in the recursion $y(k)=a\,y(k-1)+(1-a)\,x(k)$ that matches this RC for a step input? (c) Find $H(z)$ and its DC gain.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>(a) $z=e^{pT_e}$. For $f_e=10$ kHz, $T_e=0.1$ ms: $z=e^{-0.1}=0.9048$. For $f_e=1$ kHz, $T_e=1$ ms: $z=e^{-1}=0.3679$. The slower we sample, the closer to the origin (faster decay per sample).</li>
+<li>(b) Sampling the RC pole gives the geometric factor $a=e^{-T_e/RC}$, so the fraction of the previous output that is kept at each step is $a=0.905$ at $10$ kHz (and $0.368$ at $1$ kHz). With a step input, $y(k)=a\,y(k-1)+(1-a)$ rises as $1-a^{k+1}$, the sampled RC charging curve $1-e^{-t/RC}$ taken one sample later.</li>
+<li>(c) $Y=aY z^{-1}+(1-a)X\Rightarrow H(z)=\dfrac{(1-a)}{1-az^{-1}}=\dfrac{(1-a)z}{z-a}$. DC gain: $H(1)=\frac{(1-a)}{1-a}=1$ ✓, like the analog RC (gain $1$ at $0$ Hz). Lesson 15 studies this exact filter.</li></ol></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="1"><p class="qq">What is the Z transform of $\Gamma(k)$, the unit step?</p><div class="opts"><button class="o">$\dfrac1{z-1}$</button><button class="o">$\dfrac z{z-1}$</button><button class="o">$\dfrac{z}{(z-1)^2}$</button><button class="o">$1$</button></div><p class="why">$\sum z^{-k}=\frac1{1-z^{-1}}=\frac z{z-1}$ for $|z|\gt1$. $\frac z{(z-1)^2}$ is the ramp, and $1$ is the impulse.</p></div>
+ <div class="qz" data-a="3"><p class="qq">What does the factor $z^{-3}$ do to a sequence?</p><div class="opts"><button class="o">Multiplies it by $3$</button><button class="o">Advances it by 3 samples</button><button class="o">Delays it by 3 seconds</button><button class="o">Delays it by 3 samples</button></div><p class="why">$\mathcal Z\{x(k-3)\}=z^{-3}X(z)$. Samples, not seconds: the time delay is $3T_e$.</p></div>
+ <div class="qz" data-a="0"><p class="qq">The inverse of $X(z)=\dfrac z{z-0.9}$ is…</p><div class="opts"><button class="o">$0.9^k$</button><button class="o">$0.9\,k$</button><button class="o">$e^{-0.9k}$</button><button class="o">$k\,0.9^k$</button></div><p class="why">It is the table entry $\frac z{z-a}$ with $a=0.9$.</p></div>
+ <div class="qz" data-a="2"><p class="qq">Which causal filter is stable?</p><div class="opts"><button class="o">$H=\dfrac z{z-1}$</button><button class="o">$H=\dfrac z{z+1.2}$</button><button class="o">$H=\dfrac z{z+0.9}$</button><button class="o">$H=\dfrac z{z-1.5}$</button></div><p class="why">Stability needs the pole strictly inside the unit circle: $-0.9$ qualifies (it alternates in sign while decaying). $1$ is on the circle; $-1.2$ and $1.5$ are outside.</p></div>
+ <div class="qz" data-a="1"><p class="qq">The slide-52 inverse $X=\dfrac{z^2}{z^2-3z+2}$ is expanded in partial fractions. Which function do you expand?</p><div class="opts"><button class="o">$X(z)$ itself</button><button class="o">$X(z)/z$</button><button class="o">$X(z)\,z$</button><button class="o">$X(1/z)$</button></div><p class="why">Table entries look like $\frac z{z-a}$. Expanding $X/z$ and multiplying back by $z$ puts a $z$ on every term.</p></div>
+ <div class="qz" data-a="3"><p class="qq">A pole at $p=-200\ \mathrm{s^{-1}}$ becomes which $z$-plane pole for $T_e=1$ ms?</p><div class="opts"><button class="o">$z=-0.2$</button><button class="o">$z=e^{200}$</button><button class="o">$z=0.2$</button><button class="o">$z=e^{-0.2}\approx0.82$</button></div><p class="why">$z=e^{pT_e}=e^{-200\cdot0.001}=e^{-0.2}\approx0.819$. Negative $p$ always maps inside the unit circle.</p></div>
+ <div class="qz" data-a="0"><p class="qq">Poles at $0.8\,e^{\pm j\pi/3}$ give an impulse response that…</p><div class="opts"><button class="o">oscillates with period 6 samples and decays by 0.8 per sample</button><button class="o">oscillates with period 3 samples and grows</button><button class="o">decays without oscillating</button><button class="o">oscillates forever with constant amplitude</button></div><p class="why">$\beta=\pi/3$ rad per sample, so one period is $2\pi/\beta=6$ samples. The modulus $0.8\lt1$ gives the decay.</p></div>
+ <div class="qz" data-a="2"><p class="qq">$X(z)=\dfrac{1+z^{-1}}{1-0.5z^{-1}}$. By the initial value theorem, $x(0)$ is…</p><div class="opts"><button class="o">$0$</button><button class="o">$0.5$</button><button class="o">$1$</button><button class="o">$2$</button></div><p class="why">As $z\to\infty$, $z^{-1}\to0$, so $X\to\frac{1+0}{1-0}=1$.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>$X(z)=\sum x(k)z^{-k}$; $z^{-1}$ is a one-sample delay. Causal signals converge for $|z|\gt r_0$.</li>
+<li>Every table entry comes from the geometric series: $a^k\leftrightarrow\frac z{z-a}$, $k\leftrightarrow\frac z{(z-1)^2}$, and cosines and sines via Euler's formula.</li>
+<li>Properties: linearity, delay $z^{-d}$, advance, scaling $X(z/a)$, $k\,x(k)\leftrightarrow-zX'$, convolution $\leftrightarrow$ product, initial value $\lim_{z\to\infty}X$, final value $\lim_{z\to1}(z-1)X$.</li>
+<li>Link: $z=e^{pT_e}$. Left half-plane $\to$ inside the unit circle; imaginary axis $\to$ unit circle (frequency axis, period $f_e$).</li>
+<li>Inverse: partial fractions of $X(z)/z$ (then multiply by $z$) or long division. Check with $x(0)$ and the first samples.</li>
+<li>$H(z)=Y/X=\mathcal Z\{h\}$; stable iff all poles satisfy $|z|\lt1$.</li>
+</ul>
+
+<h2 id="videos">Watch</h2>
+<p class="small">Neither 3Blue1Brown nor Parth G has a dedicated Z-transform video. These two Laplace videos carry over almost unchanged once you substitute $z=e^{pT_e}$.</p>
+<a class="vid" href="https://www.youtube.com/watch?v=j0wJBEZdwLs"><span class="tag">3B1B</span><b>But what is a Laplace Transform?</b><span>Poles and the complex plane; replace the left half-plane by the inside of the unit circle.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=-j8PzkZ70Lg"><span class="tag">3B1B</span><b>Why complex exponents matter | Laplace Transform Prelude</b><span>Why $e^{j\omega t}$, and its sampled cousin $e^{j\beta k}$, are the building blocks.</span></a>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://en.wikipedia.org/wiki/Z-transform"><span class="tag r">Read</span><b>Z-transform · Wikipedia</b><span>Definition, region of convergence, properties and table of pairs.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch33.htm"><span class="tag r">Read</span><b>The z-transform · The Scientist and Engineer's Guide to DSP, chapter 33</b><span>Poles and zeros in the z-plane with filter examples.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Geometric_series"><span class="tag r">Read</span><b>Geometric series · Wikipedia</b><span>The identity behind every table entry.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Transfer_function"><span class="tag r">Read</span><b>Transfer function · Wikipedia</b><span>Poles, zeros and stability in the general setting.</span></a>
+<a class="vid" href="https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/"><span class="tag r">Course</span><b>MIT 6.003 Signals and Systems · MIT OpenCourseWare</b><span>Lectures on discrete-time systems and the z-transform.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+/* z-plane drawing in a square viewBox: unit circle, axes, poles */
+function zplane(svg, poles, stable){
+ const R = 1.6;
+ const col = SP.css('--line'), mu = SP.css('--mute'), sky = SP.css('--sky');
+ let s = `<g>`;
+ s += `<circle cx="0" cy="0" r="1" fill="${stable ? 'rgba(10,110,147,.12)' : 'rgba(255,46,126,.08)'}" stroke="${sky}" stroke-width=".025"/>`;
+ s += `<line x1="${-R}" y1="0" x2="${R}" y2="0" stroke="${col}" stroke-width=".02"/><line x1="0" y1="${-R}" x2="0" y2="${R}" stroke="${col}" stroke-width=".02"/>`;
+ s += `<text x="1.04" y="0.14" font-size=".15" fill="${mu}">1</text><text x="-1.2" y="0.14" font-size=".15" fill="${mu}">−1</text><text x="${R-0.2}" y="-0.06" font-size=".15" fill="${mu}">Re z</text><text x="0.05" y="${-R+0.17}" font-size=".15" fill="${mu}">Im z</text>`;
+ for (const [x, y] of poles) s += `<path d="M${x-0.07} ${-y-0.07}L${x+0.07} ${-y+0.07}M${x-0.07} ${-y+0.07}L${x+0.07} ${-y-0.07}" stroke="#ff2e7e" stroke-width=".05" stroke-linecap="round"/>`;
+ s += '</g>';
+ svg.setAttribute('viewBox', `${-R} ${-R} ${2*R} ${2*R}`);
+ svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+ svg.innerHTML = s;
+}
+function drawA(){
+ const a = +$('pa').value; $('pao').textContent = a.toFixed(2);
+ const N = 20, ks = Array.from({length: N + 1}, (_, k) => k);
+ const st = ks.map(k => [k, Math.pow(a, k)]);
+ const mx = Math.min(6, Math.max(1.2, ...st.map(p => Math.abs(p[1])))) * 1.1;
+ SP.plot($('zaS'), [{stems: st, c: '#ff2e7e'}], {box: [-0.7, N + 0.7, -mx, mx], xt: [[0,'0'],[5,'5'],[10,'10'],[15,'15'],[20,'k']], yt: [[1,'1'],[-1,'−1']]});
+ zplane($('zaP'), [[a, 0]], Math.abs(a) < 1);
+ let t;
+ if (Math.abs(a) < 0.005) t = 'a = 0: the output is the input itself, no memory (h = δ).';
+ else if (a >= 1) t = a === 1 || Math.abs(a - 1) < 0.005 ? 'a = 1: the pole sits on the unit circle. h(k) = 1 forever: an accumulator, marginally stable.' : `a = ${a.toFixed(2)} is outside the unit circle: the sequence grows geometrically. Unstable.`;
+ else if (a <= -1) t = Math.abs(a + 1) < 0.005 ? 'a = −1: sustained alternation +1, −1, +1… (pole on the unit circle).' : `a = ${a.toFixed(2)} is outside the unit circle: sign alternates and the size grows. Unstable.`;
+ else if (a > 0) t = `0 < a < 1: smooth decay. Each sample is ${a.toFixed(2)} times the previous one. Stable.`;
+ else t = `−1 < a < 0: decays while alternating in sign. Stable.`;
+ $('zaTxt').textContent = t;
+}
+SP.live([$('zaS'), $('zaP')], drawA, [$('pa')]);
+function drawB(){
+ const r = +$('pr').value, bd = +$('pb').value, b = bd * Math.PI / 180;
+ $('pro').textContent = r.toFixed(2); $('pbo').textContent = bd + '°';
+ const N = 40, ks = Array.from({length: N + 1}, (_, k) => k);
+ const st = ks.map(k => [k, Math.pow(r, k) * Math.cos(b * k)]);
+ const mx = Math.min(8, Math.max(1.2, ...st.map(p => Math.abs(p[1])))) * 1.1;
+ const env = ks.map(k => [k, Math.pow(r, k)]);
+ SP.plot($('zbS'), [{pts: env, c: SP.css('--line'), w: 2, dash: true}, {pts: env.map(p => [p[0], -p[1]]), c: SP.css('--line'), w: 2, dash: true}, {stems: st, c: '#ff2e7e', r: 3}],
+  {box: [-1, N + 1, -mx, mx], xt: [[0,'0'],[10,'10'],[20,'20'],[30,'30'],[40,'k']], yt: [[1,'1'],[-1,'−1']]});
+ zplane($('zbP'), [[r * Math.cos(b), r * Math.sin(b)], [r * Math.cos(b), -r * Math.sin(b)]], r < 1);
+ const per = 360 / bd;
+ $('zbTxt').textContent = `Poles ${r.toFixed(2)}·e^(±j${bd}°). Period ≈ ${per.toFixed(1)} samples; ` + (r < 0.995 ? `amplitude falls by ${r.toFixed(2)} per sample. Stable.` : r <= 1.005 ? 'pole on the unit circle: sustained oscillation (not a stable filter).' : `amplitude grows by ${r.toFixed(2)} per sample. Unstable.`);
+}
+SP.live([$('zbS'), $('zbP')], drawB, [$('pr'), $('pb')]);
+}
+</script>
+</body>
+</html>

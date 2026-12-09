@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Convolution and LTI systems · Signal Processing, Explained</title>
+<meta name="description" content="Linear time-invariant systems and convolution explained in English: linearity, time invariance, causality and BIBO stability tests, the convolution integral derived from impulses, flip-and-slide, all properties proved, worked examples, discrete convolution, interactive demos, practice problems and quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="05" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter II · Lesson 05 · Slides 26, 54–55</p>
+ <h1>Convolution and LTI systems</h1>
+ <p class="lede">A filter, an amplifier, a cable and a room full of echoes all obey the same two rules: they are linear and they do not change over time. For such a system one single function, the impulse response, tells you everything, and the output is a convolution. This lesson derives that statement, teaches the flip-and-slide method, and links it to the Fourier transform.</p>
+ <div class="facts"><span><b>You need</b> Lessons 00, 02 (Dirac, step, rect) and 04 (Fourier transform)</span><span><b>Time</b> about 105 min</span><span><b>Next</b> the Laplace transform</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<h2 id="why">What is a system?</h2>
+<p>A <b>system</b> turns an input signal (the <i>excitation</i>) into an output signal (the <i>response</i>). We write $y=\mathcal T[x]$, meaning "$\mathcal T$ is the rule that produces the whole output signal $y(t)$ from the whole input signal $x(t)$" (slide 54). Examples: a microphone amplifier, an RC filter, a spring and mass driven by a force, a mobile phone channel, a moving-average computed on a list of samples.</p>
+<p>Without extra assumptions a system can be arbitrarily wild. Two assumptions make life simple, and they are good approximations for most electronics and mechanics: <b>linearity</b> and <b>time invariance</b>. Systems with both are called <b>LTI</b> (linear time-invariant), and they are the subject of the rest of Chapter II.</p>
+
+<h2 id="linear">Linearity</h2>
+<div class="card key"><span class="t">Linear system</span>
+$\mathcal T$ is linear if, for all signals $x_1,x_2$ and all constants $\alpha,\beta$,
+$$\mathcal T[\alpha x_1+\beta x_2]=\alpha\,\mathcal T[x_1]+\beta\,\mathcal T[x_2]$$
+It combines two properties: <b>additivity</b> (response to a sum = sum of responses) and <b>homogeneity</b> (scaling the input scales the output).</div>
+<p><b>Test:</b> feed in $x_1$ and $x_2$ separately, add the outputs; feed in $\alpha x_1+\beta x_2$; compare. A quick necessary check: $x=0$ must give $y=0$ (take $\alpha=\beta=0$). So $y=x+1$ is not linear even though its graph looks like a line.</p>
+<p>Why it matters: if you can split an input into simple pieces (sinusoids, impulses), you can find the response to each piece and add them up. Everything in this chapter is built on that.</p>
+
+<h2 id="ti">Time invariance</h2>
+<div class="card key"><span class="t">Time-invariant system</span>
+If $y(t)=\mathcal T[x](t)$, then for every delay $t_0$:
+$$\mathcal T[x(t-t_0)]=y(t-t_0)$$
+Delaying the input by $t_0$ only delays the output by $t_0$: the system's behaviour does not depend on when you use it.</div>
+<p><b>Test (always the same three steps):</b></p>
+<ol class="steps">
+<li>Compute the response $y(t)$ to $x(t)$ and then <i>replace $t$ by $t-t_0$ in the result</i>: $y(t-t_0)$.</li>
+<li>Compute the response to the delayed input $x(t-t_0)$ <i>using the system rule</i>.</li>
+<li>Are they the same for every $t_0$? Yes: time-invariant. No: time-varying.</li>
+</ol>
+<div class="card ex"><span class="t">Two tests done in full</span>
+<p><b>$y(t)=t\,x(t)$.</b> Step 1: $y(t-t_0)=(t-t_0)\,x(t-t_0)$. Step 2: the response to $x(t-t_0)$ is $t\,x(t-t_0)$ (the rule multiplies the <i>input signal</i> by $t$). These differ by $t_0\,x(t-t_0)$, so the system is <b>time-varying</b>: a gain that grows with time.</p>
+<p><b>$y(t)=x(t)+0.5\,x(t-2)$.</b> Step 1: $y(t-t_0)=x(t-t_0)+0.5\,x(t-t_0-2)$. Step 2: the response to $x(t-t_0)$ is $x(t-t_0)+0.5\,x(t-t_0-2)$. Identical: <b>time-invariant</b> (and linear).</p></div>
+
+<h2 id="classify">Causality, memory and the systems zoo</h2>
+<ul>
+<li><b>Causal:</b> the output at time $t$ depends only on the input at times $\le t$ (the system cannot see the future). All real-time physical systems are causal. A recording being post-processed offline need not be.</li>
+<li><b>Memoryless:</b> the output at time $t$ depends only on the input at the same instant $t$ (a resistor, an ideal amplifier). Otherwise the system has memory (a capacitor, a delay).</li>
+<li><b>Stable (BIBO):</b> every bounded input gives a bounded output. "Bounded input, bounded output": if $|x(t)|\le M_x$ for all $t$ then there is $M_y$ with $|y(t)|\le M_y$ for all $t$.</li>
+</ul>
+<table class="stack"><thead><tr><th>System</th><th>Linear</th><th>Time-inv.</th><th>Causal</th><th>BIBO stable</th></tr></thead><tbody>
+<tr><td>$y=3x(t)$ (amplifier)</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>$y=x(t-2)$ (delay)</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>$y=x(t+1)$ (advance)</td><td>yes</td><td>yes</td><td>no</td><td>yes</td></tr>
+<tr><td>$y=x^2(t)$ (squarer)</td><td>no</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>$y=x(t)+1$ (offset)</td><td>no</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>$y=t\,x(t)$</td><td>yes</td><td>no</td><td>yes</td><td>no</td></tr>
+<tr><td>$y=x(-t)$ (reversal)</td><td>yes</td><td>no</td><td>no</td><td>yes</td></tr>
+<tr><td>$y=x(2t)$ (compression)</td><td>yes</td><td>no</td><td>no</td><td>yes</td></tr>
+<tr><td>$y=\int_{t-1}^{t}x(\tau)d\tau$ (running mean $\times1$ s)</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>$y=\int_{-\infty}^{t}x(\tau)d\tau$ (integrator)</td><td>yes</td><td>yes</td><td>yes</td><td>no</td></tr>
+<tr><td>$y=\dfrac{dx}{dt}$ (differentiator)</td><td>yes</td><td>yes</td><td>yes</td><td>no</td></tr></tbody></table>
+<p>Quick reasons: the integrator turns the bounded input $x=1$ into $y(t)=\int_{-\infty}^t1\,d\tau=\infty$; the differentiator turns the bounded input $\sin(t^2)$ into $2t\cos(t^2)$, which is unbounded; $y=x(-t)$ needs the future of $x$ for $t\lt0$; $y=x(2t)$ at $t=1$ already needs $x(2)$.</p>
+
+<h2 id="h">The impulse response</h2>
+<div class="card key"><span class="t">Impulse response $h(t)$ (slide 54)</span>
+$h(t)$ is the output of the system when the input is the Dirac impulse: $h=\mathcal T[\delta]$. "Kick the system once and record how it reacts."</div>
+<p>Examples: an ideal amplifier of gain 3 has $h=3\delta(t)$. A pure delay of $T_0$ has $h=\delta(t-T_0)$. A bell struck once (an impulse) rings and decays: $h$ is a decaying oscillation. The RC filter of slide 56 has $h(t)=\frac1{RC}e^{-t/RC}u(t)$ (derived in Lesson 09).</p>
+<p>A practical alternative: apply a unit <b>step</b> $u(t)$ (easy to produce) and record the <b>step response</b> $g(t)$. Since $u=\int\delta$ and the system is LTI, $g(t)=\int_{-\infty}^th(\tau)d\tau$, hence $h(t)=g'(t)$ (this follows from the integral property proved below).</p>
+
+<h2 id="derive">Why the output is a convolution</h2>
+<p>This is the central result of the lesson. It says: if you know $h$, you can compute the response to <i>any</i> input $x$.</p>
+<div class="card deriv"><span class="t">$y(t)=\displaystyle\int_{-\infty}^{+\infty}x(\tau)\,h(t-\tau)\,d\tau$ for every LTI system</span>
+<ol class="steps">
+<li><b>Cut the input into thin slices, each one an impulse.</b> Divide the time axis into slices of width $\Delta$. In the slice around $k\Delta$, the signal is about $x(k\Delta)$, and a thin pulse of area $x(k\Delta)\Delta$ looks like an impulse $x(k\Delta)\,\Delta\;\delta(t-k\Delta)$ when $\Delta$ is small. So
+$$x(t)\approx\sum_kx(k\Delta)\,\Delta\;\delta(t-k\Delta)$$</li>
+<li><b>Time invariance.</b> The response to $\delta(t)$ is $h(t)$, so the response to the delayed impulse $\delta(t-k\Delta)$ is the delayed $h(t-k\Delta)$.</li>
+<li><b>Linearity.</b> The response to a sum of scaled impulses is the sum of scaled responses:
+$$y(t)\approx\sum_kx(k\Delta)\,\Delta\;h(t-k\Delta)$$</li>
+<li><b>Let $\Delta\to0$.</b> $k\Delta\to\tau$ (continuous), $\Delta\to d\tau$, and the sum becomes an integral:
+$$y(t)=\int_{-\infty}^{+\infty}x(\tau)\,h(t-\tau)\,d\tau=(x*h)(t)$$</li>
+</ol>
+The same result in one line: the sifting property says $x(t)=\int x(\tau)\delta(t-\tau)d\tau$ ("$x$ is a continuous sum of impulses of weight $x(\tau)d\tau$"); linearity lets $\mathcal T$ go inside the integral, and time invariance turns $\mathcal T[\delta(t-\tau)]$ into $h(t-\tau)$.</div>
+<div class="card intuition"><span class="t">How to read the formula</span>$x(\tau)\,d\tau$ is the strength of the impulse that hit the system at the earlier time $\tau$. $h(t-\tau)$ is how much of that impulse is still "ringing" a time $t-\tau$ later. The output now is the sum of all the echoes of all the past kicks. If the system is a cathedral, $y$ is the music plus all its reverberation.</div>
+
+<h2 id="graphical">Graphical convolution: flip, slide, multiply, integrate (slide 26)</h2>
+<p>The integral $\int x(\tau)h(t-\tau)d\tau$ is computed for one value of $t$ at a time. The picture below makes it mechanical.</p>
+<ol class="steps">
+<li><b>Rename</b> the time variable of both signals to $\tau$: draw $x(\tau)$ and $h(\tau)$.</li>
+<li><b>Flip</b> $h$ about the vertical axis: $h(-\tau)$. (A function of $t-\tau$ is a function of $-\tau$ moved by $t$.)</li>
+<li><b>Slide</b>: $h(t-\tau)=h(-(\tau-t))$ is the flipped copy shifted to the <b>right</b> by $t$ (to the left if $t\lt0$). Its "front end" (the flipped start of $h$) is at $\tau=t$.</li>
+<li><b>Multiply</b> $x(\tau)$ and $h(t-\tau)$ point by point.</li>
+<li><b>Integrate</b> the product: the area under it is the single number $y(t)$.</li>
+<li><b>Move $t$</b> and repeat. You draw $y(t)$ by plotting that area against $t$. Find the intervals of $t$ over which the shape of the overlap (and so the formula for the area) stays the same, and compute one formula per interval.</li>
+</ol>
+<p>Try it in the demo: choose a pair, then drag $t$ or press Play. The shaded product's area is the height of the lower curve.</p>
+
+<h2 id="demo1">Demo 1: flip and slide</h2>
+<div class="demo">
+ <p class="dt">Animated convolution $y=x*h$</p>
+ <div class="ctl"><label for="cp">Pair <select id="cp"><option value="rr">rect * rect</option><option value="re" selected>rect * decaying exponential</option><option value="rt">rect * triangle</option><option value="eu">decaying exponential * step</option></select></label>
+ <button type="button" id="cplay">Play</button></div>
+ <div class="ctl"><label for="ct">Position t <input id="ct" type="range" min="-1" max="4.5" step="0.02" value="0.8"><output id="cto">0.80</output></label></div>
+ <div class="fig tall"><svg id="cvA" role="img" aria-label="Signal x of tau, flipped and shifted h, and their product"></svg></div>
+ <div class="legend"><span><i style="background:var(--sky)"></i>$x(\tau)$</span><span><i style="background:#ff2e7e"></i>$h(t-\tau)$ (flipped, slid by $t$)</span><span><i style="background:rgba(255,46,126,.45)"></i>product $x(\tau)h(t-\tau)$, its area is $y(t)$</span></div>
+ <div class="fig short"><svg id="cvB" role="img" aria-label="The output y of t, drawn up to the current t"></svg></div>
+ <p class="small" id="cTxt"></p>
+</div>
+
+<h2 id="props">Properties of convolution, each one proved</h2>
+<p>Write $(x*h)(t)=\int x(\tau)h(t-\tau)d\tau$. Each property below is also a statement about systems.</p>
+<div class="card deriv"><span class="t">Commutative: $x*h=h*x$</span>
+Substitute $u=t-\tau$ in $\int x(\tau)h(t-\tau)d\tau$. Then $\tau=t-u$, $d\tau=-du$, and the limits $\tau:-\infty\to\infty$ become $u:+\infty\to-\infty$; swapping them cancels the minus sign:
+$$\int x(\tau)h(t-\tau)d\tau=\int h(u)\,x(t-u)\,du=(h*x)(t)$$
+Meaning: you may flip either signal. In practice flip the simpler one, or the one that gives simpler limits.</div>
+<div class="card deriv"><span class="t">Distributive: $x*(h_1+h_2)=x*h_1+x*h_2$</span>
+The integral of a sum is the sum of the integrals. Meaning: two systems in <b>parallel</b> (outputs added) have impulse response $h_1+h_2$.</div>
+<div class="card deriv"><span class="t">Associative: $(x*h_1)*h_2=x*(h_1*h_2)$</span>
+Write the left side with a dummy $\lambda$ then $\tau$ and swap the order of the two integrals:
+$$\big((x*h_1)*h_2\big)(t)=\int\!\left[\int x(\lambda)\,h_1(\tau-\lambda)\,d\lambda\right]h_2(t-\tau)\,d\tau=\int x(\lambda)\left[\int h_1(\tau-\lambda)\,h_2(t-\tau)\,d\tau\right]d\lambda$$
+In the inner integral put $\mu=\tau-\lambda$ ($\tau=\mu+\lambda$): it becomes $\int h_1(\mu)\,h_2\big((t-\lambda)-\mu\big)d\mu=(h_1*h_2)(t-\lambda)$. Hence the whole expression is $\int x(\lambda)(h_1*h_2)(t-\lambda)d\lambda=\big(x*(h_1*h_2)\big)(t)$.
+Meaning: two systems in <b>cascade</b> (one feeds the other) have impulse response $h_1*h_2$, and the order does not matter (combine with commutativity).</div>
+<div class="card deriv"><span class="t">Identity and shift: $x*\delta=x$ and $x*\delta(t-t_0)=x(t-t_0)$</span>
+By the sifting property: $\int x(\tau)\,\delta(t-\tau)\,d\tau=x(t)$, because $\delta(t-\tau)$ is concentrated at $\tau=t$. With the shifted impulse, $\int x(\tau)\,\delta(t-t_0-\tau)\,d\tau=x(t-t_0)$. Meaning: $\delta$ is the "do nothing" system; convolving with a shifted impulse just delays (this is why a comb copies a spectrum in Lesson 11).</div>
+<div class="card deriv"><span class="t">Derivative and integral</span>
+Differentiate under the integral sign with respect to $t$ (only $h(t-\tau)$ depends on $t$): $(x*h)'=x*h'$, and by commutativity also $=x'*h$. Similarly $\int_{-\infty}^t(x*h)=x*\big(\int_{-\infty}^th\big)$. In particular, with $x=u$ and $\int_{-\infty}^{t}h=g(t)$ (the step response): $(h*u)=g$ and $g'=h$.</div>
+<div class="card deriv"><span class="t">Support (duration) and area</span>
+<b>Support.</b> The product $x(\tau)h(t-\tau)$ is non-zero only if $\tau\in[a_1,b_1]$ (support of $x$) <i>and</i> $t-\tau\in[a_2,b_2]$ (support of $h$), i.e. $\tau\in[t-b_2,t-a_2]$. These intervals overlap exactly when $a_1+a_2\le t\le b_1+b_2$. So the output lasts from $a_1+a_2$ to $b_1+b_2$: <b>durations add</b> ($T_1+T_2$).
+<b>Area.</b> Integrate the output and swap the integrals: $\int(x*h)\,dt=\int x(\tau)\left[\int h(t-\tau)dt\right]d\tau=\left(\int x\right)\left(\int h\right)$. This is the Fourier convolution theorem at $f=0$.</div>
+<table class="stack"><thead><tr><th>Property</th><th>Formula</th><th>System meaning</th></tr></thead><tbody>
+<tr><td>Commutative</td><td>$x*h=h*x$</td><td>input and impulse response may be exchanged</td></tr>
+<tr><td>Associative</td><td>$(x*h_1)*h_2=x*(h_1*h_2)$</td><td>cascade: $h=h_1*h_2$</td></tr>
+<tr><td>Distributive</td><td>$x*(h_1+h_2)=x*h_1+x*h_2$</td><td>parallel: $h=h_1+h_2$</td></tr>
+<tr><td>Identity</td><td>$x*\delta=x$</td><td>$\delta$ = no system</td></tr>
+<tr><td>Shift</td><td>$x*\delta(t-t_0)=x(t-t_0)$</td><td>pure delay</td></tr>
+<tr><td>Derivative</td><td>$(x*h)'=x'*h=x*h'$</td><td>differentiate either one</td></tr>
+<tr><td>Support</td><td>$T_1+T_2$</td><td>output lasts longer than both</td></tr>
+<tr><td>Area</td><td>$\int y=\int x\int h$</td><td>DC gain $=\int h$</td></tr></tbody></table>
+
+<h2 id="worked">Worked convolutions</h2>
+<p>We use the following integral primitives (Lesson 00): $\int d\tau=\tau$ and $\int e^{c\tau}d\tau=\frac{e^{c\tau}}{c}$.</p>
+
+<h3 id="w-uu">Example 1: step with step</h3>
+<div class="card ex"><span class="t">$u*u=t\,u(t)$ (the ramp)</span>
+$\int u(\tau)\,u(t-\tau)\,d\tau$: $u(\tau)=1$ needs $\tau\gt0$; $u(t-\tau)=1$ needs $\tau\lt t$. For $t\lt0$ there is no $\tau$ satisfying both: $y=0$. For $t\gt0$: $y(t)=\int_0^t1\,d\tau=t$. So $u*u=t\,u(t)$. Integrating a step gives a ramp: the integrator's response to a constant input grows linearly.</div>
+
+<h3 id="w-eu">Example 2: exponential with step (the RC step response)</h3>
+<div class="card ex"><span class="t">$e^{-at}u(t)*u(t)=\dfrac{1-e^{-at}}{a}\,u(t)$, for $a\gt0$</span>
+<ol class="steps">
+<li>The product $e^{-a\tau}u(\tau)\,u(t-\tau)$ is non-zero for $0\lt\tau\lt t$ (needs $t\gt0$).</li>
+<li>$y(t)=\displaystyle\int_0^te^{-a\tau}d\tau=\left[-\frac{e^{-a\tau}}a\right]_0^t=\frac{1-e^{-at}}a$.</li>
+<li>Checks: $y(0)=0$; as $t\to\infty$, $y\to\frac1a=\int_0^\infty e^{-at}dt$, the area of the exponential (the DC gain).</li>
+</ol>
+In particular, a system with $h(t)=a\,e^{-at}u(t)$ (the RC filter with $a=1/RC$) has step response $1-e^{-at}$: it charges up to 1.</div>
+
+<h3 id="w-rr">Example 3: rectangle with rectangle (a triangle)</h3>
+<div class="card ex"><span class="t">$\mathrm{rect}(t/T)*\mathrm{rect}(t/T)=T\,\mathrm{tri}(t/T)$</span>
+<ol class="steps">
+<li>$x(\tau)=1$ on $(-\frac T2,\frac T2)$. The flipped, slid copy $h(t-\tau)=1$ on $(t-\frac T2,\,t+\frac T2)$.</li>
+<li>Both are 1, so the product is 1 on the overlap of the two intervals and the integral equals the <b>length of the overlap</b>.</li>
+<li>For $|t|\ge T$ there is no overlap: $y=0$. For $0\le t\le T$ the overlap runs from $t-\frac T2$ to $\frac T2$, of length $T-t$. By symmetry for $-T\le t\le0$ the length is $T+t$. So
+$$y(t)=T-|t|\ \ (|t|\le T)=T\Big(1-\frac{|t|}{T}\Big)=T\,\mathrm{tri}\!\left(\frac tT\right)$$</li>
+<li>Checks: width $2T$ = $T+T$ ✓ (support rule); area $=\frac12\cdot2T\cdot T=T^2=T\cdot T$ ✓ (area rule); peak at $t=0$ equals $T$ = $\int\mathrm{rect}^2$ ✓.</li>
+</ol></div>
+
+<h3 id="w-re">Example 4: pulse through an exponential system</h3>
+<div class="card ex"><span class="t">A pulse $x=A$ on $(0,T)$ into $h=a\,e^{-at}u(t)$</span>
+<ol class="steps">
+<li>Flip the exponential: $h(t-\tau)=a\,e^{-a(t-\tau)}$ for $\tau\lt t$. Overlap with $(0,T)$: $\tau$ from $0$ to $\min(t,T)$.</li>
+<li>$y(t)=A\,a\displaystyle\int_0^{\min(t,T)}e^{-a(t-\tau)}d\tau=A\,a\,e^{-at}\left[\frac{e^{a\tau}}a\right]_0^{\min(t,T)}=A\,e^{-at}\big(e^{a\min(t,T)}-1\big)$.</li>
+<li><b>Three regions.</b> $t\lt0$: $y=0$. $0\le t\le T$: $y=A\,(1-e^{-at})$ (charging). $t\gt T$: $y=A\,e^{-at}(e^{aT}-1)=A(1-e^{-aT})\,e^{-a(t-T)}$ (discharging from the value reached at $t=T$).</li>
+<li>Continuity at $t=T$: $A(1-e^{-aT})$ from both formulas ✓. This is how an RC circuit responds to a rectangular voltage pulse.</li>
+</ol></div>
+
+<h3 id="w-ee">Example 5: two decaying exponentials</h3>
+<div class="card ex"><span class="t">$e^{-at}u*e^{-bt}u=\dfrac{e^{-bt}-e^{-at}}{a-b}\,u(t)$ for $a\ne b$; and $t\,e^{-at}u(t)$ if $a=b$</span>
+For $t\gt0$ the overlap is $0\lt\tau\lt t$:
+$$y(t)=\int_0^te^{-a\tau}e^{-b(t-\tau)}d\tau=e^{-bt}\int_0^te^{-(a-b)\tau}d\tau=e^{-bt}\left[\frac{e^{-(a-b)\tau}}{-(a-b)}\right]_0^t=e^{-bt}\,\frac{1-e^{-(a-b)t}}{a-b}=\frac{e^{-bt}-e^{-at}}{a-b}$$
+If $a=b$ the integrand is the constant $e^{-at}$, so $y=e^{-at}\int_0^td\tau=t\,e^{-at}$. (The limit $b\to a$ of the general formula gives the same, since $\frac{e^{-bt}-e^{-at}}{a-b}\to t\,e^{-at}$.) Check: $y(0)=0$ and the area is $\frac1a\cdot\frac1b$ ✓ (area rule). This is a cascade of two RC stages.</div>
+
+<h2 id="stab">Causality and stability seen on $h$</h2>
+<div class="card deriv"><span class="t">Causal $\iff h(t)=0$ for $t\lt0$</span>
+$y(t)=\int h(\tau)\,x(t-\tau)\,d\tau$. The input value $x(t-\tau)$ is a <i>future</i> value when $\tau\lt0$. The output at $t$ is independent of the future for every input exactly when $h(\tau)=0$ for $\tau\lt0$ (the system cannot react before it is kicked). Then $y(t)=\int_0^\infty h(\tau)x(t-\tau)d\tau$.</div>
+<div class="card deriv"><span class="t">BIBO stable $\iff\displaystyle\int_{-\infty}^{\infty}|h(t)|\,dt\lt\infty$</span>
+<ol class="steps">
+<li><b>Sufficient.</b> If $|x|\le M$: $|y(t)|=\left|\int h(\tau)x(t-\tau)d\tau\right|\le\int|h(\tau)|\,|x(t-\tau)|\,d\tau\le M\int|h|$. Finite $\int|h|$ bounds the output.</li>
+<li><b>Necessary.</b> Choose the bounded input $x(t)=\mathrm{sgn}\big(h(-t)\big)$ (values $\pm1$). Then $y(0)=\int h(\tau)\,\mathrm{sgn}(h(\tau))\,d\tau=\int|h|$. If $\int|h|=\infty$, this bounded input gives an unbounded output.</li>
+</ol></div>
+<table class="stack"><thead><tr><th>$h(t)$</th><th>Causal</th><th>$\int|h|$</th><th>Stable</th></tr></thead><tbody>
+<tr><td>$e^{-at}u(t)$, $a\gt0$</td><td>yes</td><td>$1/a$</td><td>yes</td></tr>
+<tr><td>$e^{at}u(t)$, $a\gt0$</td><td>yes</td><td>$\infty$</td><td>no</td></tr>
+<tr><td>$u(t)$ (integrator)</td><td>yes</td><td>$\infty$</td><td>no</td></tr>
+<tr><td>$e^{-|t|}$</td><td>no</td><td>$2$</td><td>yes</td></tr>
+<tr><td>$\delta(t-T_0)$</td><td>yes if $T_0\ge0$</td><td>$1$</td><td>yes</td></tr>
+<tr><td>$\mathrm{sinc}(t)$ (ideal low-pass)</td><td>no</td><td>$\infty$ (harmonic-like)</td><td>no</td></tr></tbody></table>
+<p>The last line is worth remembering: the ideal low-pass filter of Lesson 04 is neither causal nor BIBO stable. Real filters only approximate it.</p>
+
+<h2 id="freq">LTI systems in the frequency domain (slide 55)</h2>
+<div class="card deriv"><span class="t">Complex exponentials pass through unchanged in shape: $e^{j2\pi ft}\mapsto H(f)\,e^{j2\pi ft}$</span>
+Feed $x(t)=e^{j2\pi ft}$ into $y=h*x$. Use $y=\int h(\tau)\,x(t-\tau)\,d\tau$:
+$$y(t)=\int h(\tau)\,e^{j2\pi f(t-\tau)}d\tau=e^{j2\pi ft}\int h(\tau)\,e^{-j2\pi f\tau}d\tau=H(f)\,e^{j2\pi ft}$$
+where $H(f)=\int h(\tau)e^{-j2\pi f\tau}d\tau$ is the Fourier transform of $h$. The output is the same exponential multiplied by a complex number $H(f)$: $e^{j2\pi ft}$ is an <b>eigenfunction</b> of every LTI system, with eigenvalue $H(f)$.</div>
+<div class="card deriv"><span class="t">Real sinusoids and the convolution theorem</span>
+If $h$ is real, $H(-f)=H^*(f)$ (Lesson 04). For $x=\cos(2\pi f_0t+\varphi)=\frac12e^{j\varphi}e^{j2\pi f_0t}+\frac12e^{-j\varphi}e^{-j2\pi f_0t}$, linearity and the eigenfunction result give
+$$y=\tfrac12e^{j\varphi}H(f_0)e^{j2\pi f_0t}+\tfrac12e^{-j\varphi}H^*(f_0)e^{-j2\pi f_0t}=|H(f_0)|\cos\big(2\pi f_0t+\varphi+\arg H(f_0)\big)$$
+<p class="because">The two terms are complex conjugates of each other, so their sum is $2\,\mathrm{Re}$ of the first one.</p>
+A sinusoid comes out as a sinusoid of the <b>same frequency</b>, with its amplitude multiplied by $|H(f_0)|$ and its phase advanced by $\arg H(f_0)$. By superposition any signal built from sinusoids (Lessons 03 and 04) is handled one frequency at a time, which is exactly the convolution theorem proved in Lesson 04:
+$$y=h*x\ \Longleftrightarrow\ Y(f)=H(f)\,X(f)$$</div>
+<p>$H(f)$ is called the <b>frequency response</b>; $|H|$ is the gain, $\arg H$ the phase shift. It is the Laplace transform $H(p)$ of $h$ (the <b>transfer function</b>, slide 55) evaluated on the imaginary axis, $p=j2\pi f$ (Lesson 06). For a cascade, $H=H_1H_2$ (product); for systems in parallel, $H=H_1+H_2$. A convolution that needs an integral in time becomes a multiplication in frequency, which is why most filter design is done in the frequency domain.</p>
+<div class="card ex"><span class="t">Example: an echo</span>
+A microphone hears the direct sound and an echo of amplitude $0.8$ delayed by $T_0=2$ ms: $y(t)=x(t)+0.8\,x(t-T_0)$. Impulse response (put $x=\delta$): $h(t)=\delta(t)+0.8\,\delta(t-T_0)$. By the shift property $H(f)=1+0.8\,e^{-j2\pi fT_0}$. With $\theta=2\pi fT_0$:
+$$|H|^2=(1+0.8\cos\theta)^2+(0.8\sin\theta)^2=1.64+1.6\cos\theta$$
+The gain swings between $\sqrt{3.24}=1.8$ (at $f=0,500,1000,\dots$ Hz, where the echo adds in phase) and $\sqrt{0.04}=0.2$ (at $f=250,750,\dots$ Hz, where it is in antiphase): a comb filter, the "hollow" sound of a small tiled bathroom.</div>
+
+<h2 id="discrete">Discrete convolution</h2>
+<p>For sampled signals (Chapter III) the integral becomes a sum. The derivation is the same as above, without the limit: write $x[k]=\sum_mx[m]\,\delta[k-m]$ where $\delta[k]$ is the Kronecker impulse (1 at $k=0$, else 0). Linearity and time invariance with $h[k]$ the response to $\delta[k]$ give
+$$y[k]=\sum_{m=-\infty}^{+\infty}x[m]\,h[k-m]=(x*h)[k]$$
+Everything carries over: flip $h$, slide by $k$, multiply, <i>sum</i>. All the properties (commutative, associative, distributive, $x*\delta=x$) hold. BIBO stability becomes $\sum_k|h[k]|\lt\infty$; causality is $h[k]=0$ for $k\lt0$. If $x$ has $N$ samples and $h$ has $M$, then $y$ has $N+M-1$ samples (durations add).</p>
+<div class="card ex"><span class="t">A hand computation</span>
+$x=[1,2,3]$ (indices $0,1,2$), $h=[1,1]$. Then $y[k]=x[k]h[0]+x[k-1]h[1]=x[k]+x[k-1]$:
+$$y[0]=1,\quad y[1]=2+1=3,\quad y[2]=3+2=5,\quad y[3]=0+3=3$$
+Trick: this is polynomial multiplication, $(1+2z+3z^2)(1+z)=1+3z+5z^2+3z^3$. It is also the reason the Z transform of Lesson 08 turns convolution into a product. Check: $\sum y=12=\sum x\cdot\sum h=6\cdot2$ ✓.</div>
+<p>A <b>moving average</b> $y[k]=\frac1M\sum_{i=0}^{M-1}x[k-i]$ is a convolution with $h=[\frac1M,\dots,\frac1M]$ (an FIR filter, Lesson 15). The demo shows it, and a differencer, and an echo, applied to the same short signal.</p>
+
+<h2 id="demo2">Demo 2: discrete convolution step by step</h2>
+<p>The input is $x=[1,2,3,2,1]$. Choose a filter $h$, then move $k$ to see how one output sample $y[k]=\sum_mx[m]h[k-m]$ is assembled from products.</p>
+<div class="demo">
+ <p class="dt">Discrete convolution $y[k]=\sum x[m]h[k-m]$</p>
+ <div class="ctl"><label for="dh">Filter h <select id="dh"><option value="ma">Moving average of 3: [⅓, ⅓, ⅓]</option><option value="df">Difference: [1, −1]</option><option value="ec">Echo: [1, 0, 0, 0.5]</option></select></label>
+ <label for="dk">Output index k <input id="dk" type="range" min="0" max="6" step="1" value="2"><output id="dko">2</output></label></div>
+ <div class="fig short"><svg id="dX" role="img" aria-label="Input samples x"></svg></div>
+ <div class="fig short"><svg id="dH" role="img" aria-label="Filter samples h"></svg></div>
+ <div class="fig short"><svg id="dY" role="img" aria-label="Output samples y with the selected one highlighted"></svg></div>
+ <div class="legend"><span><i style="background:var(--sky)"></i>x[k], h[k], y[k]</span><span><i style="background:#ff2e7e"></i>current output sample</span></div>
+ <p class="small" id="dTxt"></p>
+</div>
+
+<h2 id="mistakes">Common mistakes</h2>
+<ul>
+<li>Forgetting to <b>flip</b>: $\int x(\tau)h(\tau)d\tau$ is a correlation-like quantity, not a convolution.</li>
+<li>Treating $x*h$ as a product: $\delta*\delta=\delta$ but $\delta\cdot\delta$ is meaningless, and $u*u=t\,u(t)$, not $u$.</li>
+<li>Using one formula for all $t$. The overlap changes shape, so you need one expression per region (as in the pulse and exponential example).</li>
+<li>Declaring a system time-invariant without delaying the <i>input</i> inside the rule (see the $t\,x(t)$ test).</li>
+<li>Calling $y=x+1$ linear because it is a "straight line": it fails $x=0\Rightarrow y=0$.</li>
+<li>Mixing up stability (bounded in, bounded out) with decay of $h$ alone: $\int|h|$ must be finite, which for rational systems means all poles strictly in the left half-plane (Lesson 06).</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Classify each system as linear / time-invariant / causal: (a) $y=3x(t-2)$ (b) $y=x(t)^2$ (c) $y=t\,x(t)$ (d) $y=x(t)+x(t+1)$.</span><span class="show"></span></summary><div class="sol">
+<p><b>(a)</b> Linear (scaling and delaying are linear). Time-invariant: delaying the input by $t_0$ gives $3x(t-t_0-2)=y(t-t_0)$. Causal: uses $x(t-2)$, the past. An amplifier with a 2 s delay.</p>
+<p><b>(b)</b> Not linear: doubling $x$ quadruples $y$. Time-invariant: response to $x(t-t_0)$ is $x(t-t_0)^2=y(t-t_0)$. Causal (memoryless).</p>
+<p><b>(c)</b> Linear. Not time-invariant: response to $x(t-t_0)$ is $t\,x(t-t_0)$ but $y(t-t_0)=(t-t_0)x(t-t_0)$. Causal.</p>
+<p><b>(d)</b> Linear and time-invariant (both terms are delays by constant amounts). Not causal: $x(t+1)$ is the input one second in the future.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">$x(t)=\delta(t-1)+2\,\delta(t-3)$ is applied to a system with $h(t)=\mathrm{rect}\big(\frac{t-1}{2}\big)$ (equal to 1 for $0\lt t\lt2$). Find and sketch $y=x*h$.</span><span class="show"></span></summary><div class="sol">
+<p>Convolving with a shifted impulse shifts: $y(t)=h(t-1)+2\,h(t-3)$.</p>
+<p>$h(t-1)=1$ for $1\lt t\lt3$. $2h(t-3)=2$ for $3\lt t\lt5$. So $y=1$ on $(1,3)$ and $y=2$ on $(3,5)$, $0$ elsewhere: a two-step staircase.</p>
+<p>Checks: support $[1,5]$ = $[1,3]+[0,2]$ ✓. Area: $\int x=3$, $\int h=2$, product $6$; area of $y=1\cdot2+2\cdot2=6$ ✓.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">An RC circuit with $R=1\ \mathrm{k\Omega}$ and $C=1\ \mu$F has $h(t)=\frac1{RC}e^{-t/RC}u(t)$. A 5 V pulse of duration 2 ms is applied at $t=0$. Find the output voltage in each time region, its value at $t=2$ ms and at $t=5$ ms.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$RC=10^3\cdot10^{-6}=1$ ms, so $a=1/RC=1000\ \mathrm{s^{-1}}$ and $T=2$ ms. This is Example 4 with $A=5$.</li>
+<li>$0\le t\le T$: $y=5\,(1-e^{-t/RC})$ with $t$ in ms. $t\gt T$: $y=5\,(1-e^{-2})\,e^{-(t-2)}$.</li>
+<li>At $t=2$ ms: $5(1-e^{-2})=5\times0.8647=4.32$ V (almost fully charged).</li>
+<li>At $t=5$ ms: $4.32\,e^{-3}=4.32\times0.0498=0.215$ V.</li>
+<li>Area check: input area $5\times2\ \mathrm{ms}=10$ mV·s. Output area $=\int_0^2 5(1-e^{-t})dt+\int_2^\infty4.32e^{-(t-2)}dt=5(2-(1-e^{-2}))+4.32=5(1+e^{-2})+4.32=5.68+4.32=10$ mV·s ✓ ($\int h=1$ so area is conserved).</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">For each impulse response decide causality and BIBO stability: (a) $e^{-2t}u(t)$ (b) $e^{2t}u(t)$ (c) $e^{-|t|}$ (d) $u(t)$ (e) $\delta(t+1)$ (f) $2\delta(t)-e^{-t}u(t)$.</span><span class="show"></span></summary><div class="sol">
+<p><b>(a)</b> $h=0$ for $t\lt0$: causal. $\int_0^\infty e^{-2t}dt=\frac12$: stable.</p>
+<p><b>(b)</b> Causal. $\int_0^\infty e^{2t}dt=\infty$: unstable (the impulse response explodes).</p>
+<p><b>(c)</b> Non-zero for $t\lt0$: not causal. $\int e^{-|t|}dt=2$: stable.</p>
+<p><b>(d)</b> Causal. $\int_0^\infty1\,dt=\infty$: not BIBO stable (the integrator; a constant input gives a ramp).</p>
+<p><b>(e)</b> $\delta(t+1)$ is an advance by 1: not causal; $\int|\delta|=1$: stable.</p>
+<p><b>(f)</b> Causal (both parts are zero for $t\lt0$). $\int|h|\le2+1=3$ finite: stable. DC gain $\int h=2-1=1$; at very high frequency $H\to2$.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">An echo system is $y(t)=x(t)+0.8\,x(t-T_0)$ with $T_0=2$ ms. (a) Find $h$ and $H(f)$. (b) At which frequencies is the gain largest and smallest, and what are those gains? (c) A 750 Hz sine of amplitude 1 enters: what comes out?</span><span class="show"></span></summary><div class="sol">
+<p>(a) $h=\delta(t)+0.8\delta(t-T_0)$, $H=1+0.8\,e^{-j2\pi fT_0}$ (shift property).</p>
+<p>(b) $|H|^2=1.64+1.6\cos(2\pi fT_0)$. Maximum $3.24$ ($|H|=1.8$) when $fT_0$ is an integer: $f=0,500,1000,\dots$ Hz. Minimum $0.04$ ($|H|=0.2$) when $fT_0$ is a half-integer: $f=250,750,\dots$ Hz.</p>
+<p>(c) $f=750$ Hz is a minimum: $|H|=0.2$. The phase: $\theta=2\pi\cdot750\cdot0.002=3\pi$, so $H=1+0.8e^{-j3\pi}=1-0.8=0.2$, real positive: phase $0$. Output $=0.2\sin(2\pi\cdot750t)$. Direct check with $\alpha=2\pi\cdot750\,t$: $\sin\alpha+0.8\sin(\alpha-3\pi)$, and $\sin(\alpha-3\pi)=-\sin\alpha$, so the sum is $\sin\alpha-0.8\sin\alpha=0.2\sin\alpha$ ✓.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">Compute the discrete convolution of $x=[1,2,3,4]$ with $h=[1,-1,2]$ (all starting at index 0). Verify with two independent checks. Then apply $h=[\frac12,\frac12]$ to $x=[2,4,6,8]$ and explain what the filter does.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>Length $4+3-1=6$. Use $y[k]=\sum_mx[m]h[k-m]$:
+<br>$y[0]=1\cdot1=1$
+<br>$y[1]=x[0]h[1]+x[1]h[0]=-1+2=1$
+<br>$y[2]=x[0]h[2]+x[1]h[1]+x[2]h[0]=2-2+3=3$
+<br>$y[3]=x[1]h[2]+x[2]h[1]+x[3]h[0]=4-3+4=5$
+<br>$y[4]=x[2]h[2]+x[3]h[1]=6-4=2$
+<br>$y[5]=x[3]h[2]=8$</li>
+<li>So $y=[1,1,3,5,2,8]$.</li>
+<li><b>Check 1 (sums):</b> $\sum y=20=\sum x\cdot\sum h=10\cdot2$ ✓.</li>
+<li><b>Check 2 (polynomials):</b> $(1+2z+3z^2+4z^3)(1-z+2z^2)=1+(2-1)z+(3-2+2)z^2+(4-3+4)z^3+(-4+6)z^4+8z^5$ ✓.</li>
+<li><b>Second part:</b> $y[k]=\frac12(x[k]+x[k-1])$ gives $y=[1,3,5,7,4]$. It averages each sample with the previous one: a smoothing (low-pass) filter. The endpoints $1$ and $4$ are the transients where only one sample overlaps.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">Let $g(t)=e^{-t}u(t)$. Prove by induction that the $n$-fold convolution $g*g*\dots*g$ ($n$ factors) equals $\dfrac{t^{n-1}}{(n-1)!}e^{-t}u(t)$. What does this say about $n$ identical RC stages in cascade, and where is the peak of the response?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li><b>$n=1$:</b> $g=\frac{t^0}{0!}e^{-t}u$ ✓.</li>
+<li><b>Step:</b> assume $g_n=\frac{t^{n-1}}{(n-1)!}e^{-t}u$. For $t\gt0$:
+$$g_{n+1}(t)=\int_0^t\frac{\tau^{n-1}}{(n-1)!}e^{-\tau}\,e^{-(t-\tau)}\,d\tau=\frac{e^{-t}}{(n-1)!}\int_0^t\tau^{n-1}d\tau=\frac{e^{-t}}{(n-1)!}\cdot\frac{t^n}{n}=\frac{t^n}{n!}e^{-t}$$
+(the exponentials combine into $e^{-t}$ independent of $\tau$; primitive of $\tau^{n-1}$ is $\tau^n/n$, Lesson 00). ✓</li>
+<li><b>Meaning.</b> The overall impulse response of $n$ identical RC stages with $RC=1$ (if they did not load each other, i.e. buffered) is $\frac{t^{n-1}}{(n-1)!}e^{-t}$, which looks more and more like a delayed bell curve. Setting the derivative to zero: $\frac{d}{dt}\big(t^{n-1}e^{-t}\big)=0\Rightarrow t=n-1$: the peak appears at $t=n-1$, later for more stages. Note the area is always $1$ (area rule: $1^n$).</li>
+<li>This is the time-domain version of the Laplace pair $\frac{1}{(p+1)^n}\leftrightarrow\frac{t^{n-1}}{(n-1)!}e^{-t}$ (Lesson 06): $n$ stages multiply their transfer functions.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">Two causal systems in cascade have $h_1=a\,e^{-at}u(t)$ and $h_2=b\,e^{-bt}u(t)$ with $a=1000$ and $b=4000\ \mathrm{s^{-1}}$. Find the overall $h$, the overall step response, and the DC gain. Is the order of the stages important?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>By Example 5: $h_1*h_2=ab\,\dfrac{e^{-bt}-e^{-at}}{a-b}\,u(t)=\dfrac{ab}{b-a}\big(e^{-at}-e^{-bt}\big)u(t)=\dfrac{4\times10^6}{3000}\big(e^{-1000t}-e^{-4000t}\big)u(t)\approx1333\big(e^{-1000t}-e^{-4000t}\big)u(t)$.</li>
+<li>DC gain $=\int h=\frac{ab}{b-a}\left(\frac1a-\frac1b\right)=\frac{ab}{b-a}\cdot\frac{b-a}{ab}=1$ ✓ (each stage has gain 1).</li>
+<li>Step response: $\int_0^th=\frac{ab}{b-a}\left[\frac{1-e^{-at}}{a}-\frac{1-e^{-bt}}{b}\right]=1-\frac{b\,e^{-at}-a\,e^{-bt}}{b-a}=1-\frac{4e^{-1000t}-e^{-4000t}}{3}$. At $t=0$: $1-\frac{4-1}{3}=0$ ✓; $t\to\infty$: $1$ ✓.</li>
+<li>Order: convolution is commutative, so the order does not matter for ideal (non-loading) stages. In a real RC cascade the second stage loads the first, so $h_1*h_2$ is only a model.</li></ol></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="1"><p class="qq">The system $y(t)=x(t)^2$ is…</p><div class="opts"><button class="o">linear and time-invariant</button><button class="o">time-invariant but not linear</button><button class="o">linear but not time-invariant</button><button class="o">neither</button></div><p class="why">Doubling $x$ quadruples $y$, so it is not linear (homogeneity fails). Delaying $x$ just delays $y$, so it is time-invariant.</p></div>
+ <div class="qz" data-a="3"><p class="qq">An LTI system has $h(t)=e^{-3t}u(t)$. It is…</p><div class="opts"><button class="o">non-causal and stable</button><button class="o">causal and unstable</button><button class="o">non-causal and unstable</button><button class="o">causal and BIBO stable</button></div><p class="why">$h=0$ for $t\lt0$ (causal) and $\int|h|=\frac13\lt\infty$ (stable).</p></div>
+ <div class="qz" data-a="0"><p class="qq">What is $u(t)*u(t)$?</p><div class="opts"><button class="o">$t\,u(t)$</button><button class="o">$u(t)$</button><button class="o">$u(t)^2$</button><button class="o">$\delta(t)$</button></div><p class="why">For $t\gt0$ the overlap integral is $\int_0^t1\,d\tau=t$: a ramp.</p></div>
+ <div class="qz" data-a="2"><p class="qq">$x$ lasts 2 s and $h$ lasts 3 s. How long can $y=x*h$ last?</p><div class="opts"><button class="o">1 s</button><button class="o">3 s</button><button class="o">5 s</button><button class="o">6 s</button></div><p class="why">Durations add: the support runs from $a_1+a_2$ to $b_1+b_2$, so $2+3=5$ s.</p></div>
+ <div class="qz" data-a="1"><p class="qq">Two LTI systems with transfer functions $H_1$ and $H_2$ are connected in cascade. The overall frequency response is…</p><div class="opts"><button class="o">$H_1+H_2$</button><button class="o">$H_1H_2$</button><button class="o">$H_1*H_2$</button><button class="o">$H_1/H_2$</button></div><p class="why">The impulse responses convolve, $h=h_1*h_2$, which becomes a product in frequency. A sum corresponds to the parallel connection.</p></div>
+ <div class="qz" data-a="3"><p class="qq">$\int x\,dt=3$ and $\int h\,dt=4$. What is $\int(x*h)\,dt$?</p><div class="opts"><button class="o">7</button><button class="o">1</button><button class="o">3.5</button><button class="o">12</button></div><p class="why">Area rule: swap the integrals, $\int y=\int x\cdot\int h$ (it is the convolution theorem at $f=0$).</p></div>
+ <div class="qz" data-a="0"><p class="qq">Which impulse response describes a pure delay of 5 ms?</p><div class="opts"><button class="o">$\delta(t-0.005)$</button><button class="o">$\delta(t+0.005)$</button><button class="o">$0.005\,u(t)$</button><button class="o">$e^{-t/0.005}u(t)$</button></div><p class="why">$x*\delta(t-t_0)=x(t-t_0)$; with $t_0=5$ ms the output is the input delayed by 5 ms.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>LTI = linear (superposition) and time-invariant (delay in, same delay out). Add causal (no future) and BIBO stable (bounded in, bounded out).</li>
+<li>The impulse response $h$ is the output for $x=\delta$. Slice the input into impulses, apply linearity and time invariance: $y=x*h=\int x(\tau)h(t-\tau)d\tau$.</li>
+<li>Flip, slide, multiply, integrate; one formula per overlap region. Durations add, areas multiply.</li>
+<li>Commutative, associative (cascade $h_1*h_2$), distributive (parallel $h_1+h_2$), $x*\delta=x$.</li>
+<li>Causal $\iff h=0$ for $t\lt0$. Stable $\iff\int|h|\lt\infty$.</li>
+<li>$e^{j2\pi ft}\mapsto H(f)e^{j2\pi ft}$, so $Y=HX$; sinusoids keep their frequency and are scaled by $|H|$, shifted by $\arg H$.</li>
+<li>Discrete case: $y[k]=\sum x[m]h[k-m]$, lengths $N+M-1$, same as polynomial multiplication.</li>
+</ul>
+
+<h2 id="videos">Watch</h2>
+<a class="vid" href="https://www.youtube.com/watch?v=KuXjwB4LzSA"><span class="tag">3B1B</span><b>But what is a convolution?</b><span>Flip-slide-multiply drawn for sums and integrals, and why it turns into a product in frequency.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=IaSGqQa5O-M"><span class="tag">3B1B</span><b>Convolutions | Why X+Y in probability is a beautiful mess</b><span>The continuous convolution integral again, from probability, with a Gaussian example.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=aPnBZG2y_UM"><span class="tag p">Parth G</span><b>The impossible function that's essential to theoretical physics: Dirac delta explained</b><span>The impulse that defines $h(t)$, and the sifting property behind $x*\delta=x$.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY"><span class="tag">3B1B</span><b>But what is the Fourier Transform? A visual introduction</b><span>The frequency view in which convolution becomes a product.</span></a>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://en.wikipedia.org/wiki/Convolution"><span class="tag r">Read</span><b>Convolution · Wikipedia</b><span>Definition, properties and many animated examples.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Linear_time-invariant_system"><span class="tag r">Read</span><b>Linear time-invariant system · Wikipedia</b><span>Eigenfunctions, causality and stability conditions in one place.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Impulse_response"><span class="tag r">Read</span><b>Impulse response · Wikipedia</b><span>Examples from electronics, acoustics and control.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Convolution_theorem"><span class="tag r">Read</span><b>Convolution theorem · Wikipedia</b><span>Proofs for the Fourier, Laplace and Z transforms.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch5.htm"><span class="tag r">Read</span><b>Linear systems · The Scientist and Engineer's Guide to DSP, ch. 5</b><span>Superposition, homogeneity, additivity and why sinusoids are special.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch6.htm"><span class="tag r">Read</span><b>Convolution · The Scientist and Engineer's Guide to DSP, ch. 6</b><span>The input-side and output-side views of discrete convolution, with figures.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch7.htm"><span class="tag r">Read</span><b>Properties of convolution · The Scientist and Engineer's Guide to DSP, ch. 7</b><span>Commutative, associative, distributive, and cascade and parallel systems.</span></a>
+<a class="vid" href="https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/"><span class="tag r">Course</span><b>MIT 6.003 Signals and Systems · MIT OpenCourseWare</b><span>Free lecture notes, videos and problem sets for the whole of this course.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+
+/* Demo 1: continuous flip-and-slide */
+const rect01 = t => (t >= 0 && t < 1) ? 1 : 0;
+const expd = t => t >= 0 ? Math.exp(-2 * t) : 0;
+const exp1 = t => t >= 0 ? Math.exp(-t) : 0;
+const tri02 = t => (t >= 0 && t <= 2) ? 1 - Math.abs(t - 1) : 0;
+const ustep = t => t >= 0 ? 1 : 0;
+const PAIRS = {
+ rr: {x: rect01, h: rect01, nx: 'rect', nh: 'rect', note: 'Two rectangles give a triangle: the area of the overlap grows linearly, then shrinks.'},
+ re: {x: rect01, h: expd, nx: 'rect', nh: 'e^(−2t)u(t)', note: 'A pulse into an exponential system: charging while the pulse is on, discharging after.'},
+ rt: {x: rect01, h: tri02, nx: 'rect', nh: 'triangle', note: 'A rectangle smooths a triangle: the output is rounder than either input.'},
+ eu: {x: exp1, h: ustep, nx: 'e^(−t)u(t)', nh: 'u(t)', note: 'Exponential with step: the running integral of the exponential, 1 − e^(−t).'}
+};
+const DT = 0.02, TA = -1, TB = 4.5;
+let cache = null, cacheKey = '', playing = null;
+function compute(key) {
+ const P = PAIRS[key], ys = [], DX = 0.01;
+ for (let t = TA; t <= TB + 1e-9; t += DT) { let s = 0; for (let u = -1; u <= 7; u += DX) s += P.x(u) * P.h(t - u); ys.push([t, s * DX]); }
+ cache = ys; cacheKey = key;
+}
+function drawConv() {
+ const key = $('cp').value; if (key !== cacheKey) compute(key);
+ const P = PAIRS[key], t = +$('ct').value; $('cto').textContent = t.toFixed(2);
+ const us = SP.range(-1, 5, 600);
+ const xs = us.map(u => [u, P.x(u)]), hs = us.map(u => [u, P.h(t - u)]);
+ const bars = []; const BW = 0.03;
+ for (let u = -1; u <= 5; u += BW) { const v = P.x(u + BW / 2) * P.h(t - u - BW / 2); if (v > 1e-4) bars.push([u + BW / 2, v]); }
+ SP.plot($('cvA'), [{bars, c: 'rgba(255,46,126,.45)', bw: BW}, {pts: xs, c: SP.css('--sky'), w: 2.6}, {pts: hs, c: '#ff2e7e', w: 2.4}], {box: [-1, 5, -0.15, 1.3], xt: [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], yt: [[1, '1']], xlab: 'τ'});
+ const my = Math.max(...cache.map(p => p[1]), 0.1);
+ const upto = cache.filter(p => p[0] <= t + 1e-9);
+ const cur = cache.reduce((b, p) => Math.abs(p[0] - t) < Math.abs(b[0] - t) ? p : b, cache[0]);
+ SP.plot($('cvB'), [{pts: cache, c: SP.css('--line'), w: 2.2}, {pts: upto, c: '#ff2e7e', w: 3}, {dots: [cur], c: '#ff2e7e', r: 5}], {box: [-1, 5, -0.1 * my, my * 1.25], xt: [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4']], ylab: 'y(t)', xlab: 't'});
+ $('cTxt').textContent = `x = ${P.nx}, h = ${P.nh}. At t = ${t.toFixed(2)} the area of the product is y(t) = ${cur[1].toFixed(3)}. ${P.note}`;
+}
+SP.live([$('cvA'), $('cvB')], drawConv, [$('ct'), $('cp')]);
+$('cp').addEventListener('change', drawConv);
+$('cplay').addEventListener('click', () => {
+ const b = $('cplay');
+ if (playing) { clearInterval(playing); playing = null; b.textContent = 'Play'; return; }
+ b.textContent = 'Pause';
+ if (+$('ct').value >= TB - 0.05) $('ct').value = TA;
+ playing = setInterval(() => {
+  let v = +$('ct').value + DT * 2;
+  if (v > TB) { v = TB; clearInterval(playing); playing = null; b.textContent = 'Play'; }
+  $('ct').value = v.toFixed(2); drawConv();
+ }, 40);
+});
+$('ct').addEventListener('input', () => { if (playing) { clearInterval(playing); playing = null; $('cplay').textContent = 'Play'; } });
+
+/* Demo 2: discrete convolution */
+const X = [1, 2, 3, 2, 1];
+const HS = {ma: [1 / 3, 1 / 3, 1 / 3], df: [1, -1], ec: [1, 0, 0, 0.5]};
+function drawDisc() {
+ const h = HS[$('dh').value], k = Math.min(+$('dk').value, X.length + h.length - 2);
+ const n = X.length + h.length - 1; $('dk').max = n - 1; $('dk').value = k; $('dko').textContent = k;
+ const y = Array.from({length: n}, (_, j) => { let s = 0; for (let m = 0; m < X.length; m++) { const i = j - m; if (i >= 0 && i < h.length) s += X[m] * h[i]; } return s; });
+ const N = 7;
+ const mk = (arr, hi) => arr.map((v, i) => [i, v]);
+ const xt = Array.from({length: N}, (_, i) => [i, String(i)]);
+ const mxy = Math.max(...y.map(Math.abs), 1) * 1.2;
+ SP.plot($('dX'), [{stems: mk(X), c: SP.css('--sky')}], {box: [-0.7, N - 0.3, -0.5, 3.6], xt, ylab: 'x[m]'});
+ const hm = Math.max(...h.map(Math.abs), 1);
+ SP.plot($('dH'), [{stems: mk(h), c: SP.css('--sky')}], {box: [-0.7, N - 0.3, -hm * 1.2, hm * 1.3], xt, ylab: 'h[m]'});
+ const others = mk(y).filter(p => p[0] !== k);
+ SP.plot($('dY'), [{stems: others, c: SP.css('--sky')}, {stems: [[k, y[k]]], c: '#ff2e7e', w: 3, r: 5}], {box: [-0.7, N - 0.3, -mxy, mxy], xt, ylab: 'y[k]'});
+ const f = v => (Math.round(v * 1000) / 1000).toString();
+ const terms = [];
+ for (let m = 0; m < X.length; m++) { const i = k - m; if (i >= 0 && i < h.length) terms.push(`x[${m}]·h[${i}] = ${f(X[m])}·${f(h[i])}`); }
+ $('dTxt').textContent = `y[${k}] = ${terms.join(' + ')} = ${f(y[k])}.  Full output y = [${y.map(f).join(', ')}] (${n} samples = ${X.length} + ${h.length} − 1).`;
+}
+SP.live([$('dX'), $('dH'), $('dY')], drawDisc, [$('dh'), $('dk')]);
+$('dh').addEventListener('change', drawDisc);
+}
+</script>
+</body>
+</html>

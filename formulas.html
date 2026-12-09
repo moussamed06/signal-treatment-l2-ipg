@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formula sheet · Signal Processing, Explained</title>
+<meta name="description" content="One dense, printable formula sheet for the whole signal processing course: math toolkit, signals, Fourier series and transform, convolution, Laplace and Z transforms, RC filter, AM, sampling, quantization, DFT/FFT and digital filters.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body data-page="formulas" data-root=".">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Reference</p>
+ <h1>Formula sheet</h1>
+ <p class="lede">Every formula of the course on one page, grouped by chapter. Each group links to the lesson where its results are derived step by step, so you can check a formula's conditions before you use it.</p>
+ <div class="facts"><span><b>Covers</b> Lessons 00–15</span><span><b>Print</b> Ctrl + P: the page has a print layout</span><span><b>Variable</b> $p$ is the Laplace variable (called $s$ in English books)</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<h2 id="notation">Notation and conventions</h2>
+<table class="stack"><thead><tr><th>Symbol</th><th>Meaning</th><th>Note</th></tr></thead><tbody>
+<tr><td>$j$</td><td>imaginary unit, $j^2=-1$</td><td>engineers' $i$</td></tr>
+<tr><td>$f,\ \omega$</td><td>frequency (Hz), angular frequency (rad/s)</td><td>$\omega=2\pi f$</td></tr>
+<tr><td>$p$</td><td>Laplace variable $p=\sigma+j\omega$</td><td>$s$ in English books</td></tr>
+<tr><td>$T_e,\ f_e$</td><td>sampling period, sampling frequency</td><td>$f_e=1/T_e$</td></tr>
+<tr><td>$k$, $x_k=x(kT_e)$</td><td>discrete time index and samples</td><td>slides: $x(k)$</td></tr>
+<tr><td>$\operatorname{sinc}x$</td><td>$\dfrac{\sin\pi x}{\pi x}$</td><td>normalized sinc</td></tr>
+<tr><td>$u(t)$, $\Gamma(k)$</td><td>unit step (continuous, discrete)</td><td>$u(0)=\tfrac12$ in the slides</td></tr>
+<tr><td>$\omega=2\pi f/f_e$</td><td>digital frequency, rad per sample</td><td>$\omega=\pi$ is Nyquist</td></tr></tbody></table>
+
+<h2 id="math">Math toolkit</h2>
+<p class="small"><a href="lessons/00-math-toolkit.html">Lesson 00 · Math toolkit →</a></p>
+<h3>Complex numbers and trigonometry</h3>
+<table class="stack"><thead><tr><th>Name</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Polar form</td><td>$z=a+jb=re^{j\theta}$, $r=\sqrt{a^2+b^2}$</td><td>$\theta=\arg z$, mind the quadrant</td></tr>
+<tr><td>Euler</td><td>$e^{j\theta}=\cos\theta+j\sin\theta$</td><td>$e^{j\pi}=-1$</td></tr>
+<tr><td>Cos, sin</td><td>$\cos\theta=\dfrac{e^{j\theta}+e^{-j\theta}}2$, $\sin\theta=\dfrac{e^{j\theta}-e^{-j\theta}}{2j}$</td><td>$1/j=-j$</td></tr>
+<tr><td>Conjugate</td><td>$z^*=a-jb=re^{-j\theta}$, $zz^*=|z|^2$</td><td>$1/z=z^*/|z|^2$</td></tr>
+<tr><td>Product, power</td><td>$z_1z_2=r_1r_2e^{j(\theta_1+\theta_2)}$, $z^n=r^ne^{jn\theta}$</td><td></td></tr>
+<tr><td>Pythagoras</td><td>$\sin^2x+\cos^2x=1$</td><td></td></tr>
+<tr><td>Double angle</td><td>$\sin2x=2\sin x\cos x$, $\cos2x=\cos^2x-\sin^2x$</td><td></td></tr>
+<tr><td>Squares</td><td>$\cos^2x=\dfrac{1+\cos2x}2$, $\sin^2x=\dfrac{1-\cos2x}2$</td><td>mean value $\tfrac12$</td></tr>
+<tr><td>Sum of angles</td><td>$\sin(A\pm B)=\sin A\cos B\pm\cos A\sin B$</td><td>$\cos(A\pm B)=\cos A\cos B\mp\sin A\sin B$</td></tr>
+<tr><td>Product to sum</td><td>$\cos A\cos B=\tfrac12[\cos(A-B)+\cos(A+B)]$</td><td></td></tr>
+<tr><td></td><td>$\sin A\sin B=\tfrac12[\cos(A-B)-\cos(A+B)]$</td><td></td></tr>
+<tr><td></td><td>$\sin A\cos B=\tfrac12[\sin(A+B)+\sin(A-B)]$</td><td></td></tr>
+<tr><td>One sinusoid</td><td>$a\cos x+b\sin x=\sqrt{a^2+b^2}\cos(x-\varphi)$</td><td>$\tan\varphi=b/a$</td></tr>
+<tr><td>Small angle</td><td>$\sin x\approx x$, $\cos x\approx1-\tfrac{x^2}2$</td><td>$x\ll1$</td></tr></tbody></table>
+
+<h3>Derivatives and primitives</h3>
+<table class="stack"><thead><tr><th>Function</th><th>Derivative</th><th>Primitive of f</th></tr></thead><tbody>
+<tr><td>$x^n$</td><td>$nx^{n-1}$</td><td>$\dfrac{x^{n+1}}{n+1}$ ($n\neq-1$)</td></tr>
+<tr><td>$e^{ax}$</td><td>$ae^{ax}$</td><td>$\dfrac{e^{ax}}a$</td></tr>
+<tr><td>$\sin ax$</td><td>$a\cos ax$</td><td>$-\dfrac{\cos ax}a$</td></tr>
+<tr><td>$\cos ax$</td><td>$-a\sin ax$</td><td>$\dfrac{\sin ax}a$</td></tr>
+<tr><td>$\ln x$ ; $\dfrac1x$</td><td>$\dfrac1x$ ; $-\dfrac1{x^2}$</td><td>$x\ln x-x$ ; $\ln|x|$</td></tr>
+<tr><td>$\dfrac1{x-a}$</td><td></td><td>$\ln|x-a|$</td></tr>
+<tr><td>$\dfrac1{a^2+x^2}$</td><td></td><td>$\dfrac1a\arctan\dfrac xa$</td></tr></tbody></table>
+<table class="stack"><thead><tr><th>Rule</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Product</td><td>$(uv)'=u'v+uv'$</td><td></td></tr>
+<tr><td>Quotient</td><td>$\left(\dfrac uv\right)'=\dfrac{u'v-uv'}{v^2}$</td><td></td></tr>
+<tr><td>Chain</td><td>$\big(f(g(x))\big)'=f'(g(x))\,g'(x)$</td><td></td></tr>
+<tr><td>By parts</td><td>$\displaystyle\int u\,dv=uv-\int v\,du$</td><td>from the product rule</td></tr>
+<tr><td>Substitution</td><td>$\displaystyle\int f(g(x))g'(x)dx=\int f(u)du$</td><td>$u=g(x)$</td></tr>
+<tr><td>Even / odd</td><td>$\displaystyle\int_{-a}^{a}f=2\int_0^af$ (even), $=0$ (odd)</td><td>symmetric interval</td></tr></tbody></table>
+
+<h3>Integrals used throughout the course</h3>
+<table class="stack"><thead><tr><th>Integral</th><th>Result</th><th>Note</th></tr></thead><tbody>
+<tr><td>$\int t\cos at\,dt$</td><td>$\dfrac{\cos at}{a^2}+\dfrac{t\sin at}a$</td><td>by parts</td></tr>
+<tr><td>$\int t\sin at\,dt$</td><td>$\dfrac{\sin at}{a^2}-\dfrac{t\cos at}a$</td><td>by parts</td></tr>
+<tr><td>$\int te^{at}dt$</td><td>$e^{at}\left(\dfrac ta-\dfrac1{a^2}\right)$</td><td>by parts</td></tr>
+<tr><td>$\int_0^\infty t^ne^{-pt}dt$</td><td>$\dfrac{n!}{p^{n+1}}$</td><td>$\operatorname{Re}p\gt0$</td></tr>
+<tr><td>$\int e^{at}\cos bt\,dt$</td><td>$\dfrac{e^{at}(a\cos bt+b\sin bt)}{a^2+b^2}$</td><td></td></tr>
+<tr><td>$\int e^{at}\sin bt\,dt$</td><td>$\dfrac{e^{at}(a\sin bt-b\cos bt)}{a^2+b^2}$</td><td></td></tr>
+<tr><td>$\int_{-T/2}^{T/2}e^{-j\omega t}dt$</td><td>$\dfrac{2\sin(\omega T/2)}{\omega}=T\operatorname{sinc}\dfrac{\omega T}{2\pi}$</td><td>rect transform</td></tr></tbody></table>
+
+<h3>Series, partial fractions, limits</h3>
+<table class="stack"><thead><tr><th>Name</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Geometric, finite</td><td>$\displaystyle\sum_{k=0}^{N-1}q^k=\frac{1-q^N}{1-q}$</td><td>$q\neq1$</td></tr>
+<tr><td>Geometric, infinite</td><td>$\displaystyle\sum_{k=0}^{\infty}q^k=\frac1{1-q}$, $\displaystyle\sum_{k=0}^{\infty}kq^k=\frac q{(1-q)^2}$</td><td>$|q|\lt1$</td></tr>
+<tr><td>Exponential series</td><td>$\displaystyle e^x=\sum_{k=0}^{\infty}\frac{x^k}{k!}$</td><td></td></tr>
+<tr><td>Cover-up rule</td><td>$A_i=\big[(p-p_i)F(p)\big]_{p=p_i}$</td><td>simple real poles</td></tr>
+<tr><td>Repeated pole</td><td>$\dfrac{A}{p-a}+\dfrac B{(p-a)^2}$</td><td>one term per power</td></tr>
+<tr><td>Complex poles</td><td>$\dfrac{Bp+C}{p^2+bp+c}$</td><td>then complete the square</td></tr>
+<tr><td>Completing the square</td><td>$p^2+bp+c=\left(p+\dfrac b2\right)^2+c-\dfrac{b^2}4$</td><td></td></tr>
+<tr><td>Limits</td><td>$e^{-pt}\to0$ and $t^ne^{-pt}\to0$ as $t\to\infty$</td><td>$\operatorname{Re}p\gt0$</td></tr></tbody></table>
+
+<h2 id="signals">Signals and classification</h2>
+<p class="small"><a href="lessons/01-signals-and-classification.html">Lesson 01 · Signals and classification →</a></p>
+<table class="stack"><thead><tr><th>Quantity</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Energy</td><td>$\displaystyle W_x=\int_{-\infty}^{\infty}|x(t)|^2dt$, discrete $\displaystyle\sum_k|x_k|^2$</td><td>finite for transients</td></tr>
+<tr><td>Mean power</td><td>$\displaystyle P_x=\lim_{T\to\infty}\frac1T\int_{-T/2}^{T/2}|x|^2dt$</td><td>finite for permanent signals</td></tr>
+<tr><td>Periodic power</td><td>$\displaystyle P_x=\frac1T\int_T|x(t)|^2dt$</td><td>one period</td></tr>
+<tr><td>Mean, RMS</td><td>$\displaystyle\bar x=\frac1T\int_Tx\,dt$, $x_{rms}=\sqrt{P_x}$</td><td></td></tr>
+<tr><td>Sinusoid</td><td>$P=\dfrac{A^2}2$, $x_{rms}=\dfrac A{\sqrt2}$</td><td>$A\cos(\omega t+\varphi)$</td></tr>
+<tr><td>DC plus sinusoid</td><td>$P=A_0^2+\dfrac{B^2}2$</td><td>$A_0+B\cos\omega t$</td></tr>
+<tr><td>Rectangle</td><td>$W=A^2T$</td><td>height $A$, width $T$</td></tr>
+<tr><td>Decaying exponential</td><td>$W=\dfrac1{2a}$</td><td>$e^{-at}u(t)$, $a\gt0$</td></tr>
+<tr><td>Delay, scaling</td><td>$x(t-t_0)$ delays by $t_0$; $x(at)$ compresses by $a$</td><td>$x(-t)$ reverses</td></tr>
+<tr><td>Even, odd parts</td><td>$x_e=\dfrac{x(t)+x(-t)}2$, $x_o=\dfrac{x(t)-x(-t)}2$</td><td>$x=x_e+x_o$</td></tr>
+<tr><td>Decibels</td><td>$10\log_{10}\dfrac{P_1}{P_2}=20\log_{10}\dfrac{A_1}{A_2}$</td><td>$+6$ dB = amplitude $\times2$</td></tr>
+<tr><td>Signal-to-noise</td><td>$\mathrm{SNR}=\dfrac{P_s}{P_n}$, $\mathrm{SNR}_{dB}=10\log_{10}\dfrac{P_s}{P_n}$</td><td></td></tr></tbody></table>
+<p class="small">Four morphological types: analog (continuous time and amplitude), sampled (discrete time), quantized (discrete amplitude), digital (both discrete).</p>
+
+<h2 id="special">Special signals</h2>
+<p class="small"><a href="lessons/02-special-signals.html">Lesson 02 · Special signals →</a></p>
+<table class="stack"><thead><tr><th>Signal</th><th>Definition / property</th><th>Note</th></tr></thead><tbody>
+<tr><td>Sign</td><td>$\operatorname{sgn}(t)=\pm1$ for $t\gtrless0$, $\operatorname{sgn}(0)=0$</td><td>$\operatorname{sgn}=2u-1$</td></tr>
+<tr><td>Unit step</td><td>$u(t)=0$ ($t\lt0$), $1$ ($t\gt0$)</td><td>$u(0)=\tfrac12$ or $1$</td></tr>
+<tr><td>Ramp</td><td>$r(t)=t\,u(t)=\displaystyle\int_{-\infty}^tu$</td><td>$r'=u$</td></tr>
+<tr><td>Rectangle (gate)</td><td>$\operatorname{rect}(t/T)=1$ for $|t|\lt T/2$, else $0$</td><td>$=u(t+\tfrac T2)-u(t-\tfrac T2)$</td></tr>
+<tr><td>Triangle</td><td>$\operatorname{tri}(t)=1-|t|$ for $|t|\le1$, else $0$</td><td>$=\operatorname{rect}*\operatorname{rect}$</td></tr>
+<tr><td>Dirac</td><td>$\delta(t)=0$ for $t\neq0$, $\int\delta=1$</td><td>$\delta=u'$</td></tr>
+<tr><td>Sifting</td><td>$\displaystyle\int f(t)\delta(t-t_0)dt=f(t_0)$</td><td>$f\delta(t-t_0)=f(t_0)\delta(t-t_0)$</td></tr>
+<tr><td>Dirac scaling</td><td>$\delta(at)=\dfrac1{|a|}\delta(t)$</td><td></td></tr>
+<tr><td>Dirac comb</td><td>$\delta_T(t)=\displaystyle\sum_{k=-\infty}^{\infty}\delta(t-kT)$</td><td>sampling function</td></tr>
+<tr><td>Cardinal sine</td><td>$\operatorname{sinc}t=\dfrac{\sin\pi t}{\pi t}$, $\operatorname{sinc}0=1$</td><td>zeros at $t=\pm1,\pm2,\dots$</td></tr>
+<tr><td>Sinc integrals</td><td>$\int\operatorname{sinc}=1$, $\int\operatorname{sinc}^2=1$</td><td></td></tr>
+<tr><td>Phasor</td><td>$A\cos(\omega t+\varphi)=\operatorname{Re}\big[Ae^{j\varphi}e^{j\omega t}\big]$</td><td></td></tr>
+<tr><td>Kronecker, discrete step</td><td>$\delta_k=1$ if $k=0$ else $0$; $\Gamma(k)=1$ for $k\ge0$</td><td>discrete ramp $r(k)=k\,\Gamma(k)$</td></tr></tbody></table>
+
+<h2 id="fseries">Fourier series</h2>
+<p class="small"><a href="lessons/03-fourier-series.html">Lesson 03 · Fourier series →</a></p>
+<table class="stack"><thead><tr><th>Name</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Trigonometric form</td><td>$\displaystyle f(t)=a_v+\sum_{n\ge1}\big[a_n\cos n\omega_0t+b_n\sin n\omega_0t\big]$</td><td>$\omega_0=\dfrac{2\pi}T$</td></tr>
+<tr><td>Coefficients</td><td>$a_v=\dfrac1T\displaystyle\int_Tf$, $a_n=\dfrac2T\displaystyle\int_Tf\cos n\omega_0t$, $b_n=\dfrac2T\displaystyle\int_Tf\sin n\omega_0t$</td><td>one period</td></tr>
+<tr><td>Polar form</td><td>$f=a_v+\displaystyle\sum C_n\sin(n\omega_0t+\Phi_n)$</td><td>$C_n=\sqrt{a_n^2+b_n^2}$, $\tan\Phi_n=\dfrac{a_n}{b_n}$</td></tr>
+<tr><td>Complex form</td><td>$f(t)=\displaystyle\sum_{n=-\infty}^{\infty}S_ne^{jn\omega_0t}$, $S_n=\dfrac1T\displaystyle\int_Tf\,e^{-jn\omega_0t}dt$</td><td></td></tr>
+<tr><td>Links</td><td>$S_n=\dfrac{a_n-jb_n}2$, $S_{-n}=S_n^*$, $S_0=a_v$</td><td>$|S_n|=C_n/2$, $a_n=2\operatorname{Re}S_n$, $b_n=-2\operatorname{Im}S_n$</td></tr>
+<tr><td>Even $f$</td><td>$b_n=0$, $a_n=\dfrac4T\displaystyle\int_0^{T/2}f\cos n\omega_0t$</td><td>$a_v=\frac2T\int_0^{T/2}f$</td></tr>
+<tr><td>Odd $f$</td><td>$a_v=a_n=0$, $b_n=\dfrac4T\displaystyle\int_0^{T/2}f\sin n\omega_0t$</td><td></td></tr>
+<tr><td>Half-wave symmetry</td><td>$f(t+\tfrac T2)=-f(t)$: only odd harmonics</td><td>$a_v=0$</td></tr>
+<tr><td>Parseval</td><td>$P=\dfrac1T\displaystyle\int_T|f|^2=a_v^2+\tfrac12\sum(a_n^2+b_n^2)=\sum|S_n|^2$</td><td></td></tr>
+<tr><td>Orthogonality</td><td>$\displaystyle\int_0^T\cos m\omega_0t\cos n\omega_0t\,dt=\dfrac T2\delta_{mn}$</td><td>same for $\sin\sin$; $\sin\cos=0$</td></tr>
+<tr><td>Jump</td><td>series converges to the midpoint; Gibbs overshoot $\approx9\%$ of the jump</td><td>coefficients $\sim1/n$</td></tr></tbody></table>
+<h3>Standard series</h3>
+<table class="stack"><thead><tr><th>Signal</th><th>Series</th><th>Note</th></tr></thead><tbody>
+<tr><td>Square wave $\pm A$</td><td>$\dfrac{4A}\pi\displaystyle\sum_{n\ \mathrm{odd}}\dfrac{\sin n\omega_0t}n$</td><td>odd, half-wave</td></tr>
+<tr><td>Sawtooth $\dfrac{V_m}Tt$ on $[0,T)$</td><td>$\dfrac{V_m}2-\dfrac{V_m}\pi\displaystyle\sum_{n\ge1}\dfrac{\sin n\omega_0t}n$</td><td>slides 18–19</td></tr>
+<tr><td>Triangle $A-\dfrac{4A}T|t|$</td><td>$\dfrac{8A}{\pi^2}\displaystyle\sum_{n\ \mathrm{odd}}\dfrac{\cos n\omega_0t}{n^2}$</td><td>coefficients $\sim1/n^2$</td></tr>
+<tr><td>Rectified sine $|\sin\omega t|$</td><td>$\dfrac2\pi-\dfrac4\pi\displaystyle\sum_{n\ge1}\dfrac{\cos2n\omega t}{4n^2-1}$</td><td>period $\pi/\omega$</td></tr>
+<tr><td>Pulse train (height $A$, width $\tau$)</td><td>$S_n=\dfrac{A\tau}T\operatorname{sinc}\dfrac{n\tau}T$</td><td>centred on $0$</td></tr></tbody></table>
+
+<h2 id="ft">Fourier transform</h2>
+<p class="small"><a href="lessons/04-fourier-transform.html">Lesson 04 · The Fourier transform →</a></p>
+<table class="stack"><thead><tr><th>Name</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Definition</td><td>$S(f)=\displaystyle\int_{-\infty}^{\infty}s(t)e^{-j2\pi ft}dt$</td><td></td></tr>
+<tr><td>Inverse</td><td>$s(t)=\displaystyle\int_{-\infty}^{\infty}S(f)e^{j2\pi ft}df$</td><td></td></tr>
+<tr><td>In $\omega$</td><td>$S(\omega)=\displaystyle\int s\,e^{-j\omega t}dt$, $s=\dfrac1{2\pi}\displaystyle\int S(\omega)e^{j\omega t}d\omega$</td><td>factor $\frac1{2\pi}$</td></tr>
+<tr><td>Values at 0</td><td>$S(0)=\displaystyle\int s\,dt$, $s(0)=\displaystyle\int S\,df$</td><td></td></tr>
+<tr><td>Spectra</td><td>$|S(f)|$ amplitude, $\arg S(f)$ phase, $|S|^2$ energy density</td><td></td></tr>
+<tr><td>Parseval</td><td>$\displaystyle\int|s|^2dt=\int|S|^2df$</td><td>finite energy</td></tr>
+<tr><td>Parity</td><td>real even $\to$ real even; real odd $\to$ imaginary odd; real $s$: $S(-f)=S^*(f)$</td><td></td></tr></tbody></table>
+<h3>Properties</h3>
+<table class="stack"><thead><tr><th>Property</th><th>Time s(t)</th><th>Frequency S(f)</th></tr></thead><tbody>
+<tr><td>Linearity</td><td>$\alpha s+\beta r$</td><td>$\alpha S+\beta R$</td></tr>
+<tr><td>Delay</td><td>$s(t-t_0)$</td><td>$e^{-j2\pi ft_0}S(f)$</td></tr>
+<tr><td>Frequency shift</td><td>$e^{j2\pi f_0t}s(t)$</td><td>$S(f-f_0)$</td></tr>
+<tr><td>Modulation</td><td>$s(t)\cos2\pi f_0t$</td><td>$\frac12[S(f-f_0)+S(f+f_0)]$</td></tr>
+<tr><td>Scaling</td><td>$s(at)$</td><td>$\dfrac1{|a|}S\!\left(\dfrac fa\right)$</td></tr>
+<tr><td>Conjugation</td><td>$s^*(t)$</td><td>$S^*(-f)$</td></tr>
+<tr><td>Time reversal</td><td>$s(-t)$</td><td>$S(-f)$</td></tr>
+<tr><td>Derivative</td><td>$\dfrac{d^ns}{dt^n}$</td><td>$(j2\pi f)^nS(f)$</td></tr>
+<tr><td>Multiplication by $t$</td><td>$t\,s(t)$</td><td>$\dfrac j{2\pi}\dfrac{dS}{df}$</td></tr>
+<tr><td>Integral</td><td>$\displaystyle\int_{-\infty}^ts$</td><td>$\dfrac{S(f)}{j2\pi f}+\tfrac12S(0)\delta(f)$</td></tr>
+<tr><td>Convolution</td><td>$s*r$</td><td>$S\cdot R$</td></tr>
+<tr><td>Product</td><td>$s\cdot r$</td><td>$S*R$</td></tr>
+<tr><td>Duality</td><td>$S(t)$</td><td>$s(-f)$</td></tr></tbody></table>
+<h3>Pairs</h3>
+<table class="stack"><thead><tr><th>s(t)</th><th>S(f)</th><th>Note</th></tr></thead><tbody>
+<tr><td>$\operatorname{rect}(t/T)$</td><td>$T\operatorname{sinc}(fT)$</td><td>zeros at $\pm\frac1T,\pm\frac2T$</td></tr>
+<tr><td>$\operatorname{sinc}(t/T)$</td><td>$T\operatorname{rect}(fT)$</td><td>duality</td></tr>
+<tr><td>$\operatorname{tri}(t/T)$</td><td>$T\operatorname{sinc}^2(fT)$</td><td>$\operatorname{rect}*\operatorname{rect}$</td></tr>
+<tr><td>$e^{-at}u(t)$</td><td>$\dfrac1{a+j2\pi f}$</td><td>$a\gt0$</td></tr>
+<tr><td>$e^{-a|t|}$</td><td>$\dfrac{2a}{a^2+(2\pi f)^2}$</td><td>$a\gt0$</td></tr>
+<tr><td>$e^{-\pi t^2}$</td><td>$e^{-\pi f^2}$</td><td>Gaussian; $e^{-\alpha t^2}\to\sqrt{\pi/\alpha}\,e^{-\pi^2f^2/\alpha}$</td></tr>
+<tr><td>$\delta(t)$, $\delta(t-\tau)$</td><td>$1$, $e^{-j2\pi f\tau}$</td><td></td></tr>
+<tr><td>$1$, $e^{j2\pi f_0t}$</td><td>$\delta(f)$, $\delta(f-f_0)$</td><td></td></tr>
+<tr><td>$\cos2\pi f_0t$</td><td>$\frac12[\delta(f-f_0)+\delta(f+f_0)]$</td><td></td></tr>
+<tr><td>$\sin2\pi f_0t$</td><td>$\frac1{2j}[\delta(f-f_0)-\delta(f+f_0)]$</td><td></td></tr>
+<tr><td>$\operatorname{sgn}(t)$</td><td>$\dfrac1{j\pi f}$</td><td></td></tr>
+<tr><td>$u(t)$</td><td>$\frac12\delta(f)+\dfrac1{j2\pi f}$</td><td></td></tr>
+<tr><td>$\delta_T(t)$</td><td>$\dfrac1T\displaystyle\sum_n\delta\!\left(f-\dfrac nT\right)$</td><td>comb $\to$ comb</td></tr></tbody></table>
+<p class="small">Time–bandwidth: a pulse of duration $T$ has a spectrum of width about $1/T$. Shorter in time means wider in frequency.</p>
+
+<h2 id="conv">Convolution and LTI systems</h2>
+<p class="small"><a href="lessons/05-convolution-and-lti-systems.html">Lesson 05 · Convolution and LTI systems →</a></p>
+<table class="stack"><thead><tr><th>Name</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Definition</td><td>$(x*h)(t)=\displaystyle\int_{-\infty}^{\infty}x(\tau)h(t-\tau)d\tau$</td><td>flip, slide, multiply, integrate</td></tr>
+<tr><td>LTI output</td><td>$y=h*x$, $h$ = response to $\delta$</td><td></td></tr>
+<tr><td>Algebra</td><td>$x*h=h*x$; $(x*h)*g=x*(h*g)$; $x*(h+g)=x*h+x*g$</td><td></td></tr>
+<tr><td>Identity, shift</td><td>$x*\delta=x$; $x*\delta(t-t_0)=x(t-t_0)$</td><td></td></tr>
+<tr><td>Derivative</td><td>$(x*h)'=x'*h=x*h'$</td><td></td></tr>
+<tr><td>Duration, area</td><td>supports add; $\int(x*h)=\int x\int h$</td><td></td></tr>
+<tr><td>Theorem</td><td>$x*h\ \leftrightarrow\ X\,H$ (Fourier and Laplace)</td><td>product in time $\leftrightarrow$ convolution in frequency</td></tr>
+<tr><td>Causal</td><td>$h(t)=0$ for $t\lt0$</td><td></td></tr>
+<tr><td>BIBO stable</td><td>$\displaystyle\int|h|\,dt\lt\infty$ (discrete: $\sum|h_k|\lt\infty$)</td><td></td></tr>
+<tr><td>Discrete convolution</td><td>$y_k=\displaystyle\sum_ih_i\,x_{k-i}$</td><td>length $L+M-1$</td></tr>
+<tr><td>Standard results</td><td>$\operatorname{rect}*\operatorname{rect}=\operatorname{tri}$; $u*u=r(t)$</td><td></td></tr>
+<tr><td></td><td>$e^{-at}u*u=\dfrac{1-e^{-at}}a\,u$; $e^{-at}u*e^{-bt}u=\dfrac{e^{-bt}-e^{-at}}{a-b}u$</td><td>$a\neq b$</td></tr></tbody></table>
+
+<h2 id="laplace">Laplace transform</h2>
+<p class="small"><a href="lessons/06-laplace-transform.html">Lesson 06 · The Laplace transform →</a> · <a href="lessons/07-laplace-methods-and-exercises.html">Lesson 07 · Laplace in practice →</a></p>
+<table class="stack"><thead><tr><th>Name</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Definition</td><td>$X(p)=\displaystyle\int_{0^-}^{\infty}x(t)e^{-pt}dt$, $p=\sigma+j\omega$</td><td>unilateral; $p=s$</td></tr>
+<tr><td>Inverse</td><td>$x(t)=\dfrac1{2\pi j}\displaystyle\int_{\sigma-j\infty}^{\sigma+j\infty}X(p)e^{pt}dp$</td><td>in practice: tables</td></tr>
+<tr><td>Link to Fourier</td><td>$p=j\omega$ (if the axis is in the region of convergence)</td><td></td></tr></tbody></table>
+<h3>Properties</h3>
+<table class="stack"><thead><tr><th>Property</th><th>Time</th><th>Laplace</th></tr></thead><tbody>
+<tr><td>Linearity</td><td>$ax_1+bx_2$</td><td>$aX_1+bX_2$</td></tr>
+<tr><td>Delay</td><td>$x(t-T)u(t-T)$</td><td>$e^{-pT}X(p)$</td></tr>
+<tr><td>Exponential shift</td><td>$e^{-at}x(t)$</td><td>$X(p+a)$</td></tr>
+<tr><td>Derivative</td><td>$x'(t)$</td><td>$pX(p)-x(0^-)$</td></tr>
+<tr><td>Second derivative</td><td>$x''(t)$</td><td>$p^2X-px(0^-)-x'(0^-)$</td></tr>
+<tr><td>Integral</td><td>$\displaystyle\int_0^tx$</td><td>$X(p)/p$</td></tr>
+<tr><td>Convolution</td><td>$x_1*x_2$</td><td>$X_1X_2$</td></tr>
+<tr><td>Scaling ($a\gt0$)</td><td>$x(at)$</td><td>$\dfrac1aX\!\left(\dfrac pa\right)$</td></tr>
+<tr><td>Multiplication by $t$</td><td>$t^nx(t)$</td><td>$(-1)^nX^{(n)}(p)$</td></tr>
+<tr><td>Initial value</td><td>$x(0^+)$</td><td>$\displaystyle\lim_{p\to\infty}pX(p)$</td></tr>
+<tr><td>Final value</td><td>$x(\infty)$</td><td>$\displaystyle\lim_{p\to0}pX(p)$ (poles in left half-plane, simple pole at 0 allowed)</td></tr></tbody></table>
+<h3>Pairs (all times $u(t)$)</h3>
+<table class="stack"><thead><tr><th>f(t)</th><th>F(p)</th><th>Note</th></tr></thead><tbody>
+<tr><td>$\delta(t)$</td><td>$1$</td><td></td></tr>
+<tr><td>$1$ (step)</td><td>$\dfrac1p$</td><td></td></tr>
+<tr><td>$t$, $t^n$</td><td>$\dfrac1{p^2}$, $\dfrac{n!}{p^{n+1}}$</td><td></td></tr>
+<tr><td>$e^{-at}$</td><td>$\dfrac1{p+a}$</td><td>pole at $-a$</td></tr>
+<tr><td>$t e^{-at}$, $t^ne^{-at}$</td><td>$\dfrac1{(p+a)^2}$, $\dfrac{n!}{(p+a)^{n+1}}$</td><td></td></tr>
+<tr><td>$\sin\omega t$</td><td>$\dfrac\omega{p^2+\omega^2}$</td><td></td></tr>
+<tr><td>$\cos\omega t$</td><td>$\dfrac p{p^2+\omega^2}$</td><td></td></tr>
+<tr><td>$e^{-at}\sin\omega t$</td><td>$\dfrac\omega{(p+a)^2+\omega^2}$</td><td></td></tr>
+<tr><td>$e^{-at}\cos\omega t$</td><td>$\dfrac{p+a}{(p+a)^2+\omega^2}$</td><td></td></tr>
+<tr><td>$\dfrac{1-e^{-at}}a$</td><td>$\dfrac1{p(p+a)}$</td><td>RC step response</td></tr>
+<tr><td>$t\sin\omega t$, $t\cos\omega t$</td><td>$\dfrac{2\omega p}{(p^2+\omega^2)^2}$, $\dfrac{p^2-\omega^2}{(p^2+\omega^2)^2}$</td><td></td></tr>
+<tr><td>$u(t)-u(t-T)$</td><td>$\dfrac{1-e^{-pT}}p$</td><td>pulse</td></tr></tbody></table>
+<h3>Poles, stability, second order</h3>
+<table class="stack"><thead><tr><th>Name</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Stability</td><td>stable $\iff$ all poles have $\operatorname{Re}p\lt0$</td><td>pole $p_i$ gives $e^{p_it}$</td></tr>
+<tr><td>Complex pair</td><td>poles $-a\pm j\omega$ give $e^{-at}\cos\omega t$ or $e^{-at}\sin\omega t$</td><td>damped oscillation</td></tr>
+<tr><td>Second-order system</td><td>$H(p)=\dfrac{\omega_n^2}{p^2+2\zeta\omega_np+\omega_n^2}$</td><td></td></tr>
+<tr><td>Poles</td><td>$p=-\zeta\omega_n\pm j\omega_n\sqrt{1-\zeta^2}$ for $\zeta\lt1$</td><td>$\zeta=1$ critical, $\zeta\gt1$ over-damped</td></tr>
+<tr><td>Step overshoot</td><td>$\exp\!\left(-\dfrac{\pi\zeta}{\sqrt{1-\zeta^2}}\right)$</td><td>$0\lt\zeta\lt1$</td></tr>
+<tr><td>Series RLC (across $C$)</td><td>$H=\dfrac1{LCp^2+RCp+1}$, $\omega_n=\dfrac1{\sqrt{LC}}$, $\zeta=\dfrac R2\sqrt{\dfrac CL}$</td><td></td></tr>
+<tr><td>Solving an ODE</td><td>transform, solve for $Y(p)$, expand in partial fractions, invert</td><td>initial conditions enter via the derivative rule</td></tr></tbody></table>
+
+<h2 id="ztransform">Z transform</h2>
+<p class="small"><a href="lessons/08-z-transform.html">Lesson 08 · The Z transform →</a></p>
+<table class="stack"><thead><tr><th>Name</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Bilateral</td><td>$X(z)=\displaystyle\sum_{k=-\infty}^{\infty}x(k)z^{-k}$</td><td></td></tr>
+<tr><td>Unilateral (causal)</td><td>$X(z)=\displaystyle\sum_{k=0}^{\infty}x(k)z^{-k}$, valid for $|z|\gt r_0$</td><td>region of convergence</td></tr>
+<tr><td>From Laplace</td><td>$z=e^{pT_e}$, $p=\dfrac1{T_e}\ln z$</td><td></td></tr>
+<tr><td>Spectrum of samples</td><td>$X(f)=\displaystyle\sum_kx_ke^{-j2\pi fkT_e}=X(z)\big|_{z=e^{j2\pi fT_e}}$</td><td>periodic, period $f_e$</td></tr>
+<tr><td>Inverse</td><td>$x(k)=\dfrac1{2\pi j}\displaystyle\oint X(z)z^{k-1}dz$</td><td>in practice: $X/z$, table, long division</td></tr>
+<tr><td>Stability</td><td>all poles $|z|\lt1$ (inside the unit circle)</td><td>analog: $\operatorname{Re}p\lt0$</td></tr>
+<tr><td>Transfer function</td><td>$H(z)=Y(z)/X(z)=Z\{h\}$</td><td></td></tr></tbody></table>
+<h3>Pairs ($k\ge0$)</h3>
+<table class="stack"><thead><tr><th>x(k)</th><th>X(z)</th><th>Note</th></tr></thead><tbody>
+<tr><td>$\delta(k)$, $\delta(k-d)$</td><td>$1$, $z^{-d}$</td><td></td></tr>
+<tr><td>$\Gamma(k)$</td><td>$\dfrac z{z-1}=\dfrac1{1-z^{-1}}$</td><td>$|z|\gt1$</td></tr>
+<tr><td>$a^k$</td><td>$\dfrac z{z-a}$</td><td>$|z|\gt|a|$</td></tr>
+<tr><td>$e^{-bT_ek}$</td><td>$\dfrac z{z-e^{-bT_e}}$</td><td>$a=e^{-bT_e}$</td></tr>
+<tr><td>$k$</td><td>$\dfrac z{(z-1)^2}$</td><td></td></tr>
+<tr><td>$k\,a^k$</td><td>$\dfrac{az}{(z-a)^2}$</td><td></td></tr>
+<tr><td>$\sin(bk)$</td><td>$\dfrac{z\sin b}{z^2-2z\cos b+1}$</td><td></td></tr>
+<tr><td>$\cos(bk)$</td><td>$\dfrac{z(z-\cos b)}{z^2-2z\cos b+1}$</td><td></td></tr>
+<tr><td>$a^k\sin(bk)$</td><td>$\dfrac{az\sin b}{z^2-2az\cos b+a^2}$</td><td></td></tr></tbody></table>
+<h3>Properties</h3>
+<table class="stack"><thead><tr><th>Property</th><th>Time</th><th>z domain</th></tr></thead><tbody>
+<tr><td>Linearity</td><td>$ax+by$</td><td>$aX+bY$</td></tr>
+<tr><td>Delay</td><td>$x(k-d)$</td><td>$z^{-d}X(z)$ (causal $x$)</td></tr>
+<tr><td>Advance by one</td><td>$x(k+1)$</td><td>$zX(z)-zx(0)$</td></tr>
+<tr><td>Scaling</td><td>$a^kx(k)$</td><td>$X(z/a)$</td></tr>
+<tr><td>Multiplication by $k$</td><td>$k\,x(k)$</td><td>$-z\dfrac{dX}{dz}$</td></tr>
+<tr><td>Convolution</td><td>$\displaystyle\sum_lg(k-l)u(l)$</td><td>$G(z)U(z)$</td></tr>
+<tr><td>Initial value</td><td>$x(0)$</td><td>$\displaystyle\lim_{z\to\infty}X(z)$</td></tr>
+<tr><td>Final value</td><td>$x(\infty)$</td><td>$\displaystyle\lim_{z\to1}(z-1)X(z)$ (poles of $(z-1)X$ inside the circle)</td></tr></tbody></table>
+
+<h2 id="rc">Filtering and the RC filter</h2>
+<p class="small"><a href="lessons/09-filtering.html">Lesson 09 · Filtering and the RC filter →</a></p>
+<table class="stack"><thead><tr><th>Name</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Filter relations</td><td>$y=h*x$, $Y(f)=H(f)X(f)$, $H(p)=\mathcal L\{h\}$</td><td>$H(f)=H(p)|_{p=j2\pi f}$</td></tr>
+<tr><td>Sinusoid in, out</td><td>$A\cos(\omega t+\varphi)\to A|H|\cos(\omega t+\varphi+\arg H)$</td><td></td></tr>
+<tr><td>Periodic input</td><td>output coefficients $S_n\,H(nf_0)$</td><td>filter each harmonic</td></tr>
+<tr><td>Cascade</td><td>$H=H_1H_2$; gains in dB add</td><td></td></tr>
+<tr><td>Ideal low-pass</td><td>$H=\operatorname{rect}\dfrac f{2f_c}$, $h(t)=2f_c\operatorname{sinc}(2f_ct)$</td><td>not causal: impossible</td></tr>
+<tr><td>RC low-pass ODE</td><td>$RC\,v'(t)+v(t)=u(t)$</td><td></td></tr>
+<tr><td>Transfer function</td><td>$H(p)=\dfrac1{1+RCp}=\dfrac{1/RC}{p+1/RC}$</td><td>pole $-1/RC$</td></tr>
+<tr><td>Impulse, step</td><td>$h=\dfrac1{RC}e^{-t/RC}u(t)$, step $1-e^{-t/RC}$</td><td>$\tau=RC$</td></tr>
+<tr><td>Frequency response</td><td>$H(j\omega)=\dfrac1{1+j\omega RC}$, $|H|=\dfrac1{\sqrt{1+(\omega RC)^2}}$</td><td></td></tr>
+<tr><td>Phase</td><td>$\varphi=-\arctan(\omega RC)$</td><td>$-45^\circ$ at $f_c$</td></tr>
+<tr><td>Cutoff</td><td>$f_c=\dfrac1{2\pi RC}$, $|H(f_c)|=\dfrac1{\sqrt2}$</td><td>$-3.01$ dB</td></tr>
+<tr><td>Gain in dB</td><td>$G=-10\log_{10}\!\big(1+(f/f_c)^2\big)$</td><td>$-20$ dB at $10f_c$ (exactly $-20.04$)</td></tr>
+<tr><td>Bode asymptotes</td><td>$0$ dB for $f\ll f_c$; $-20$ dB/decade ($-6$ dB/octave) for $f\gg f_c$</td><td></td></tr>
+<tr><td>Time response</td><td>63.2 % at $\tau$; 95 % at $3\tau$; 99 % at $4.6\tau$</td><td>rise time 10–90 %: $2.2RC=0.35/f_c$</td></tr>
+<tr><td>CR high-pass</td><td>$H(p)=\dfrac{RCp}{1+RCp}$, $|H|=\dfrac{f/f_c}{\sqrt{1+(f/f_c)^2}}$</td><td>same $f_c$; $+45^\circ$ at $f_c$</td></tr>
+<tr><td>Series RLC band-pass</td><td>$f_0=\dfrac1{2\pi\sqrt{LC}}$, $Q=\dfrac1R\sqrt{\dfrac LC}$, bandwidth $B=\dfrac{f_0}Q=\dfrac R{2\pi L}$</td><td>output across $R$</td></tr></tbody></table>
+
+<h2 id="am">Amplitude modulation</h2>
+<p class="small"><a href="lessons/10-modulation.html">Lesson 10 · Amplitude modulation →</a></p>
+<table class="stack"><thead><tr><th>Name</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Carrier</td><td>$s_p(t)=U_p\cos(\omega_pt+\varphi)$</td><td>$\omega_p\gg\omega_m$</td></tr>
+<tr><td>Antenna size</td><td>$\lambda=\dfrac cf$, antenna $\approx\dfrac\lambda2$, $c=3\times10^8$ m/s</td><td>1 kHz: $\lambda=300$ km</td></tr>
+<tr><td>DSB-SC</td><td>$s_m(t)=m(t)\,U_p\cos\omega_pt$</td><td>spectrum $\frac{U_p}2[M(f-f_p)+M(f+f_p)]$</td></tr>
+<tr><td>Tone message</td><td>$m=U_m\cos\omega_mt$: $s_m=\dfrac{U_mU_p}2\big[\cos(\omega_p-\omega_m)t+\cos(\omega_p+\omega_m)t\big]$</td><td>lines at $f_p\pm f_m$</td></tr>
+<tr><td>AM with carrier</td><td>$s(t)=U_p\big[1+m\cos\omega_mt\big]\cos\omega_pt$</td><td>$m=U_m/U_p$</td></tr>
+<tr><td>Modulation index</td><td>$m=\dfrac{U_{max}-U_{min}}{U_{max}+U_{min}}$</td><td>$m\le1$, else overmodulation</td></tr>
+<tr><td>Spectrum</td><td>carrier $U_p$ at $f_p$; sidebands $\dfrac{mU_p}2$ at $f_p\pm f_m$</td><td>single-sided amplitudes</td></tr>
+<tr><td>Bandwidth</td><td>$B=2f_m$</td><td>$2f_{max}$ for a general message</td></tr>
+<tr><td>Power</td><td>$P=\dfrac{U_p^2}2\left(1+\dfrac{m^2}2\right)$</td><td></td></tr>
+<tr><td>Efficiency</td><td>$\eta=\dfrac{P_{sidebands}}{P}=\dfrac{m^2}{2+m^2}$</td><td>$\le\tfrac13$ at $m=1$</td></tr>
+<tr><td>Coherent demodulation</td><td>$s_m\cos\omega_pt=\dfrac{U_p}2m(t)\big[1+\cos2\omega_pt\big]$, low-pass $\to\dfrac{U_p}2m(t)$</td><td>phase error $\varphi$: factor $\cos\varphi$</td></tr>
+<tr><td>Envelope detector</td><td>works for $m\le1$ if $\dfrac1{f_p}\ll RC\ll\dfrac1{f_m}$</td><td>diode, $R$, $C$</td></tr>
+<tr><td>FM (brief)</td><td>$s=U_p\cos(\omega_pt+\beta\sin\omega_mt)$, $\beta=\dfrac{\Delta f}{f_m}$, $B\approx2(\Delta f+f_m)$</td><td>Carson's rule</td></tr></tbody></table>
+
+<h2 id="sampling">Sampling</h2>
+<p class="small"><a href="lessons/11-sampling.html">Lesson 11 · Sampling and Shannon's theorem →</a></p>
+<table class="stack"><thead><tr><th>Name</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Samples</td><td>$s_e(n)=s(nT_e)$, $f_e=1/T_e$</td><td></td></tr>
+<tr><td>Ideal sampling</td><td>$s_e(t)=s(t)\,\delta_{T_e}(t)=\displaystyle\sum_ns(nT_e)\delta(t-nT_e)$</td><td></td></tr>
+<tr><td>Comb transform</td><td>$\delta_{T_e}(t)\ \leftrightarrow\ f_e\displaystyle\sum_n\delta(f-nf_e)$</td><td></td></tr>
+<tr><td>Sampled spectrum</td><td>$S_e(f)=\dfrac1{T_e}\displaystyle\sum_{n}S(f-nf_e)$</td><td>periodized, period $f_e$</td></tr>
+<tr><td>Shannon–Nyquist</td><td>$f_e\gt2f_M$ (slides: $f_e\ge2f_M$)</td><td>$f_e/2$ = Nyquist frequency</td></tr>
+<tr><td>Alias frequency</td><td>$f_a=|f-nf_e|$ with $n$ the nearest integer to $f/f_e$</td><td>7 kHz at $f_e=10$ kHz $\to3$ kHz</td></tr>
+<tr><td>Anti-aliasing</td><td>low-pass at $f_{max}\lt f_e/2$ before the sampler</td><td></td></tr>
+<tr><td>Reconstruction</td><td>$s(t)=\displaystyle\sum_ns(nT_e)\operatorname{sinc}\dfrac{t-nT_e}{T_e}$</td><td>ideal low-pass at $f_e/2$</td></tr>
+<tr><td>Real sampling (gate $\tau$)</td><td>$S_e(f)=\dfrac{\tau}{T_e}\displaystyle\sum_k\operatorname{sinc}(\tau kf_e)\,S(f-kf_e)$</td><td>sinc envelope; small $\tau$ is best</td></tr>
+<tr><td>Sample-and-hold</td><td>$H(f)=T_e\operatorname{sinc}(fT_e)\,e^{-j\pi fT_e}$</td><td>$-3.9$ dB at $f_e/2$</td></tr>
+<tr><td>Typical rates</td><td>telephone 8 kHz; CD 44.1 kHz; studio 48 kHz</td><td></td></tr></tbody></table>
+
+<h2 id="quant">Quantization, coding and conversion</h2>
+<p class="small"><a href="lessons/12-quantization-and-coding.html">Lesson 12 · Quantization and coding →</a> · <a href="lessons/13-digitization-workshop.html">Lesson 13 · Digitization workshop →</a></p>
+<table class="stack"><thead><tr><th>Name</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Levels</td><td>$N_q=2^N$ for $N$ bits</td><td>1 byte = 8 bits = 256 states</td></tr>
+<tr><td>Step (LSB)</td><td>$p=\dfrac{\text{range}}{2^N}$</td><td>4 bits, 10 V: $0.625$ V; 3 bits, 2 V: $0.25$ V</td></tr>
+<tr><td>Error bound</td><td>rounding: $|e|\le\dfrac p2$; truncation: $0\le e\lt p$</td><td></td></tr>
+<tr><td>Noise power</td><td>$\sigma_q^2=\dfrac{p^2}{12}$</td><td>error uniform in $\pm p/2$</td></tr>
+<tr><td>SNR</td><td>$\dfrac{P_x}{p^2/12}$</td><td></td></tr>
+<tr><td>Full-scale sine</td><td>$\mathrm{SNR}_{dB}\approx6.02N+1.76$</td><td>+6 dB per bit; 16 bits: 98 dB</td></tr>
+<tr><td>ADC code</td><td>$D=\operatorname{round}(V/p)$ (or $\lfloor V/p\rfloor$), limited to $0\dots2^N-1$</td><td></td></tr>
+<tr><td>DAC voltage</td><td>$V=p\cdot D$</td><td>offset binary: $V=p\,(D-2^{N-1})$</td></tr>
+<tr><td>Binary to decimal</td><td>$b_{N-1}\dots b_0=\displaystyle\sum_ib_i2^i$</td><td>$1001_2=9$</td></tr>
+<tr><td>Decimal to binary</td><td>divide by 2 repeatedly, read the remainders from last to first</td><td></td></tr>
+<tr><td>Gray code</td><td>$g=b\oplus(b\gg1)$</td><td>adjacent codes differ by one bit</td></tr>
+<tr><td>Bit rate</td><td>$R=N\,f_e$ (times channels)</td><td>telephone $64$ kb/s; CD stereo $1.411$ Mb/s</td></tr>
+<tr><td>Memory</td><td>bits $=N\,f_e\,T_{rec}\cdot n_{ch}$, bytes $=$ bits$/8$</td><td>1 min CD stereo: 10.58 MB</td></tr>
+<tr><td>Workshop</td><td>$T_e=50$ ms, $p=0.25$ V, 3 bits; code $=V/p$</td><td>slide 76 answer: 010 010 011 100 …</td></tr></tbody></table>
+
+<h2 id="dft">DFT and FFT</h2>
+<p class="small"><a href="lessons/14-dft-and-fft.html">Lesson 14 · The DFT and the FFT →</a></p>
+<table class="stack"><thead><tr><th>Name</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>DFT</td><td>$X_m=\displaystyle\sum_{k=0}^{N-1}x_ke^{-j2\pi mk/N}$</td><td>$W_N=e^{-j2\pi/N}$</td></tr>
+<tr><td>Inverse DFT</td><td>$x_k=\dfrac1N\displaystyle\sum_{m=0}^{N-1}X_me^{j2\pi mk/N}$</td><td></td></tr>
+<tr><td>Orthogonality</td><td>$\displaystyle\sum_{m=0}^{N-1}e^{j2\pi m(k-l)/N}=N\delta_{kl}$</td><td>$0\le k,l\lt N$</td></tr>
+<tr><td>Bin frequency</td><td>$f_m=m\dfrac{f_e}N$, resolution $\Delta f=\dfrac{f_e}N=\dfrac1{T_{obs}}$</td><td>bin $N/2$ = Nyquist</td></tr>
+<tr><td>Periodic, real</td><td>$X_{m+N}=X_m$; real $x$: $X_{N-m}=X_m^*$</td><td></td></tr>
+<tr><td>Special bins</td><td>$X_0=\sum x_k=N\bar x$</td><td></td></tr>
+<tr><td>Circular shift</td><td>$x_{(k-d)\bmod N}\ \leftrightarrow\ e^{-j2\pi md/N}X_m$</td><td></td></tr>
+<tr><td>Parseval</td><td>$\displaystyle\sum_k|x_k|^2=\dfrac1N\sum_m|X_m|^2$</td><td></td></tr>
+<tr><td>Circular convolution</td><td>$\displaystyle\sum_ix_ih_{(k-i)\bmod N}\ \leftrightarrow\ X_mH_m$</td><td>pad to $N\ge L+M-1$ for linear</td></tr>
+<tr><td>Amplitude of a tone</td><td>bin-centred $A\cos$: $|X_m|=\dfrac{NA}2$, so $A=\dfrac{2|X_m|}N$</td><td>DC: $|X_0|/N$</td></tr>
+<tr><td>Leakage kernel</td><td>$|X_m|\approx\dfrac A2\left|\dfrac{\sin\pi\delta}{\sin(\pi\delta/N)}\right|$, $\delta=\dfrac f{\Delta f}-m$</td><td>Dirichlet; first sidelobe $\approx-13$ dB</td></tr>
+<tr><td>Hann window</td><td>$w_k=\tfrac12\big(1-\cos\tfrac{2\pi k}N\big)$</td><td>sidelobes $-31$ dB, main lobe $\pm2$ bins</td></tr>
+<tr><td>Zero padding</td><td>pad $N_0\to N$: same DTFT on a finer grid</td><td>resolution stays $f_e/N_0$</td></tr>
+<tr><td>FFT butterfly</td><td>$X_m=E_m+W_N^mO_m$, $X_{m+N/2}=E_m-W_N^mO_m$</td><td>$W_N^{m+N/2}=-W_N^m$</td></tr>
+<tr><td>Operation count</td><td>DFT $N^2$; FFT $\dfrac N2\log_2N$ multiplications</td><td>$N=1024$: $1\,048\,576$ vs $5120$</td></tr>
+<tr><td>Inverse via FFT</td><td>$x=\dfrac1N\big(\mathrm{FFT}(X^*)\big)^*$</td><td></td></tr></tbody></table>
+
+<h2 id="digital">Digital filters</h2>
+<p class="small"><a href="lessons/15-digital-filters.html">Lesson 15 · Digital filters →</a></p>
+<table class="stack"><thead><tr><th>Name</th><th>Formula</th><th>Note</th></tr></thead><tbody>
+<tr><td>Difference equation</td><td>$y_k=\displaystyle\sum_{i=0}^{M}b_ix_{k-i}+\sum_{i=1}^{L}a_iy_{k-i}$</td><td>SciPy/MATLAB use $-a_i$</td></tr>
+<tr><td>Transfer function</td><td>$H(z)=\dfrac{\sum b_iz^{-i}}{1-\sum a_iz^{-i}}$</td><td>FIR: all $a_i=0$</td></tr>
+<tr><td>Impulse response</td><td>$y_k=\displaystyle\sum_ih_ix_{k-i}$; FIR $h_i=b_i$</td><td></td></tr>
+<tr><td>Stability</td><td>all poles inside the unit circle</td><td>FIR always stable</td></tr>
+<tr><td>Frequency response</td><td>$H(e^{j\omega})$, $\omega=\dfrac{2\pi f}{f_e}$</td><td>$A|H|\cos(\omega k+\varphi+\arg H)$</td></tr>
+<tr><td>Moving average</td><td>$y_k=\dfrac1M\displaystyle\sum_{i=0}^{M-1}x_{k-i}$, $H=\dfrac1M\dfrac{1-z^{-M}}{1-z^{-1}}$</td><td>$y_k=y_{k-1}+\frac{x_k-x_{k-M}}M$</td></tr>
+<tr><td>MA response</td><td>$H(e^{j\omega})=\dfrac{\sin(M\omega/2)}{M\sin(\omega/2)}e^{-j(M-1)\omega/2}$</td><td>delay $\frac{M-1}2$ samples</td></tr>
+<tr><td>MA zeros, cutoff</td><td>zeros at $i\,f_e/M$; $f_c\approx0.443\,f_e/M$</td><td>noise RMS $\div\sqrt M$</td></tr>
+<tr><td>Recursive filter</td><td>$y_k=ay_{k-1}+(1-a)x_k$, $H=\dfrac{1-a}{1-az^{-1}}$</td><td>$0\lt a\lt1$</td></tr>
+<tr><td>Recursive response</td><td>$h_k=(1-a)a^k$; step $1-a^{k+1}$</td><td>DC gain $1$</td></tr>
+<tr><td>Recursive gain</td><td>$|H|^2=\dfrac{(1-a)^2}{1-2a\cos\omega+a^2}$</td><td></td></tr>
+<tr><td>Recursive cutoff</td><td>$\cos\omega_c=\dfrac{4a-1-a^2}{2a}$, $\omega_c\approx\dfrac{1-a}{\sqrt a}$</td><td>$\tau=-T_e/\ln a$</td></tr>
+<tr><td>Equivalent MA length</td><td>$M_{eq}=\dfrac{1+a}{1-a}$ (noise gain $\dfrac{1-a}{1+a}$)</td><td></td></tr>
+<tr><td>Backward Euler (RC)</td><td>$a=\dfrac{RC}{RC+T_e}$</td><td>stable for all $T_e$</td></tr>
+<tr><td>Step-invariant (RC)</td><td>$a=e^{-T_e/RC}$</td><td></td></tr>
+<tr><td>Bilinear transform</td><td>$p\to\dfrac2{T_e}\dfrac{1-z^{-1}}{1+z^{-1}}$, $\Omega=\dfrac2{T_e}\tan\dfrac\omega2$</td><td>no aliasing</td></tr>
+<tr><td>Bilinear RC</td><td>$y_k=\dfrac{c-1}{c+1}y_{k-1}+\dfrac{x_k+x_{k-1}}{1+c}$, $c=\dfrac{2RC}{T_e}$</td><td>prewarp: $c=\dfrac1{\tan(\omega_c/2)}$</td></tr></tbody></table>
+
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>

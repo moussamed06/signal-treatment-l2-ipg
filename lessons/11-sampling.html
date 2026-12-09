@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11 · Sampling and Shannon's theorem · Signal Processing, Explained</title>
+<meta name="description" content="Sampling explained in English: the ADC chain, ideal sampling with a Dirac comb, spectrum periodization, Shannon's theorem, aliasing, anti-aliasing filters, sinc reconstruction, real sampling and sample-and-hold, with demos, practice problems and quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="11" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter III · Lesson 11 · Slides 62–70</p>
+ <h1>Sampling and Shannon's theorem</h1>
+ <p class="lede">A computer can only store a list of numbers, but a signal is defined at every instant. Sampling keeps the value at regular instants only. How can that lose nothing? This lesson proves when it does, shows exactly what goes wrong when it does not (aliasing), and rebuilds the original signal from its samples.</p>
+ <div class="facts"><span><b>You need</b> Lesson 04 (Fourier transform, shift and product properties), Lesson 02 (Dirac comb, sinc), Lesson 03 (Fourier series)</span><span><b>Time</b> about 90 min</span><span><b>Next</b> quantization and coding</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<h2 id="chain">Why digital, and the conversion chain (slides 62–63)</h2>
+<p>Digital processing has three big advantages (slide 63): the parameters are <b>very stable</b> (a program does not drift with temperature like a resistor), results are <b>perfectly reproducible</b> (the same file gives the same output on any machine), and it offers more functions (a filter becomes a few lines of code, and can be changed without soldering). But the physical world is analog, so the signal first has to be converted by an <b>analog-to-digital converter</b> (ADC; <i>CAN</i> in French). The reverse device is the <b>digital-to-analog converter</b> (DAC; <i>CNA</i>).</p>
+<p>The ADC does three separate things (slide 63), which are the three sections of Chapter III:</p>
+<ol class="steps">
+<li><b>Sampling</b> makes the signal discrete in time: keep the value at instants $nT_e$ (this lesson).</li>
+<li><b>Quantization</b> makes the amplitude discrete: round each sample to one of a finite set of levels (Lesson 12).</li>
+<li><b>Coding</b> writes each level as a binary number (Lesson 12).</li>
+</ol>
+<p>A complete system looks like this:</p>
+<table class="stack"><thead><tr><th>Block</th><th>Role</th><th>Why it is there</th></tr></thead><tbody>
+<tr><td>Anti-aliasing filter (analog low-pass)</td><td>removes frequencies above $f_e/2$</td><td>otherwise they fold into the band we keep (below)</td></tr>
+<tr><td>Sample-and-hold</td><td>freezes the value for a short time</td><td>the quantizer needs a steady input</td></tr>
+<tr><td>Quantizer + coder</td><td>value → binary number</td><td>Lesson 12</td></tr>
+<tr><td>Digital processor</td><td>filtering, compression, analysis…</td><td>Lessons 08, 14, 15</td></tr>
+<tr><td>DAC</td><td>numbers → staircase of voltages</td><td>Lesson 12–13</td></tr>
+<tr><td>Reconstruction (smoothing) filter</td><td>analog low-pass</td><td>removes the spectral copies; Section "Reconstruction"</td></tr></tbody></table>
+
+<h2 id="def">Sampling: definition (slide 64)</h2>
+<p><b>Sampling</b> takes the instantaneous values of a signal $s(t)$ at precise, usually equally spaced, instants. The continuous signal is replaced by a list of numbers:</p>
+$$s_e(n)=s(nT_e),\qquad n\in\mathbb Z$$
+<ul>
+<li>$T_e$ is the <b>sampling period</b> (seconds) and $f_e=1/T_e$ the <b>sampling frequency</b> (Hz, samples per second).</li>
+<li>Physically it is a switch, symbolised on diagrams by a small switch, that closes briefly every $T_e$.</li>
+</ul>
+<p>The central question: <b>what information is lost between the samples?</b> The answer comes from the frequency domain.</p>
+
+<h2 id="ideal">Ideal sampling: a product with a Dirac comb (slide 65)</h2>
+<p>To study sampling with the Fourier transform we need a mathematical object that is a signal. The ideal sampler is modelled as a multiplication by the Dirac comb $\delta_{T_e}(t)=\sum_{k=-\infty}^{+\infty}\delta(t-kT_e)$ (Lesson 02):</p>
+$$s_e(t)=s(t)\,\delta_{T_e}(t)=\sum_{k}s(kT_e)\,\delta(t-kT_e)$$
+<p class="because">The second equality is the sifting property: $s(t)\delta(t-kT_e)=s(kT_e)\delta(t-kT_e)$, because the delta is zero everywhere except at $t=kT_e$.</p>
+<p>So $s_e(t)$ is a train of impulses whose weights are the samples. We need its Fourier transform. A product in time becomes a convolution in frequency (Lesson 04), so we first need the transform of the comb.</p>
+<div class="card deriv"><span class="t">Fourier transform of the Dirac comb</span>
+<ol class="steps">
+<li><b>The comb is periodic</b> with period $T_e$, so it has a Fourier series (Lesson 03, complex form) with $\omega_0=2\pi f_e$:
+$$\delta_{T_e}(t)=\sum_{n=-\infty}^{+\infty}S_n\,e^{j2\pi nf_et}$$</li>
+<li><b>Coefficients.</b> Integrate over the one period $[-T_e/2,\,T_e/2]$, which contains exactly one delta, at $t=0$:
+$$S_n=\frac1{T_e}\int_{-T_e/2}^{T_e/2}\delta(t)\,e^{-j2\pi nf_et}\,dt=\frac1{T_e}\,e^{0}=\frac1{T_e}$$
+<p class="because">Sifting: the integral picks the value of $e^{-j2\pi nf_et}$ at $t=0$, which is 1. No primitive is needed here (compare with the pulse train in Lesson 03, where the integral of an exponential over a width $\tau$ is needed).</p></li>
+<li><b>So</b> $\delta_{T_e}(t)=\dfrac1{T_e}\displaystyle\sum_{n}e^{j2\pi nf_et}$: every harmonic of $f_e$ is present with the same weight.</li>
+<li><b>Transform</b> term by term, using $\mathrm{TF}[e^{j2\pi n f_et}]=\delta(f-nf_e)$ (the frequency-shift property applied to the constant 1):
+$$\boxed{\ \mathrm{TF}\big[\delta_{T_e}(t)\big]=\frac1{T_e}\sum_{n=-\infty}^{+\infty}\delta(f-nf_e)=f_e\,\delta_{f_e}(f)\ }$$
+A comb of period $T_e$ in time becomes a comb of period $f_e=1/T_e$ in frequency (with weight $1/T_e$): tight in time means spread out in frequency.</li>
+</ol></div>
+<div class="card deriv"><span class="t">Spectrum of the sampled signal: periodization</span>
+Multiplication in time is convolution in frequency, so with $S(f)=\mathrm{TF}[s(t)]$:
+$$S_e(f)=S(f)*\frac1{T_e}\sum_{n}\delta(f-nf_e)=\frac1{T_e}\sum_{n}\big[S*\delta(f-nf_e)\big](f)$$
+Convolving with a shifted Dirac shifts the function, $S*\delta(f-a)=S(f-a)$ (Lesson 02). Therefore
+$$\boxed{\ S_e(f)=\frac1{T_e}\sum_{n=-\infty}^{+\infty}S(f-nf_e)\ }$$
+<p class="because">Slide 65: "an infinite spectrum, which comes from the <b>periodization</b> of the original spectrum around multiples of the sampling frequency." The sampled spectrum is periodic with period $f_e$, and each copy is $\frac1{T_e}S$.</p></div>
+<div class="card deriv"><span class="t">A second way to see it (and a check)</span>
+Taking the transform of $s_e(t)=\sum_ks(kT_e)\delta(t-kT_e)$ directly, with $\mathrm{TF}[\delta(t-kT_e)]=e^{-j2\pi fkT_e}$:
+$$S_e(f)=\sum_{k}s(kT_e)\,e^{-j2\pi fkT_e}$$
+This is a sum over the samples only, and it is visibly periodic in $f$ with period $1/T_e$ (replace $f$ by $f+f_e$: $e^{-j2\pi kT_ef_e}=e^{-j2\pi k}=1$). Equating the two expressions is the <b>Poisson summation formula</b>. It is the same function that Lesson 08 calls the spectrum of a discrete signal ($z=e^{j2\pi fT_e}$ on the unit circle).</div>
+
+<h2 id="shannon">Shannon's theorem (slide 66)</h2>
+<div class="card key"><span class="t">Shannon (Nyquist–Shannon) sampling theorem</span>
+Let $s(t)$ have a spectrum that is zero for $|f|\gt f_M$ (it is <b>band-limited</b>, with maximum frequency $f_M$). If
+$$f_e\gt2f_M$$
+then $s(t)$ is completely determined by its samples $s(nT_e)$ and can be rebuilt exactly. $f_M$ is the highest frequency; $2f_M$ is the <b>Nyquist rate</b>; $f_e/2$ is the <b>Nyquist frequency</b> (the highest frequency a sampling system can represent).</div>
+<div class="card deriv"><span class="t">Proof sketch</span>
+<ol class="steps">
+<li>By the periodization formula, $S_e(f)$ is made of copies of $S$ centred at $0,\pm f_e,\pm2f_e,\dots$ Each copy occupies a width $2f_M$: the copy at $nf_e$ covers $[nf_e-f_M,\ nf_e+f_M]$.</li>
+<li><b>No overlap</b> between the copy at 0 (right edge $+f_M$) and the copy at $f_e$ (left edge $f_e-f_M$) requires $f_e-f_M\gt f_M$, that is $f_e\gt2f_M$. Then the copies are separated by an empty gap.</li>
+<li>If they do not overlap, the copy around 0 is intact. An ideal low-pass filter with gain $T_e$ and cutoff $f_c$ anywhere in the gap, $f_M\le f_c\le f_e-f_M$, keeps only that copy: $H(f)S_e(f)=T_e\cdot\frac1{T_e}S(f)=S(f)$. The output has the same spectrum as $s$, so it <i>is</i> $s(t)$ (a signal is determined by its transform).</li>
+<li><b>Conversely</b>, if $f_e\lt2f_M$ the copies overlap and add, so different signals can produce the same $S_e$: the map from $s$ to its samples can no longer be inverted (this is aliasing, next section).</li>
+</ol>
+<p class="because">At exactly $f_e=2f_M$ the theorem is borderline: a sine at $f_M$ sampled twice per period can land on its zeros and vanish (Challenge problem), which is why the condition is a strict inequality.</p></div>
+<p>The slides add the practical side: if a good $f_e$ is hard to choose, <b>fix an $f_{max}$</b> above which you consider the representation good enough for the application, then <b>low-pass filter at $f_{max}$ before sampling</b>. That filter is the anti-aliasing filter.</p>
+
+<h2 id="alias">Aliasing: what goes wrong when $f_e\lt2f_M$ (slides 66–67)</h2>
+<p>When the copies overlap (slide 66, <i>sous-échantillonnage</i>, under-sampling), the spectrum of the sampled signal no longer matches the original (slide 67): high frequencies <b>fold back</b> and appear as lower frequencies. This is spectral aliasing (<i>repliement</i> or <i>recouvrement de spectre</i>). It is irreversible: once added, the copies cannot be separated.</p>
+<div class="card deriv"><span class="t">The alias frequency formula</span>
+Sample a cosine of frequency $f$ at $t=n/f_e$:
+$$x[n]=\cos\!\Big(2\pi\frac{f}{f_e}n+\varphi\Big)$$
+Replace $f$ by $f+kf_e$ for any integer $k$ (positive or negative). The argument changes by $2\pi kn$, a multiple of $2\pi$, so $\cos$ is unchanged:
+$$\cos\!\Big(2\pi\frac{f+kf_e}{f_e}n+\varphi\Big)=\cos\!\Big(2\pi\frac f{f_e}n+2\pi kn+\varphi\Big)=x[n]$$
+So <b>all frequencies $f+kf_e$ give exactly the same samples</b>. Furthermore $\cos(-\theta)=\cos\theta$ means $f$ and $-f$ are also indistinguishable (up to a sign of the phase). The sampled signal therefore looks like the unique frequency in $[0,f_e/2]$:
+$$f_{alias}=\big|\,f-k\,f_e\,\big|,\qquad k=\operatorname{round}\!\Big(\frac{f}{f_e}\Big)$$
+i.e. subtract the multiple of $f_e$ that brings you closest to zero. For $f_e/2\lt f\lt f_e$ this is simply $f_e-f$: the frequencies <b>fold</b> around $f_e/2$ like a mirror.</div>
+<table class="stack"><thead><tr><th>Situation</th><th>$f_e$</th><th>True frequency</th><th>Alias</th></tr></thead><tbody>
+<tr><td>Telephone (below Nyquist)</td><td>8 kHz</td><td>3 kHz</td><td>3 kHz (no problem)</td></tr>
+<tr><td>Telephone, a 5 kHz whistle</td><td>8 kHz</td><td>5 kHz</td><td>$|5-8|=3$ kHz</td></tr>
+<tr><td>Telephone</td><td>8 kHz</td><td>7 kHz</td><td>$|7-8|=1$ kHz</td></tr>
+<tr><td>Telephone</td><td>8 kHz</td><td>9 kHz</td><td>$|9-8|=1$ kHz</td></tr>
+<tr><td>Audio CD, ultrasonic tone</td><td>44.1 kHz</td><td>25 kHz</td><td>$|25-44.1|=19.1$ kHz (audible!)</td></tr>
+<tr><td>Audio CD</td><td>44.1 kHz</td><td>40 kHz</td><td>$|40-44.1|=4.1$ kHz</td></tr></tbody></table>
+<p>The last rows show why aliasing is harmful: an ultrasonic sound that nobody can hear turns into a clearly audible tone at 19.1 kHz. And you cannot tell, from the samples, whether the tone at 1 kHz on the telephone was really at 1, 7, 9, 15… kHz.</p>
+<div class="card ex"><span class="t">The wagon wheel</span>Film is sampled at $f_e=24$ images per second. A wheel with 8 identical spokes turning at $r$ turns per second looks the same after each $1/8$ turn, so what the eye tracks is a pattern with frequency $f=8r$ spokes per second.
+<ul>
+<li>$r=3$: $f=24$ Hz $=f_e$, alias $0$: the wheel appears <b>motionless</b>.</li>
+<li>$r=3.125$: $f=25$ Hz, alias $25-24=+1$ Hz: it creeps <b>forward</b> at 1 spoke per second ($=1/8$ turn/s).</li>
+<li>$r=2.5$: $f=20$ Hz, nearest multiple is $24$, signed alias $20-24=-4$ Hz: it turns <b>backwards</b> at 4 spokes per second $=0.5$ turn/s.</li>
+</ul>
+Here we keep the sign: frequencies between $f_e/2$ and $f_e$ look like <i>negative</i> frequencies, i.e. reversed rotation. The same thing happens to a propeller filmed in flight, or a rotating machine lit by a stroboscope.</div>
+<div class="demo">
+ <p class="dt">Aliasing: the samples cannot tell the two cosines apart</p>
+ <div class="ctl"><label for="al-f">Signal frequency $f$ <input id="al-f" type="range" min="0.5" max="30" step="0.5" value="3"><output id="al-fo">3 Hz</output></label>
+ <label for="al-fe">Sampling $f_e$ <input id="al-fe" type="range" min="5" max="40" step="1" value="10"><output id="al-feo">10 Hz</output></label></div>
+ <div class="fig"><svg id="al-t" role="img" aria-label="A cosine, its samples and the alias cosine through the same samples"></svg></div>
+ <div class="legend"><span><i style="background:var(--line)"></i>true cosine</span><span><i style="background:#ff2e7e"></i>samples</span><span><i style="background:var(--sky)"></i>alias (the cosine the samples seem to come from)</span></div>
+ <p class="small" id="al-txt"></p>
+</div>
+
+<h2 id="anti">The anti-aliasing filter (slide 66–67)</h2>
+<p>Aliasing must be prevented <b>before</b> sampling, with an analog low-pass filter, because afterwards nothing can undo it. The slide's example: the telephone limits the audio to $[0,2500]$ Hz so that the signal can be rebuilt after sampling at $f_e=6$ kHz.</p>
+<div class="card deriv"><span class="t">What the filter must do</span>
+Suppose we want to keep everything up to $f_{pass}$ intact. A component at frequency $f$ folds to $f_e-f$ (for $f_e/2\lt f\lt f_e$). It lands inside the wanted band if $f_e-f\le f_{pass}$, that is $f\ge f_e-f_{pass}$. So the filter must:
+<ul>
+<li>pass (almost) everything up to $f_{pass}$;</li>
+<li>attenuate everything above $f_{stop}=f_e-f_{pass}$ below the noise level of the converter (about $6N$ dB for an $N$-bit ADC, see Lesson 12).</li>
+</ul>
+The <b>transition band</b> between the two edges has width $f_e-2f_{pass}$.</div>
+<table class="stack"><thead><tr><th>System</th><th>$f_e$</th><th>Wanted band</th><th>Stop edge</th><th>Transition width</th></tr></thead><tbody>
+<tr><td>Telephone (slide)</td><td>6 kHz</td><td>0–2.5 kHz</td><td>3.5 kHz</td><td>1 kHz</td></tr>
+<tr><td>Telephone (standard)</td><td>8 kHz</td><td>0.3–3.4 kHz</td><td>4.6 kHz</td><td>1.2 kHz</td></tr>
+<tr><td>Audio CD</td><td>44.1 kHz</td><td>0–20 kHz</td><td>24.1 kHz</td><td>4.1 kHz</td></tr></tbody></table>
+<p>A transition band that narrow, with 90 dB or more of attenuation, needs a high-order analog filter: expensive and it distorts the phase. The way out is <b>over-sampling</b>.</p>
+
+<h2 id="over">Over-sampling (slide 68)</h2>
+<p>If $f_e\gt2f_M$ by a good margin, one speaks of over-sampling (slide 68: "$f_e\gt2f_c$"). The spectral copies are then far apart and disjoint, so the reconstruction filter is easier to build: the gap is wide and the filter's slope can be gentle. The same holds for the anti-aliasing filter: if the ADC samples a CD signal at $4\times44.1=176.4$ kHz, the stop edge moves to $176.4-20=156.4$ kHz, so the analog filter can roll off gently between 20 kHz and 156.4 kHz, and a sharp digital filter then reduces the rate back to 44.1 kHz. "The more samples per period, the easier the reconstruction."</p>
+<div class="demo">
+ <p class="dt">Spectrum copies versus $f_e$</p>
+ <p class="small" style="margin:2px 0">The signal spectrum is a triangle of maximum frequency $f_M=1$. Blue: the copies $S(f-nf_e)$. Pink: their sum, the spectrum of the sampled signal (scaled by $T_e$). Dashed: the Nyquist frequency $\pm f_e/2$. Move $f_e$ below 2 to see the overlap.</p>
+ <div class="ctl"><label for="sp-fe">$f_e$ in units of $f_M$ <input id="sp-fe" type="range" min="1" max="5" step="0.1" value="3"><output id="sp-feo">3.0</output></label></div>
+ <div class="fig tall"><svg id="sp-t" role="img" aria-label="Spectrum of the sampled signal for a chosen sampling frequency"></svg></div>
+ <div class="legend"><span><i style="background:var(--sky)"></i>individual copies</span><span><i style="background:#ff2e7e"></i>sum (what the sampler produces)</span><span><i style="background:var(--line)"></i>±f<sub>e</sub>/2</span></div>
+ <p class="small" id="sp-txt"></p>
+</div>
+
+<h2 id="recon">Reconstruction: the ideal sinc interpolation</h2>
+<p>When Shannon's condition holds, how exactly do we get $s(t)$ back from the numbers $s(nT_e)$? Apply the ideal low-pass filter of the proof, in the time domain.</p>
+<div class="card deriv"><span class="t">Sinc interpolation formula</span>
+<ol class="steps">
+<li><b>Filter.</b> Take $H(f)=T_e\,\mathrm{rect}(f/f_e)$: gain $T_e$ up to the cutoff $f_e/2$ (any cutoff in the gap would do; $f_e/2$ is the symmetric choice).</li>
+<li><b>Impulse response</b> by inverse Fourier transform. Primitive used: $\int e^{j2\pi ft}\,df=\frac{e^{j2\pi ft}}{j2\pi t}$ (Lesson 00):
+$$h(t)=\int_{-f_e/2}^{f_e/2}T_e\,e^{j2\pi ft}\,df=T_e\,\frac{e^{j\pi f_et}-e^{-j\pi f_et}}{j2\pi t}=T_e\,\frac{\sin(\pi f_et)}{\pi t}$$
+Since $T_ef_e=1$, this is $h(t)=\dfrac{\sin(\pi f_et)}{\pi f_et}=\operatorname{sinc}(f_et)=\operatorname{sinc}(t/T_e)$.</li>
+<li><b>Apply it</b> to the impulse train. Convolution with $h$ replaces each impulse $s(nT_e)\delta(t-nT_e)$ by a sinc centred at $nT_e$ (shift property of convolution):
+$$\boxed{\ s(t)=\sum_{n=-\infty}^{+\infty}s(nT_e)\,\operatorname{sinc}\!\Big(\frac{t-nT_e}{T_e}\Big)\ }$$</li>
+</ol>
+<p class="because">Check: at $t=mT_e$ the sinc centred at $n$ equals $\operatorname{sinc}(m-n)$, which is 1 for $n=m$ and 0 for every other integer. So the formula passes exactly through every sample, and between samples it adds up the tails of all the sincs.</p></div>
+<div class="demo">
+ <p class="dt">Rebuild a signal from its samples with sinc functions</p>
+ <p class="small" style="margin:2px 0">The signal is $\cos(2\pi t)+0.5\cos(2\pi\cdot2.3\,t+0.7)$, whose highest frequency is 2.3 Hz, so Shannon needs $f_e\gt4.6$ Hz. Try $f_e=4$ (aliasing) and $f_e=8$.</p>
+ <div class="ctl"><label for="rc-fe">$f_e$ <input id="rc-fe" type="range" min="3" max="14" step="0.5" value="8"><output id="rc-feo">8 Hz</output></label></div>
+ <div class="fig"><svg id="rc-t" role="img" aria-label="Original signal, its samples and the sinc reconstruction"></svg></div>
+ <div class="legend"><span><i style="background:var(--line)"></i>original</span><span><i style="background:#ff2e7e"></i>reconstruction by sinc interpolation</span><span><i style="background:var(--sky)"></i>samples</span></div>
+ <p class="small" id="rc-txt"></p>
+</div>
+<div class="card warn"><span class="t">Ideal reconstruction is not realisable</span>The sinc extends from $-\infty$ to $+\infty$: to output a value at time $t$ we would need samples that have not been measured yet (non-causal), and infinitely many of them. Real DACs hold each value for $T_e$ (the "staircase", see sample-and-hold below) and a smoothing analog filter removes the copies. Over-sampling again makes this practical.</div>
+
+<h2 id="real">Real sampling with a gate of width $\tau$ (slides 69–70)</h2>
+<p>A real switch cannot take an infinitely short sample: it stays closed for a short time $\tau$. Slide 69: the Dirac comb is replaced by a train of rectangles (gates) of width $\tau$ and height 1:</p>
+$$p(t)=\sum_{k}\mathrm{rect}\!\Big(\frac{t-kT_e}{\tau}\Big)=\mathrm{rect}\!\Big(\frac t\tau\Big)*\delta_{T_e}(t),\qquad s_p(t)=s(t)\,p(t)$$
+<div class="card deriv"><span class="t">Spectrum of the real-sampled signal</span>
+<ol class="steps">
+<li><b>Transform of $p$.</b> Convolution becomes product. We know $\mathrm{TF}[\mathrm{rect}(t/\tau)]=\tau\operatorname{sinc}(\tau f)$ (Lesson 04) and the comb transform from above:
+$$P(f)=\tau\operatorname{sinc}(\tau f)\cdot\frac1{T_e}\sum_{k}\delta(f-kf_e)=\frac{\tau}{T_e}\sum_{k}\operatorname{sinc}(k\tau f_e)\,\delta(f-kf_e)$$
+<p class="because">A Dirac multiplied by a function equals the Dirac times the function's value at its position: $g(f)\delta(f-kf_e)=g(kf_e)\delta(f-kf_e)$.</p></li>
+<li><b>Cross-check with Fourier series.</b> $p$ is a pulse train, with complex coefficients $c_k=\frac1{T_e}\int_{-\tau/2}^{\tau/2}e^{-j2\pi kf_et}dt=\frac1{T_e}\frac{\sin(\pi kf_e\tau)}{\pi kf_e}=\frac\tau{T_e}\operatorname{sinc}(k\tau f_e)$ (the pulse-train result of Lesson 03), the same weights ✓.</li>
+<li><b>Sampled signal.</b> $s_p=s\cdot p$ means $S_p=S*P$. Convolving $S$ with each Dirac $\delta(f-kf_e)$ shifts it:
+$$\boxed{\ S_p(f)=\frac\tau{T_e}\sum_{k=-\infty}^{+\infty}\operatorname{sinc}(k\tau f_e)\,S(f-kf_e)\ }$$</li>
+</ol></div>
+<p>Slide 69: "we find again a spectrum modulated in amplitude by a cardinal-sine function". Compare with the ideal case: the copies are still centred on the multiples of $f_e$ and still have exactly the shape of $S$, but the copy number $k$ is now multiplied by the <b>constant</b> $\frac\tau{T_e}\operatorname{sinc}(k\tau f_e)$. Consequences:</p>
+<ul>
+<li>The baseband copy ($k=0$) has weight $\tau/T_e\le1$ and <b>no shape distortion</b>: the same low-pass filter recovers $S$ (smaller by $\tau/T_e$, which an amplifier fixes). Shannon's condition is the same.</li>
+<li>The copies decay along a sinc envelope with its first zero at $f=1/\tau$: the copy at $k=1/(\tau f_e)=T_e/\tau$ vanishes. For $\tau=T_e/5$, the 5th copy is zero.</li>
+<li>When $\tau\to0$ all weights tend to $\tau/T_e$ and we recover the ideal sampling case (apart from the scale).</li>
+<li>The signal energy captured is proportional to $\tau$: the smaller $\tau$ is, the closer to ideal, but the smaller the output of the switch (slide 70: "$\tau$ as small as possible").</li>
+</ul>
+<div class="card warn"><span class="t">Slide 70 and the typo</span>The slide says that if $\tau$ is "of the same order as $f_e$" then $f_e\gg2f_M$. It means "of the same order as $T_e$" (frequency and time were mixed up). The reason for demanding $f_e\gg2f_M$ is made clear in the next section: when the pulse is as long as the period, the sampled value is held and the baseband copy is distorted.</div>
+
+<h2 id="hold">Sample-and-hold (zero-order hold)</h2>
+<p>In an ADC the circuit <b>measures the instant value and holds it</b> constant for $\tau$ (often all of $T_e$) so that the quantizer has a steady voltage. The same shape appears at the output of a DAC. This is <b>flat-top</b> sampling.</p>
+<div class="card deriv"><span class="t">Spectrum of a sample-and-hold signal</span>
+<ol class="steps">
+<li><b>Time signal.</b> Each impulse of $s_e(t)$ is replaced by a rectangle of height $s(kT_e)$ lasting $\tau$ from the sampling instant: $s_h(t)=s_e(t)*g(t)$, with $g(t)=\mathrm{rect}\!\big(\frac{t-\tau/2}{\tau}\big)$.</li>
+<li><b>Transform of the pulse.</b> $\mathrm{rect}(t/\tau)\leftrightarrow\tau\operatorname{sinc}(f\tau)$ and a delay of $\tau/2$ multiplies by $e^{-j2\pi f\tau/2}$:
+$$G(f)=\tau\operatorname{sinc}(f\tau)\,e^{-j\pi f\tau}$$</li>
+<li><b>Product.</b> $S_h(f)=G(f)\,S_e(f)=\tau\operatorname{sinc}(f\tau)\,e^{-j\pi f\tau}\cdot\frac1{T_e}\sum_nS(f-nf_e)$.</li>
+</ol>
+<p class="because">Unlike natural sampling, the sinc multiplies the <i>whole</i> spectrum, including the baseband copy. The baseband part is $S(f)$ multiplied by $\frac{\tau}{T_e}\operatorname{sinc}(f\tau)e^{-j\pi f\tau}$: a droop $\operatorname{sinc}(f\tau)$ that grows with frequency (the "aperture effect") plus a delay of $\tau/2$.</p></div>
+<p>With full-period hold $\tau=T_e$, the droop at frequency $f$ is $\operatorname{sinc}(f/f_e)$:</p>
+<table class="stack"><thead><tr><th>$f/f_e$</th><th>Gain $\operatorname{sinc}(f/f_e)$</th><th>In dB</th></tr></thead><tbody>
+<tr><td>0.1</td><td>0.984</td><td>−0.14 dB</td></tr>
+<tr><td>0.25</td><td>0.900</td><td>−0.91 dB</td></tr>
+<tr><td>0.5 (Nyquist)</td><td>$2/\pi=0.637$</td><td>−3.92 dB</td></tr></tbody></table>
+<p>So a DAC that holds each value for the whole period attenuates the top of the band by almost 4 dB. Two cures: an <b>equalizer</b> (digital or analog) with gain $1/\operatorname{sinc}$, or <b>over-sampling</b>, which keeps $f/f_e$ small ("$f_e\gg2f_M$" of slide 70). The staircase's extra copies at multiples of $f_e$ are removed by the smoothing filter after the DAC.</p>
+
+<h2 id="mistakes">Common mistakes</h2>
+<ul>
+<li>Writing $f_e\ge f_M$: Shannon needs $f_e\gt2f_M$, <b>twice</b> the highest frequency.</li>
+<li>Thinking Shannon's theorem is about the signal's lowest or main frequency: it concerns the <b>highest</b> frequency present, noise and interference included. Hum, whistles or out-of-band noise can alias into the useful band.</li>
+<li>Filtering <b>after</b> sampling to remove aliasing: impossible; the anti-aliasing filter is analog and comes first.</li>
+<li>Forgetting the $1/T_e$ factor in $S_e(f)=\frac1{T_e}\sum S(f-nf_e)$.</li>
+<li>Computing an alias by subtracting $f_e$ only once: use the nearest multiple, $f_{alias}=|f-\operatorname{round}(f/f_e)f_e|$.</li>
+<li>Believing a signal sampled at exactly $2f_M$ is always recoverable (a sine at $f_M$ can vanish).</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Human hearing extends to about 20 kHz. What is the minimum sampling frequency by Shannon? The CD uses 44.1 kHz and professional audio 48 kHz: by what factor are they over-sampling?</span><span class="show"></span></summary><div class="sol">
+<p>$f_e\gt2\times20=40$ kHz. CD: $44.1/40=1.10$, i.e. 10% above the Nyquist rate; 48 kHz: $48/40=1.2$. The margin leaves the anti-aliasing filter a transition band from 20 kHz to $44.1-20=24.1$ kHz (CD) or $28$ kHz (48 kHz).</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Slide 67: telephone speech limited to $[0,2500]$ Hz, $f_e=6$ kHz. (a) Check Shannon. (b) Where must the anti-aliasing filter start to attenuate? (c) What would a 2.5 kHz component look like if $f_e$ were only 4 kHz?</span><span class="show"></span></summary><div class="sol">
+<p>(a) $2f_M=5$ kHz $\lt6$ kHz ✓. (b) Anything above $f_e-f_M=3.5$ kHz would fold below 2.5 kHz, so the filter passes up to 2.5 kHz and must be attenuating strongly by 3.5 kHz: a 1 kHz transition band.</p>
+<p>(c) With $f_e=4$ kHz: $f_e/2=2$ kHz $\lt2.5$ kHz, aliasing. $f_{alias}=|2500-4000|=1500$ Hz: the 2.5 kHz tone is heard as 1.5 kHz, on top of any genuine 1.5 kHz content.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">$x(t)=\cos(2\pi\cdot300\,t)+\cos(2\pi\cdot1700\,t)+\cos(2\pi\cdot2300\,t)$ is sampled at $f_e=2$ kHz. Find the samples $x[n]$ and the signal an ideal reconstruction filter would output.</span><span class="show"></span></summary><div class="sol">
+<p>At $t=n/2000$: $\cos(2\pi\cdot300\cdot\frac n{2000})=\cos(0.3\pi n)$. For 1700 Hz: $\cos(2\pi\cdot0.85\,n)=\cos(2\pi(0.85-1)n)=\cos(-0.3\pi n)=\cos(0.3\pi n)$ (subtracting the whole number $n$ inside the $2\pi$). For 2300 Hz: $\cos(2\pi\cdot1.15\,n)=\cos(2\pi\cdot0.15\,n)=\cos(0.3\pi n)$.</p>
+<p>So $x[n]=3\cos(0.3\pi n)$ whatever the three original frequencies were. Alias check: $|1700-2000|=300$ and $|2300-2000|=300$ ✓. An ideal low-pass reconstruction at 1 kHz outputs $3\cos(2\pi\cdot300\,t)$: a single tone of amplitude 3, completely different from the original. Three different frequencies became one, which is the cost of aliasing.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">A signal has spectrum extending to $f_M=3$ kHz. (a) Sketch the copies when $f_e=8$ kHz and give the allowed cutoff of the reconstruction filter. (b) Repeat for $f_e=5$ kHz: which frequencies overlap and what does a 3 kHz tone become?</span><span class="show"></span></summary><div class="sol">
+<p>(a) The base copy covers $[-3,3]$ kHz, the next copies $[5,11]$ kHz and $[-11,-5]$. There is a clean gap $(3,5)$ kHz. A low-pass filter with gain $T_e$ and any cutoff in $[3,5]$ kHz works; the safest is the middle, 4 kHz $=f_e/2$.</p>
+<p>(b) With $f_e=5$ kHz the copies are centred at 0 and $\pm5$: the copy at 5 covers $[2,8]$. It overlaps the base copy in $[2,3]$ kHz (and by symmetry in $[-3,-2]$). Components between 2 and 3 kHz are mixed with the folded images of those between 2 and 3: a 3 kHz tone shows up at $|3-5|=2$ kHz and adds to any genuine 2 kHz content. The theorem's condition fails: $5\lt2\times3=6$.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Samples of an ideal sampling at $T_e=1$ s are $s(0)=1$, $s(1)=1$ and zero for all other integers. Find the sinc reconstruction at $t=0.5$ s. Does it stay between the neighbouring sample values?</span><span class="show"></span></summary><div class="sol">
+<p>$s(t)=\operatorname{sinc}(t)+\operatorname{sinc}(t-1)$. At $t=0.5$: $\operatorname{sinc}(0.5)=\frac{\sin(\pi/2)}{\pi/2}=\frac2\pi$ and $\operatorname{sinc}(-0.5)=\frac2\pi$, so $s(0.5)=\frac4\pi=1.273$.</p>
+<p>The reconstruction <b>overshoots</b> both neighbouring samples (value 1): bandlimited interpolation of two equal samples bulges between them. Sinc interpolation is not "connect the dots"; it gives the unique signal with no frequency above $f_e/2$ through those points.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">Real sampling at $f_e=10$ kHz with gates of width $\tau=20\ \mu$s. Compute $T_e$, the ratio $\tau/T_e$ and the weights $\frac{\tau}{T_e}\operatorname{sinc}(k\tau f_e)$ of the copies $k=0,1,2,5$. At which frequency is the first zero of the envelope?</span><span class="show"></span></summary><div class="sol">
+<p>$T_e=1/10^4=100\ \mu$s, so $\tau/T_e=0.2$ and $\tau f_e=0.2$.</p>
+<p>$k=0$: $0.2$. $k=1$: $0.2\operatorname{sinc}(0.2)=0.2\times0.9355=0.187$. $k=2$: $0.2\operatorname{sinc}(0.4)=0.2\times0.7568=0.151$. $k=5$: $0.2\operatorname{sinc}(1)=0$.</p>
+<p>The envelope $\operatorname{sinc}(\tau f)$ first vanishes at $f=1/\tau=50$ kHz $=5f_e$, so the copy at 50 kHz is exactly zero. All copies up to there have comparable weight: sampling with a very short gate is close to ideal, and the baseband copy is only $0.2$ of the signal.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">A DAC holds each sample for the whole period $T_e$. A 3 kHz tone is converted at $f_e=8$ kHz, then again at $f_e=32$ kHz. By how many dB is the tone attenuated by the hold in each case?</span><span class="show"></span></summary><div class="sol">
+<p>The hold gain is $\operatorname{sinc}(f/f_e)$ (the delay $T_e/2$ does not change the magnitude).</p>
+<p>$f_e=8$ kHz: $f/f_e=0.375$, $\operatorname{sinc}(0.375)=\frac{\sin(0.375\pi)}{0.375\pi}=\frac{0.9239}{1.1781}=0.784$, i.e. $20\log_{10}0.784=-2.1$ dB.</p>
+<p>$f_e=32$ kHz: $f/f_e=0.09375$, $\operatorname{sinc}=\frac{\sin(0.2945)}{0.2945}=0.9856$, i.e. $-0.13$ dB.</p>
+<p>Over-sampling by 4 reduces the droop from 2.1 dB to 0.13 dB without any equalizer.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">A film is shot at 25 images/s. A wheel with 12 identical spokes turns at (a) 2 turns/s, (b) 2.2 turns/s, (c) 1.9 turns/s. Describe the apparent motion in each case.</span><span class="show"></span></summary><div class="sol">
+<p>Pattern frequency $f=12r$ spokes/s; apparent frequency = signed alias to the nearest multiple of 25.</p>
+<p>(a) $f=24$ Hz: $24-25=-1$ Hz: the wheel appears to turn <b>backwards</b> at 1 spoke/s $=1/12$ turn/s although it goes forward at 2 turns/s. (b) $f=26.4$: $26.4-25=+1.4$ Hz: forward, slowly, $1.4/12=0.117$ turn/s. (c) $f=22.8$: $22.8-25=-2.2$ Hz: backwards at $2.2/12=0.183$ turn/s. Since $f_e/2=12.5$ Hz, in all three cases the pattern frequency exceeds the Nyquist frequency, so the film cannot represent it.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">Show that Shannon's condition must be strict: sample $x(t)=\sin(2\pi f_Mt)$ at exactly $f_e=2f_M$. What are the samples? What about $\cos(2\pi f_Mt)$?</span><span class="show"></span></summary><div class="sol">
+<p>At $t=n/(2f_M)$: $\sin(2\pi f_M\frac n{2f_M})=\sin(\pi n)=0$ for every $n$. The samples are all zero, identical to those of the zero signal: the sine is lost completely.</p>
+<p>For $\cos(2\pi f_Mt)$ the samples are $\cos(\pi n)=(-1)^n$, which gives the right amplitude and frequency. In general $A\cos(2\pi f_Mt+\varphi)$ gives $A\cos\varphi\,(-1)^n$: the amplitude is $A\cos\varphi$, so one cannot tell $A$ from $\varphi$. In the spectrum, at $f_e=2f_M$ the copies touch at $\pm f_M$, where a Dirac at the edge belongs to both copies and the two contributions add up with a phase-dependent sum. Strict inequality removes this ambiguity.</p></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="1"><p class="qq">What does the spectrum of an ideally sampled signal look like?</p><div class="opts"><button class="o">The original spectrum, unchanged</button><button class="o">The original spectrum repeated around every multiple of $f_e$, with weight $1/T_e$</button><button class="o">The original spectrum limited to $[-f_e/2,f_e/2]$</button><button class="o">A single Dirac at $f_e$</button></div><p class="why">$S_e(f)=\frac1{T_e}\sum_nS(f-nf_e)$: periodization.</p></div>
+ <div class="qz" data-a="3"><p class="qq">A signal contains frequencies up to 12 kHz. What is the smallest sampling frequency allowed by Shannon (strictly above)?</p><div class="opts"><button class="o">12 kHz</button><button class="o">6 kHz</button><button class="o">18 kHz</button><button class="o">24 kHz (strictly more)</button></div><p class="why">$f_e\gt2f_M=24$ kHz.</p></div>
+ <div class="qz" data-a="0"><p class="qq">A 7 kHz tone is sampled at 10 kHz. What frequency does it appear to have?</p><div class="opts"><button class="o">3 kHz</button><button class="o">7 kHz</button><button class="o">17 kHz</button><button class="o">5 kHz</button></div><p class="why">$|7-10|=3$ kHz, since the nearest multiple of $f_e$ is 10 kHz.</p></div>
+ <div class="qz" data-a="2"><p class="qq">Where must the anti-aliasing filter be placed?</p><div class="opts"><button class="o">After the ADC, in software</button><button class="o">After the DAC only</button><button class="o">Before the sampler, in analog</button><button class="o">It is unnecessary if $f_e$ is an integer</button></div><p class="why">Once frequencies have folded into the band they look like genuine content and cannot be removed.</p></div>
+ <div class="qz" data-a="1"><p class="qq">What is the ideal reconstruction interpolation function?</p><div class="opts"><button class="o">A rectangle of width $T_e$</button><button class="o">$\operatorname{sinc}\big((t-nT_e)/T_e\big)$ centred on each sample</button><button class="o">A straight line between samples</button><button class="o">A Dirac comb</button></div><p class="why">It is the impulse response of the ideal low-pass filter $T_e\,\mathrm{rect}(f/f_e)$.</p></div>
+ <div class="qz" data-a="3"><p class="qq">In natural sampling with gate width $\tau$, the copy number $k$ is weighted by…</p><div class="opts"><button class="o">$1/T_e$ for every $k$</button><button class="o">$\operatorname{sinc}(f\tau)$ applied to the whole baseband</button><button class="o">$e^{-j2\pi kf_e\tau}$</button><button class="o">$\frac\tau{T_e}\operatorname{sinc}(k\tau f_e)$, a constant per copy</button></div><p class="why">The sinc envelope scales each copy as a whole but does not distort its shape, so the baseband copy is recoverable.</p></div>
+ <div class="qz" data-a="2"><p class="qq">A DAC holds each sample for the full period $T_e$. What happens to a tone at $f_e/2$?</p><div class="opts"><button class="o">It is unchanged</button><button class="o">It is removed</button><button class="o">It is attenuated by about 3.9 dB</button><button class="o">It is doubled</button></div><p class="why">The hold has gain $\operatorname{sinc}(f/f_e)$; at $f/f_e=0.5$ this is $2/\pi\approx0.637$.</p></div>
+ <div class="qz" data-a="0"><p class="qq">Why does a wheel with 8 spokes turning at exactly 3 turns/s look motionless on 24 images/s film?</p><div class="opts"><button class="o">The spoke pattern repeats at $8\times3=24$ Hz, equal to $f_e$: its alias is 0 Hz</button><button class="o">The eye cannot see 3 turns per second</button><button class="o">24 is a multiple of 8</button><button class="o">The film is under-exposed</button></div><p class="why">$f=f_e$ gives alias $|f-f_e|=0$: every image shows the pattern in the same position.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Sampling = multiplication by a Dirac comb. The comb is its own Fourier series with coefficients $1/T_e$, so its transform is a comb of spacing $f_e$ and weight $1/T_e$.</li>
+<li>Sampled spectrum: $S_e(f)=\frac1{T_e}\sum_nS(f-nf_e)$, the original spectrum periodized.</li>
+<li>Shannon: if $s$ has no frequency above $f_M$ and $f_e\gt2f_M$, the copies do not overlap and a low-pass filter recovers $s$ exactly, as $s(t)=\sum s(nT_e)\operatorname{sinc}((t-nT_e)/T_e)$.</li>
+<li>If $f_e\lt2f_M$ frequencies fold: $f_{alias}=|f-\operatorname{round}(f/f_e)f_e|$. It cannot be undone, so filter <b>before</b> sampling.</li>
+<li>Over-sampling gives wider gaps, a gentler anti-aliasing and reconstruction filter and less hold droop.</li>
+<li>Real sampling with gates of width $\tau$ weights copy $k$ by $\frac\tau{T_e}\operatorname{sinc}(k\tau f_e)$; sample-and-hold multiplies the whole spectrum by $\operatorname{sinc}(f\tau)e^{-j\pi f\tau}$.</li>
+</ul>
+
+<h2 id="videos">Watch</h2>
+<p class="small">None of the two channels has a video on sampling itself. These two are the closest: the Fourier transform video explains the spectra that the copies are made of, and the Dirac delta video explains the impulses of the comb.</p>
+<a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY"><span class="tag">3B1B</span><b>But what is the Fourier Transform? A visual introduction</b><span>Reading a signal as a spectrum, the picture behind $S_e(f)$ and its copies.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=aPnBZG2y_UM"><span class="tag p">Parth G</span><b>The impossible function that's essential to theoretical physics: Dirac delta explained</b><span>The impulse and the sifting property used by the ideal sampler.</span></a>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://en.wikipedia.org/wiki/Nyquist%E2%80%93Shannon_sampling_theorem"><span class="tag r">Read</span><b>Nyquist–Shannon sampling theorem · Wikipedia</b><span>Statements, the interpolation formula and the history.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Aliasing"><span class="tag r">Read</span><b>Aliasing · Wikipedia</b><span>Many pictures: the wagon wheel, moiré patterns, audio aliasing.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Anti-aliasing_filter"><span class="tag r">Read</span><b>Anti-aliasing filter · Wikipedia</b><span>Why and how the filter before the ADC is designed.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Dirac_comb"><span class="tag r">Read</span><b>Dirac comb · Wikipedia</b><span>The comb and its self-similar Fourier transform.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Sinc_function"><span class="tag r">Read</span><b>Sinc function · Wikipedia</b><span>Properties of the interpolating function.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch3.htm"><span class="tag r">Read</span><b>ADC and DAC · The Scientist and Engineer's Guide to DSP, ch. 3</b><span>Sampling theorem, aliasing and the analog filters around the converters, in plain language.</span></a>
+<a class="vid" href="https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/"><span class="tag r">Course</span><b>MIT 6.003 Signals and Systems · MIT OpenCourseWare</b><span>Lectures on sampling, reconstruction and aliasing.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PI = Math.PI;
+// Demo 1: aliasing in time
+function drawAL(){
+ const f = +$('al-f').value, fe = +$('al-fe').value;
+ $('al-fo').textContent = f + ' Hz'; $('al-feo').textContent = fe + ' Hz';
+ const fa = Math.abs(f - Math.round(f/fe)*fe);
+ const ts = SP.range(0, 1, 900), tr = ts.map(t => [t, Math.cos(2*PI*f*t)]), al = ts.map(t => [t, Math.cos(2*PI*fa*t)]);
+ const dots = []; for (let k = 0; k/fe <= 1 + 1e-9; k++) dots.push([k/fe, Math.cos(2*PI*f*k/fe)]);
+ const ser = [{pts: tr, c: SP.css('--line'), w: 2.4}];
+ if (f > fe/2 && fa > 0) ser.push({pts: al, c: SP.css('--sky'), w: 2, dash: true});
+ ser.push({dots, c: '#ff2e7e', r: 4.5});
+ SP.plot($('al-t'), ser, {box: [0, 1, -1.25, 1.25], xt: [[0, '0'], [0.5, '0.5 s'], [1, '1 s']], yt: [[1, '1', 1], [-1, '−1', 1]]});
+ $('al-txt').textContent = f < fe/2
+  ? `f = ${f} Hz is below the Nyquist frequency fe/2 = ${fe/2} Hz: Shannon is satisfied, the samples follow the real signal.`
+  : f === fe/2 ? `f = fe/2 exactly: the borderline case, amplitude and phase become ambiguous.`
+  : `f = ${f} Hz is above fe/2 = ${fe/2} Hz: aliasing. The samples are identical to those of a ${fa} Hz cosine (dashed). Formula: |${f} − ${Math.round(f/fe)}×${fe}| = ${fa} Hz.`;
+}
+SP.live([$('al-t')], drawAL, [$('al-f'), $('al-fe')]);
+// Demo 2: spectrum copies
+function tri(f){ return Math.max(0, 1 - Math.abs(f)); }
+function drawSP(){
+ const fe = +$('sp-fe').value; $('sp-feo').textContent = fe.toFixed(1);
+ const fs = SP.range(-6, 6, 1200), series = [];
+ for (let n = -4; n <= 4; n++) series.push({pts: fs.map(f => [f, tri(f - n*fe)]), c: SP.css('--sky'), w: 6});
+ const sum = fs.map(f => { let s = 0; for (let n = -6; n <= 6; n++) s += tri(f - n*fe); return [f, s]; });
+ series.push({pts: [[fe/2, 0], [fe/2, 1.5]], c: SP.css('--line'), w: 1.5, dash: true}, {pts: [[-fe/2, 0], [-fe/2, 1.5]], c: SP.css('--line'), w: 1.5, dash: true});
+ series.push({pts: sum, c: '#ff2e7e', w: 2});
+ SP.plot($('sp-t'), series, {box: [-6, 6, 0, 1.6], xt: [[-6, '−6'], [-4, '−4', 1], [-2, '−2'], [0, '0'], [2, '2'], [4, '4', 1], [6, '6']], yt: [[1, '1']], xlab: 'f / f_M'});
+ $('sp-txt').textContent = fe > 2 ? `fe = ${fe.toFixed(1)} f_M > 2 f_M: the copies are separated by a gap of width ${(fe-2).toFixed(1)} f_M. A low-pass filter between f_M and fe − f_M = ${(fe-1).toFixed(1)} f_M recovers the signal.`
+  : fe === 2 ? 'fe = 2 f_M: the copies just touch (borderline).' : `fe = ${fe.toFixed(1)} f_M < 2 f_M: the copies overlap over a width ${(2-fe).toFixed(1)} f_M, aliasing. The pink curve is the sum and no longer matches the original triangle.`;
+}
+SP.live([$('sp-t')], drawSP, [$('sp-fe')]);
+// Demo 3: sinc reconstruction
+function drawRC(){
+ const fe = +$('rc-fe').value; $('rc-feo').textContent = fe + ' Hz';
+ const x = t => Math.cos(2*PI*t) + 0.5*Math.cos(2*PI*2.3*t + 0.7);
+ const T = 1/fe, K = Math.ceil(10*fe), samples = [];
+ for (let k = -K; k <= K + 2*fe; k++) samples.push([k*T, x(k*T)]);
+ const ts = SP.range(0, 2, 500), tr = [], rc = [];
+ for (const t of ts) {
+  let s = 0; for (const [tk, xk] of samples) s += xk*SP.sinc((t - tk)/T);
+  tr.push([t, x(t)]); rc.push([t, s]);
+ }
+ SP.plot($('rc-t'), [{pts: tr, c: SP.css('--line'), w: 3}, {pts: rc, c: '#ff2e7e', w: 2}, {dots: samples.filter(p => p[0] >= 0 && p[0] <= 2), c: SP.css('--sky'), r: 4}],
+  {box: [0, 2, -1.9, 1.9], xt: [[0, '0'], [1, '1 s'], [2, '2 s']], yt: [[1, '1', 1], [-1, '−1', 1]]});
+ $('rc-txt').textContent = fe > 4.6 ? `fe = ${fe} Hz > 4.6 Hz: the reconstruction matches the original (small ripple at the ends comes from truncating the infinite sum).`
+  : `fe = ${fe} Hz < 4.6 Hz: the 2.3 Hz component is aliased to ${Math.abs(2.3 - Math.round(2.3/fe)*fe).toFixed(2)} Hz. The pink curve is a different signal from the original.`;
+}
+SP.live([$('rc-t')], drawRC, [$('rc-fe')]);
+}
+</script>
+</body>
+</html>

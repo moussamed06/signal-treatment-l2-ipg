@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12 · Quantization and binary coding · Signal Processing, Explained</title>
+<meta name="description" content="Quantization and coding explained in English: quantization step, levels, rounding versus truncation, quantization noise p²/12, the 6.02N+1.76 dB rule derived, binary and Gray codes, base conversion, bipolar codes, ADC and DAC characteristics, bit rate, demos, practice problems and quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="12" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter III · Lesson 12 · Slides 71–74</p>
+ <h1>Quantization and binary coding</h1>
+ <p class="lede">Sampling made the time axis discrete. Quantization does the same to the amplitude axis, and coding writes each level as a binary number. Rounding always costs a small error: this lesson computes its power exactly, derives the famous "6 dB per bit" rule, and shows how numbers are written in binary and turned back into voltages.</p>
+ <div class="facts"><span><b>You need</b> Lesson 11 (sampling), Lesson 01 (power of a signal), Lesson 00 (integral of $x^2$, geometric series)</span><span><b>Time</b> about 80 min</span><span><b>Next</b> the digitization workshop</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<h2 id="quant">Quantization: definition (slide 71)</h2>
+<p>After sampling, each sample can still be any real number: an infinity of possible values. A memory has finite capacity, so <b>quantization</b> replaces the infinite set of amplitudes by a finite set of $N_q$ allowed values (the <b>levels</b>). If the levels are equally spaced, the quantization is <b>linear</b> (or uniform), and the distance between two consecutive levels is the <b>quantization step</b> $p$.</p>
+<p>At each sampling instant $nT_e$ the sample is replaced by the nearest allowed level. Notation (slide 71): $x(n)=x(nT_e)=x^*(t)$ is the sampled signal and $x_n$ (often with a bar or a star) is its quantized version. The device doing it is the ADC (<i>CAN</i>).</p>
+<div class="card key"><span class="t">Quantizer, in one formula</span>
+$$x_q=p\cdot\operatorname{round}\!\Big(\frac xp\Big)$$
+Round $x$ to the nearest multiple of $p$. Every input between $(k-\tfrac12)p$ and $(k+\tfrac12)p$ becomes the same output $kp$, so the input–output graph is a staircase of steps of height and width $p$.</div>
+
+<h2 id="adc">ADC characteristics (slide 72)</h2>
+<p>An $N$-bit converter produces one of $2^N$ binary codes. Its main parameters:</p>
+<ul>
+<li><b>Measurement range</b> (full scale, $V_{FS}$ or $\Delta V$): the span of analog voltages it can convert, e.g. 0–10 V or $\pm5$ V.</li>
+<li><b>Number of bits</b> $N$ and number of levels $N_q=2^N$.</li>
+<li><b>Step</b> or <b>resolution</b> (slide 72): the smallest variation of the signal that the ADC can detect, the voltage between two consecutive levels:</li>
+</ul>
+<div class="card key"><span class="t">Quantization step of an $N$-bit ADC</span>
+$$p=\frac{\text{measurement range}}{2^N}\qquad\text{also called the LSB (least significant bit) value}$$
+Slide 72's example: a 4-bit converter ($2^4=16$ levels) over a 10 V range has $p=\dfrac{10}{16}=0.625$ V.</div>
+<p>Two remarks. (1) Some data sheets define $p=\text{range}/(2^N-1)$, so that the first and last codes sit exactly at the ends of the range; the difference is negligible for $N\ge8$, and in this course we follow the slides, $p=\text{range}/2^N$. (2) With $p=\text{range}/2^N$ and codes $0,\dots,2^N-1$, the largest output is $(2^N-1)p=\text{range}-p$. An input above $\text{range}-p/2$ would need the code $2^N$, which does not exist, so it is <b>clipped</b> (saturated) to the top code.</p>
+<table class="stack"><thead><tr><th>ADC</th><th>Range</th><th>Levels</th><th>Step $p$</th></tr></thead><tbody>
+<tr><td>4 bits, slide 72</td><td>10 V</td><td>16</td><td>0.625 V</td></tr>
+<tr><td>8 bits</td><td>5 V</td><td>256</td><td>19.5 mV</td></tr>
+<tr><td>10 bits</td><td>5 V</td><td>1 024</td><td>4.88 mV</td></tr>
+<tr><td>12 bits</td><td>$\pm5$ V (10 V)</td><td>4 096</td><td>2.44 mV</td></tr>
+<tr><td>16 bits</td><td>$\pm5$ V (10 V)</td><td>65 536</td><td>0.153 mV</td></tr></tbody></table>
+
+<h2 id="round">Rounding or truncation?</h2>
+<p>An ADC can pick the level in two ways:</p>
+<ul>
+<li><b>Rounding</b> to the nearest level (the default in the slides): $x_q=p\operatorname{round}(x/p)$. The error $e=x_q-x$ lies in $[-p/2,+p/2]$ and averages to zero.</li>
+<li><b>Truncation</b> to the level below: $x_q=p\lfloor x/p\rfloor$. The error lies in $(-p,0]$: always negative, so there is a constant bias of $-p/2$ on average.</li>
+</ul>
+<p>Truncation is cheaper in hardware (just drop the lower bits), but its bias adds a small DC offset and, as we shall compute, 4 times more error power.</p>
+
+<h2 id="noise">Quantization error and its power</h2>
+<p>The quantization error is $e(t)=x_q(t)-x(t)$. For a signal that is busy (it crosses many levels from sample to sample) and does not clip, there is a standard model: <b>the error is uniformly distributed over one step</b>: all values in $[-p/2,p/2]$ are equally likely, and successive errors are unrelated, so the error behaves like a white noise added to the signal. This is the <b>quantization noise</b>.</p>
+<div class="card deriv"><span class="t">Power of the quantization noise: $\sigma_e^2=p^2/12$</span>
+<ol class="steps">
+<li><b>Density.</b> Uniform on $[-p/2,\,p/2]$ and the total probability is 1, so the density is $1/p$ there.</li>
+<li><b>Mean.</b> $\bar e=\frac1p\int_{-p/2}^{p/2}e\,de=\frac1p\Big[\frac{e^2}{2}\Big]_{-p/2}^{p/2}=0$ (an odd function over a symmetric interval, Lesson 00).</li>
+<li><b>Mean square</b> = power of the noise. Primitive: $\int e^2\,de=\frac{e^3}{3}$ (Lesson 00):
+$$\sigma_e^2=\frac1p\int_{-p/2}^{p/2}e^2\,de=\frac1p\Big[\frac{e^3}{3}\Big]_{-p/2}^{p/2}=\frac1{3p}\Big(\frac{p^3}{8}+\frac{p^3}{8}\Big)=\frac{p^2}{12}$$</li>
+<li><b>RMS value:</b> $\sigma_e=\dfrac p{\sqrt{12}}\approx0.289\,p$.</li>
+</ol></div>
+<div class="card deriv"><span class="t">Truncation: error power $p^2/3$ (including the bias)</span>
+Now $e$ is uniform on $[-p,0]$ with density $1/p$: mean $-p/2$ and mean square $\frac1p\int_{-p}^0e^2de=\frac1p\cdot\frac{p^3}{3}=\frac{p^2}{3}$. Its variance (fluctuating part) is $\frac{p^2}{3}-\frac{p^2}{4}=\frac{p^2}{12}$, the same as for rounding, plus a DC offset of $-p/2$. The total error power is $4$ times larger: $10\log_{10}4=6$ dB, equivalent to losing one bit.</div>
+<div class="card warn"><span class="t">When the model fails</span>The uniform-white model needs (1) the signal to cross many steps between samples, (2) no clipping and (3) a reasonable number of bits (at 1 or 2 bits the error is visibly correlated with the signal; the demo below shows it). A signal that is smaller than one step produces <i>no</i> output change at all. Adding a tiny random noise (<b>dither</b>) before the ADC restores the model and removes the "dead zone".</div>
+
+<h2 id="snr">The signal-to-noise ratio: 6.02 dB per bit</h2>
+<p>The <b>signal-to-quantization-noise ratio</b> is $\text{SNR}=P_{signal}/P_{noise}$, expressed in decibels as $10\log_{10}$ of the power ratio.</p>
+<div class="card deriv"><span class="t">SNR of an $N$-bit ADC for a full-scale sine</span>
+<ol class="steps">
+<li><b>Full-scale sine.</b> A bipolar range of width $V_{FS}=2^Np$ means the biggest sine fitting in the range has amplitude $A=V_{FS}/2=2^{N-1}p$.</li>
+<li><b>Signal power.</b> $P_s=A^2/2$ (Lesson 01) $=\dfrac{2^{2N-2}p^2}{2}=2^{2N-3}p^2$.</li>
+<li><b>Noise power.</b> $P_n=p^2/12$.</li>
+<li><b>Ratio.</b> $p^2$ cancels:
+$$\text{SNR}=\frac{2^{2N-3}p^2}{p^2/12}=12\cdot2^{2N-3}=\frac{12}{8}\,2^{2N}=1.5\cdot4^N$$</li>
+<li><b>In dB.</b> $10\log_{10}(1.5)=1.76$ and $10\log_{10}(4^N)=N\cdot10\log_{10}4=6.02\,N$:
+$$\boxed{\ \text{SNR}_{dB}=6.02\,N+1.76\ \text{dB}\ }$$</li>
+</ol></div>
+<table class="stack"><thead><tr><th>Bits $N$</th><th>SNR (full-scale sine)</th><th>Typical use</th></tr></thead><tbody>
+<tr><td>8</td><td>49.9 dB</td><td>telephone samples, old computer audio, small microcontrollers</td></tr>
+<tr><td>10</td><td>62.0 dB</td><td>many microcontroller ADCs</td></tr>
+<tr><td>12</td><td>74.0 dB</td><td>sensors, scopes</td></tr>
+<tr><td>16</td><td>98.1 dB</td><td>audio CD</td></tr>
+<tr><td>24</td><td>146.2 dB</td><td>studio audio converters (limited in practice by analog noise)</td></tr></tbody></table>
+<ul>
+<li><b>Each extra bit halves $p$</b>, which divides the noise power by 4 (6.02 dB) and the noise amplitude by 2.</li>
+<li><b>If the signal does not fill the range</b> you lose the same number of dB: for an amplitude $A$ (as a fraction $a=A/A_{FS}$ of full scale), $\text{SNR}=6.02N+1.76+20\log_{10}a$. A sine at one quarter of full scale loses $20\log_{10}4=12.04$ dB, i.e. two bits. This is why signals are amplified to fill the converter's range before conversion.</li>
+<li>For a signal uniformly spread across the whole range (not a sine) the signal power is $V_{FS}^2/12$, giving exactly $\text{SNR}=4^N$, that is $6.02N$ dB: the "+1.76" belongs to the sine's peak-to-RMS ratio.</li>
+</ul>
+<div class="card beyond"><span class="t">Over-sampling buys resolution</span>The noise power $p^2/12$ is spread roughly evenly from $-f_e/2$ to $f_e/2$ (white). If the signal occupies only $[-B,B]$, a digital low-pass filter that keeps only that band retains the fraction $2B/f_e$ of the noise: the in-band noise power becomes $\frac{p^2}{12}\cdot\frac{2B}{f_e}$, an SNR gain of $10\log_{10}\frac{f_e}{2B}$ dB. Every time $f_e$ is multiplied by 4 you gain 6.02 dB, one extra bit. This is how audio converters with few-bit quantizers at megahertz rates (sigma-delta) reach 24-bit-class precision.</div>
+
+<h2 id="demo">Demo: quantize a sine</h2>
+<p>Pick the number of bits, the amplitude (as a fraction of full scale) and the method. The top plot shows the signal (grey) and the quantized signal (pink); the bottom plot shows the error with the bounds $\pm p/2$. The measured SNR is computed from 20 000 points.</p>
+<div class="demo">
+ <p class="dt">Number of bits, error and SNR</p>
+ <div class="ctl"><label for="qz-n">Bits $N$ <input id="qz-n" type="range" min="1" max="8" step="1" value="3"><output id="qz-no">3</output></label>
+ <label for="qz-a">Amplitude <input id="qz-a" type="range" min="0.1" max="1" step="0.05" value="0.9"><output id="qz-ao">0.90</output></label>
+ <label for="qz-m">Method <select id="qz-m"><option value="r" selected>Rounding</option><option value="t">Truncation</option></select></label></div>
+ <div class="fig"><svg id="qz-t" role="img" aria-label="A sine wave and its quantized version"></svg></div>
+ <div class="legend"><span><i style="background:var(--line)"></i>signal</span><span><i style="background:#ff2e7e"></i>quantized signal</span></div>
+ <div class="fig short"><svg id="qz-e" role="img" aria-label="Quantization error with its bounds"></svg></div>
+ <p class="small" id="qz-txt"></p>
+</div>
+
+<h2 id="coding">Coding (slides 73–74)</h2>
+<p>Coding associates to each discrete level a code made of binary elements. In a digital circuit each wire carries one of two voltage states: low, coded <b>0</b>, or high, coded <b>1</b> (slide 73). That is <b>binary coding</b>. A <b>bit</b> (binary digit) is the smallest unit of information, 0 or 1.</p>
+<div class="card key"><span class="t">The fundamental law of bits</span>$n$ bits can represent $2^n$ different states. One bit: 2 states; two bits: $00,01,10,11$, i.e. 4; each extra bit doubles the number of states, because you can append a 0 or a 1 to every existing code.
+<p style="margin:6px 0 0">One <b>byte</b> (<i>octet</i>) is 8 bits: $2^8=256$ states. Prefixes: 1 kB $=1000$ bytes (SI) and 1 KiB $=1024$ bytes; same for MB/MiB.</p></div>
+<table class="stack"><thead><tr><th>$k$</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>12</th><th>16</th></tr></thead><tbody>
+<tr><td>$2^k$</td><td>1</td><td>2</td><td>4</td><td>8</td><td>16</td><td>32</td><td>64</td><td>128</td><td>256</td><td>512</td><td>1024</td><td>4096</td><td>65536</td></tr></tbody></table>
+
+<h3 id="base">Writing numbers in binary (slide 74)</h3>
+<p>Binary is a positional system exactly like decimal, with powers of 2 instead of powers of 10. A code $b_{n-1}\dots b_1b_0$ (each $b_i\in\{0,1\}$; $b_{n-1}$ is the <b>MSB</b>, most significant bit, and $b_0$ the <b>LSB</b>) stands for
+$$N=\sum_{i=0}^{n-1}b_i\,2^i=b_{n-1}2^{n-1}+\dots+b_12+b_0$$
+<div class="card ex"><span class="t">Binary to decimal: add the weights of the 1s</span>$1001_2=1\cdot2^3+0\cdot2^2+0\cdot2^1+1\cdot2^0=8+1=9$ (slide 74).<br>$10110101_2=128+32+16+4+1=181$ (weights 128, 64, 32, 16, 8, 4, 2, 1; the 1s are at 128, 32, 16, 4, 1).</div>
+<div class="card deriv"><span class="t">Decimal to binary: repeated division by 2</span>
+Write $N=b_{n-1}2^{n-1}+\dots+b_12+b_0$. Then $N=2\cdot(b_{n-1}2^{n-2}+\dots+b_1)+b_0$: dividing $N$ by 2, the <b>remainder is $b_0$</b> and the quotient is $b_{n-1}2^{n-2}+\dots+b_1$, whose own remainder when divided by 2 is $b_1$, and so on. So: divide repeatedly by 2, collect the remainders, and read them <b>from last to first</b>.
+<p>Example, $37$: $37=2\cdot18+1$; $18=2\cdot9+0$; $9=2\cdot4+1$; $4=2\cdot2+0$; $2=2\cdot1+0$; $1=2\cdot0+1$. Remainders from last to first: $100101_2$. Check: $32+4+1=37$ ✓.</p>
+<p>Fractions work with repeated <b>multiplication</b> by 2: the integer part that appears each time is the next bit. $0.625\to1.25$ (bit 1), $0.25\to0.5$ (bit 0), $0.5\to1.0$ (bit 1): $0.625=0.101_2$ ($\tfrac12+\tfrac18$) ✓.</p></div>
+<p>With a quantizer whose levels are $0,p,2p,\dots$ the code of a sample is just the binary form of its level number $k=\operatorname{round}(x/p)$, and the DAC rebuilds the voltage as $V=p\cdot k$. This is exactly the table of the slide 76 exercise: $0\to000$, $0.25\to001$, $0.5\to010$, … $1.75\to111$ with $p=0.25$ V.</p>
+
+<h3 id="dac">The DAC: from code to voltage</h3>
+<div class="card deriv"><span class="t">A DAC adds weighted bit contributions</span>
+With the bits $b_{N-1}\dots b_0$, the DAC output is
+$$V_{out}=p\sum_{i=0}^{N-1}b_i\,2^i=p\cdot k$$
+Each bit contributes $2^ip$: the LSB contributes $p$ and the MSB contributes $2^{N-1}p=\text{range}/2$. Slide 74's example: a 4-bit DAC with $p=0.5$ V and code DCBA $=1011$ gives $V=0.5\,(8+2+1)=5.5$ V. The maximum, $1111$, gives $0.5\cdot15=7.5$ V ($=\text{range}-p$ for a 8 V range). Inside the chip this is built with a network of resistors whose values are in the ratio $1:2:4:8\dots$ (or an R-2R ladder) so that each bit switches the right current.</div>
+<p>The DAC holds each voltage for one sampling period $T_e$, creating the staircase of Lesson 11, which a smoothing low-pass filter turns into a continuous signal.</p>
+
+<h3 id="gray">Natural binary or Gray code?</h3>
+<p>Natural binary has a weakness: neighbouring levels can differ in <b>many bits</b> at once. From 3 to 4, $011\to100$ changes all three bits. If the bits do not switch at exactly the same instant (position sensors, rotary encoders, asynchronous readings) a reader may catch an intermediate code such as $111$ or $000$ and get a huge error.</p>
+<div class="card deriv"><span class="t">Gray code: neighbours differ in one bit</span>
+The Gray code $g$ of a number with binary code $b$ is obtained with the bitwise exclusive-or (XOR) of $b$ with itself shifted one position right: $g=b\oplus(b\gg1)$. Back again, going from the MSB down: $b_{n-1}=g_{n-1}$ and $b_i=b_{i+1}\oplus g_i$.
+<p class="because">Why one bit only: adding 1 to a binary number flips a block of low bits $01\dots1\to10\dots0$. XOR-ing with the shifted copy turns that block of changes into a single change. Example $3\to4$: $011\oplus001=010$, and $100\oplus010=110$; these Gray codes differ in one bit only.</p></div>
+<table class="stack"><thead><tr><th>Level</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr></thead><tbody>
+<tr><td>Natural binary</td><td>000</td><td>001</td><td>010</td><td>011</td><td>100</td><td>101</td><td>110</td><td>111</td></tr>
+<tr><td>Gray</td><td>000</td><td>001</td><td>011</td><td>010</td><td>110</td><td>111</td><td>101</td><td>100</td></tr></tbody></table>
+<p>Gray code is used in absolute rotary encoders and some fast ADCs. Arithmetic is easier in natural binary, so most converters output natural (or offset/two's-complement) binary.</p>
+
+<h3 id="bipolar">Signals with both polarities: offset binary and two's complement</h3>
+<p>So far levels were $0,p,\dots$ (unipolar). For a bipolar range such as $-1$ to $+1$ V there are two usual conventions. With $N=3$, range 2 V, $p=0.25$ V:</p>
+<table class="stack"><thead><tr><th>Voltage</th><th>−1.00</th><th>−0.75</th><th>−0.50</th><th>−0.25</th><th>0</th><th>+0.25</th><th>+0.50</th><th>+0.75</th></tr></thead><tbody>
+<tr><td>Offset binary</td><td>000</td><td>001</td><td>010</td><td>011</td><td>100</td><td>101</td><td>110</td><td>111</td></tr>
+<tr><td>Two's complement</td><td>100</td><td>101</td><td>110</td><td>111</td><td>000</td><td>001</td><td>010</td><td>011</td></tr></tbody></table>
+<ul>
+<li><b>Offset binary:</b> code $=k+2^{N-1}$ where $k=V/p$ is the signed level number. The converter is just the unipolar one with the range shifted: $V=p\,(\text{code}-2^{N-1})$. Mid-code $100\dots0$ means 0 V.</li>
+<li><b>Two's complement:</b> negative numbers $-m$ are stored as $2^N-m$. It equals offset binary with the MSB inverted. Its advantage is that the processor adds and subtracts signed numbers with the same circuit as unsigned ones.</li>
+</ul>
+
+<h2 id="rate">Bit rate and memory</h2>
+<p>Each sample uses $N$ bits and there are $f_e$ samples per second, so the digital signal is a stream of</p>
+<div class="card key"><span class="t">Bit rate</span>$$R=N\,f_e\ \text{bit/s}\qquad\text{memory for a duration }T:\ \frac{N\,f_e\,T}{8}\ \text{bytes}$$ per channel (multiply by the number of channels).</div>
+<table class="stack"><thead><tr><th>System</th><th>$f_e$</th><th>$N$</th><th>Channels</th><th>Bit rate</th></tr></thead><tbody>
+<tr><td>Telephone</td><td>8 kHz</td><td>8</td><td>1</td><td>$8\cdot8000=64$ kbit/s</td></tr>
+<tr><td>Audio CD</td><td>44.1 kHz</td><td>16</td><td>2</td><td>$16\cdot44100\cdot2=1\,411\,200$ bit/s $\approx1.41$ Mbit/s</td></tr></tbody></table>
+<p>One minute of CD audio: $1\,411\,200\times60/8=10\,584\,000$ bytes $\approx10.6$ MB. Telephone uses only 8 bits per sample because it applies <b>non-uniform quantization</b> (companding: the $\mu$-law or A-law curve): small samples get finer steps than large ones, so quiet speech keeps a decent SNR with 8 bits instead of the 12 bits or so a uniform quantizer would need.</p>
+
+<h2 id="mistakes">Common mistakes</h2>
+<ul>
+<li>Computing the step as range$/(2^N-1)$ in an exam that follows the slides ($p=\text{range}/2^N$).</li>
+<li>Forgetting the saturation of the top code: a 3-bit ADC over 0–2 V cannot output 2 V, only $1.75$ V.</li>
+<li>Reading a binary number from the wrong end (the MSB is on the left) or forgetting that the division method gives remainders from LSB to MSB.</li>
+<li>Saying the error is at most $p$ with rounding: it is at most $p/2$ (and $p$ with truncation).</li>
+<li>Using $6.02N+1.76$ dB for any signal: it is for a full-scale sine; a weaker signal gets less.</li>
+<li>Mixing up the number of levels $2^N$ and the number of steps between the lowest and highest level, $2^N-1$.</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">A 4-bit ADC has a range of 10 V (slide 72). Give $p$ and the code of an input of 7.3 V (rounding). What voltage does the DAC give back and what is the error?</span><span class="show"></span></summary><div class="sol">
+<p>$p=10/16=0.625$ V. $7.3/0.625=11.68\to$ level $k=12$. Code: $12=8+4=1100_2$. DAC: $12\times0.625=7.5$ V. Error $=7.5-7.3=+0.2$ V, below the bound $p/2=0.3125$ V ✓.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Convert $10110101_2$ and $11001011_2$ to decimal, and $203$ and $0.8125$ to binary.</span><span class="show"></span></summary><div class="sol">
+<p>$10110101_2=128+32+16+4+1=181$. $11001011_2=128+64+8+2+1=203$ (so the third conversion is its inverse).</p>
+<p>$203$: $203=2\cdot101+1$; $101=2\cdot50+1$; $50=2\cdot25+0$; $25=2\cdot12+1$; $12=2\cdot6+0$; $6=2\cdot3+0$; $3=2\cdot1+1$; $1=2\cdot0+1$. Remainders last to first: $11001011_2$ ✓.</p>
+<p>$0.8125$: $\times2=1.625$ (bit 1); $0.625\times2=1.25$ (1); $0.25\times2=0.5$ (0); $0.5\times2=1.0$ (1). So $0.8125=0.1101_2$; check $\tfrac12+\tfrac14+\tfrac1{16}=0.8125$ ✓.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">A sensor outputs 0 to 5 V and we need to resolve changes of 1 mV. What is the minimum number of bits, and what is the actual step?</span><span class="show"></span></summary><div class="sol">
+<p>Need $p=5/2^N\le0.001$, so $2^N\ge5000$. $2^{12}=4096$ is not enough ($p=1.22$ mV); $2^{13}=8192$ is: $N=13$ bits, $p=5/8192=0.61$ mV.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">A 12-bit ADC converts $\pm5$ V. (a) Find $p$, the maximum rounding error and the RMS quantization noise. (b) Full-scale SNR. (c) SNR for a sine of amplitude 1.25 V. (d) Bits needed for 70 dB full-scale SNR.</span><span class="show"></span></summary><div class="sol">
+<p>(a) Range 10 V: $p=10/4096=2.441$ mV. Max error $p/2=1.22$ mV. RMS noise $p/\sqrt{12}=2.441/3.464=0.705$ mV.</p>
+<p>(b) $6.02\cdot12+1.76=74.0$ dB.</p>
+<p>(c) Amplitude fraction $a=1.25/5=0.25$: $74.0+20\log_{10}0.25=74.0-12.04=61.98$ dB (two bits lost).</p>
+<p>(d) $6.02N+1.76\ge70\Rightarrow N\ge\frac{68.24}{6.02}=11.34$: $N=12$ bits.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">A 4-bit unipolar ADC over 0–4 V ($p=0.25$ V, codes 0 to 15) receives the samples 0.30, 1.10, 2.45, 3.90, 3.00 V. Give each code, the DAC voltage and the error. What is special about 3.90 V?</span><span class="show"></span></summary><div class="sol">
+<table class="stack"><thead><tr><th>$x$ (V)</th><th>$x/p$</th><th>$k$</th><th>Code</th><th>$x_q$ (V)</th><th>$e=x_q-x$</th></tr></thead><tbody>
+<tr><td>0.30</td><td>1.2</td><td>1</td><td>0001</td><td>0.25</td><td>−0.05</td></tr>
+<tr><td>1.10</td><td>4.4</td><td>4</td><td>0100</td><td>1.00</td><td>−0.10</td></tr>
+<tr><td>2.45</td><td>9.8</td><td>10</td><td>1010</td><td>2.50</td><td>+0.05</td></tr>
+<tr><td>3.90</td><td>15.6</td><td>16 → 15</td><td>1111</td><td>3.75</td><td>−0.15</td></tr>
+<tr><td>3.00</td><td>12</td><td>12</td><td>1100</td><td>3.00</td><td>0</td></tr></tbody></table>
+<p>3.90 V rounds to level 16, which does not exist (the codes stop at $15=1111_2$). The converter <b>saturates</b> at $15p=3.75$ V, and the error ($-0.15$ V) exceeds $p/2=0.125$ V. Rule: the rounding error is at most $p/2$ only for inputs up to $\text{range}-p/2=3.875$ V; above that the converter clips.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">(a) Compare the bit rate of telephone speech (8 kHz, 8 bits) and CD (44.1 kHz, 16 bits, stereo). (b) How much memory does a 3-minute phone call need? (c) A 74-minute CD?</span><span class="show"></span></summary><div class="sol">
+<p>(a) Telephone: $8\cdot8000=64\,000$ bit/s. CD: $16\cdot44\,100\cdot2=1\,411\,200$ bit/s, about 22 times more.</p>
+<p>(b) $64\,000\times180=11\,520\,000$ bit $=1\,440\,000$ bytes $=1.44$ MB.</p>
+<p>(c) $74\times60=4440$ s; $1\,411\,200/8=176\,400$ bytes/s; $176\,400\times4440=783\,216\,000$ bytes $\approx783$ MB (about 747 MiB; a CD holds around 650–800 MB).</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">A 10-bit ADC converts 0–5 V. (a) Give the maximum error with rounding and with truncation. (b) What is the relative uncertainty of a reading of 1.000 V and of 50 mV? (c) What does this say about the signal's range?</span><span class="show"></span></summary><div class="sol">
+<p>(a) $p=5/1024=4.883$ mV. Rounding: $\pm p/2=\pm2.44$ mV. Truncation: between $-4.88$ mV and 0 (bias $-2.44$ mV on average).</p>
+<p>(b) At 1.000 V: $2.44/1000=0.24\%$. At 50 mV: $2.44/50=4.9\%$ (and the 50 mV signal spans only about 10 levels).</p>
+<p>(c) The absolute error is constant, so the relative error grows as the signal shrinks. Amplify weak signals so that they fill the ADC range (the SNR then improves dB for dB). For a full-scale sine, SNR $=6.02\cdot10+1.76=61.96$ dB.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">(a) Write the 3-bit Gray code of levels 0 to 7. (b) Convert the binary number $1001_2$ to Gray. (c) Convert the Gray number $1101$ back to binary. (d) Convert an 8-bit ADC result with offset binary code $10100011_2$ over $\pm2.5$ V into a voltage, and give the two's complement code for $-1.25$ V.</span><span class="show"></span></summary><div class="sol">
+<p>(a) $000,001,011,010,110,111,101,100$.</p>
+<p>(b) $1001\oplus0100=1101$.</p>
+<p>(c) $b_3=g_3=1$; $b_2=b_3\oplus g_2=1\oplus1=0$; $b_1=b_2\oplus g_1=0\oplus0=0$; $b_0=b_1\oplus g_0=0\oplus1=1$: $1001_2=9$ ✓ consistent with (b).</p>
+<p>(d) Range 5 V, $p=5/256=19.53$ mV. $10100011_2=163$, so $V=p(163-128)=35\times19.53=683.6$ mV. For $-1.25$ V: $k=-1.25/0.01953=-64$; two's complement code $256-64=192=11000000_2$ (and offset binary $128-64=64=01000000_2$).</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">You have a 12-bit ADC but need the precision of 14 bits on a slowly varying signal of bandwidth $B=1$ kHz. How fast must you sample, given the over-sampling gain $10\log_{10}(f_e/2B)$, and what do you do with the extra samples?</span><span class="show"></span></summary><div class="sol">
+<p>Two extra bits are worth $2\times6.02=12.04$ dB. So $10\log_{10}\frac{f_e}{2B}=12.04\Rightarrow\frac{f_e}{2B}=10^{1.204}=16$, i.e. $f_e=16\times2000=32$ kHz (the factor is $4^{\Delta N}=4^2=16$).</p>
+<p>Then average blocks of 16 consecutive samples (a low-pass filter followed by down-sampling by 16): the quantization noise, white and independent from sample to sample, is reduced by 16 in power, and you output 2 kHz samples with 14-bit precision. This only works if the quantization error is genuinely noise-like, which may require dither on a very smooth signal. Each extra bit costs a 4-fold increase in rate, so over-sampling is practical for 1–3 bits, not for 10.</p></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="2"><p class="qq">An 8-bit ADC has a 5.12 V range. What is the quantization step?</p><div class="opts"><button class="o">5 mV</button><button class="o">40 mV</button><button class="o">20 mV</button><button class="o">0.64 V</button></div><p class="why">$p=5.12/2^8=5.12/256=0.02$ V $=20$ mV.</p></div>
+ <div class="qz" data-a="0"><p class="qq">With rounding, the quantization error of a sample lies in…</p><div class="opts"><button class="o">$[-p/2,\ p/2]$</button><button class="o">$[0,\ p]$</button><button class="o">$[-p,\ p]$</button><button class="o">$[0,\ p/2]$</button></div><p class="why">The nearest level is never more than half a step away (unless the converter clips).</p></div>
+ <div class="qz" data-a="3"><p class="qq">What is the power of the quantization noise (rounding, uniform error)?</p><div class="opts"><button class="o">$p/2$</button><button class="o">$p^2/2$</button><button class="o">$p/12$</button><button class="o">$p^2/12$</button></div><p class="why">$\frac1p\int_{-p/2}^{p/2}e^2de=p^2/12$.</p></div>
+ <div class="qz" data-a="1"><p class="qq">You add 2 bits to an ADC. By how much does the SNR of a full-scale sine improve?</p><div class="opts"><button class="o">6 dB</button><button class="o">12 dB</button><button class="o">24 dB</button><button class="o">3 dB</button></div><p class="why">6.02 dB per bit, so about 12 dB for two bits.</p></div>
+ <div class="qz" data-a="2"><p class="qq">Which decimal number is $1011_2$?</p><div class="opts"><button class="o">13</button><button class="o">9</button><button class="o">11</button><button class="o">7</button></div><p class="why">$8+0+2+1=11$.</p></div>
+ <div class="qz" data-a="0"><p class="qq">What is the main advantage of Gray code?</p><div class="opts"><button class="o">Neighbouring values differ in a single bit</button><button class="o">It needs fewer bits than binary</button><button class="o">It makes addition faster</button><button class="o">It has no most significant bit</button></div><p class="why">That limits the error caused by bits changing at slightly different times.</p></div>
+ <div class="qz" data-a="3"><p class="qq">A mono signal sampled at 16 kHz with 12 bits has a bit rate of…</p><div class="opts"><button class="o">28 kbit/s</button><button class="o">128 kbit/s</button><button class="o">16 kbit/s</button><button class="o">192 kbit/s</button></div><p class="why">$R=N f_e=12\times16\,000=192\,000$ bit/s.</p></div>
+ <div class="qz" data-a="1"><p class="qq">A 3-bit ADC with range 0–2 V receives 1.95 V. What code does it output?</p><div class="opts"><button class="o">1000</button><button class="o">111</button><button class="o">110</button><button class="o">It cannot be converted</button></div><p class="why">$p=0.25$ V and $1.95/0.25=7.8\to8$, but the highest code is $7=111_2$ ($1.75$ V): the converter saturates.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Quantization replaces each sample by the nearest of $2^N$ levels spaced by $p=\text{range}/2^N$; the error is within $\pm p/2$ (rounding).</li>
+<li>Modelled as uniform error: noise power $p^2/12$, RMS $p/\sqrt{12}$; truncation has power $p^2/3$ and a bias.</li>
+<li>Full-scale sine: $\text{SNR}=6.02N+1.76$ dB. Six dB per bit; a smaller signal loses dB for dB; over-sampling by 4 gains one bit.</li>
+<li>$n$ bits give $2^n$ states; a byte has 8 bits and 256 states. Binary to decimal: add the weights of the 1s. Decimal to binary: repeated division by 2, remainders read backwards.</li>
+<li>DAC: $V=p\sum b_i2^i$. Gray code changes one bit per step; offset binary and two's complement handle signed voltages.</li>
+<li>Bit rate $R=N f_e$; memory $=Nf_eT/8$ bytes per channel.</li>
+</ul>
+
+<h2 id="demo2">Demo: code explorer</h2>
+<div class="demo">
+ <p class="dt">From a level to bits, Gray code and voltage</p>
+ <div class="ctl"><label for="cd-n">Bits $N$ <select id="cd-n"><option value="3">3</option><option value="4" selected>4</option><option value="8">8</option></select></label>
+ <label for="cd-k">Level $k$ <input id="cd-k" type="range" min="0" max="15" step="1" value="11"><output id="cd-ko">11</output></label></div>
+ <div class="fig short"><svg id="cd-t" role="img" aria-label="Transfer characteristic of the DAC with the selected level"></svg></div>
+ <p class="small" id="cd-txt" style="font-size:15px;color:inherit"></p>
+</div>
+
+<h2 id="videos">Watch</h2>
+<p class="small">Neither channel has a video on quantization or binary coding. The closest is the Fourier transform video, since the quantization noise of this lesson is a signal that is best understood through its spectrum (white, spread over all frequencies).</p>
+<a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY"><span class="tag">3B1B</span><b>But what is the Fourier Transform? A visual introduction</b><span>Reading any signal, including noise, as a spectrum.</span></a>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://en.wikipedia.org/wiki/Quantization_(signal_processing)"><span class="tag r">Read</span><b>Quantization (signal processing) · Wikipedia</b><span>Rounding and truncation, the $6.02N$ rule, dither, non-uniform quantization.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Analog-to-digital_converter"><span class="tag r">Read</span><b>Analog-to-digital converter · Wikipedia</b><span>Resolution, ADC architectures (flash, SAR, sigma-delta), errors.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Digital-to-analog_converter"><span class="tag r">Read</span><b>Digital-to-analog converter · Wikipedia</b><span>R-2R ladders, hold, reconstruction filters.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Binary_number"><span class="tag r">Read</span><b>Binary number · Wikipedia</b><span>Positional notation and conversions.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch3.htm"><span class="tag r">Read</span><b>ADC and DAC · The Scientist and Engineer's Guide to DSP, ch. 3</b><span>Quantization, signal-to-noise ratio and the analog filters around converters.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch2.htm"><span class="tag r">Read</span><b>Statistics, probability and noise · The Scientist and Engineer's Guide to DSP, ch. 2</b><span>Mean, variance and the uniform distribution behind $p^2/12$.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PI = Math.PI;
+// Demo 1: quantize a sine
+function drawQZ(){
+ const N = +$('qz-n').value, A = +$('qz-a').value, mode = $('qz-m').value;
+ $('qz-no').textContent = N; $('qz-ao').textContent = A.toFixed(2);
+ const p = 2/Math.pow(2, N), lo = -1, hi = 1 - p;
+ const q = x => { let v = mode === 'r' ? p*Math.round(x/p) : p*Math.floor(x/p); return Math.max(lo, Math.min(hi, v)); };
+ let sp = 0, np = 0, mean = 0; const M = 20000;
+ for (let i = 0; i < M; i++) { const x = A*Math.sin(2*PI*i*0.0137); const e = q(x) - x; sp += x*x; np += e*e; mean += e; }
+ sp /= M; np /= M; mean /= M;
+ const ts = SP.range(0, 2, 600), sg = [], qs = [], er = [];
+ for (const t of ts) { const x = A*Math.sin(2*PI*t), y = q(x); sg.push([t, x]); qs.push([t, y]); er.push([t, y - x]); }
+ SP.plot($('qz-t'), [{pts: sg, c: SP.css('--line'), w: 3}, {pts: qs, c: '#ff2e7e', w: 2}], {box: [0, 2, -1.15, 1.15], xt: [[0, '0'], [1, 'T'], [2, '2T']], yt: [[1, '1', 1], [-1, '−1', 1]]});
+ const eb = Math.max(p, 0.02)*1.2;
+ SP.plot($('qz-e'), [{pts: [[0, p/2], [2, p/2]], c: SP.css('--sky'), w: 1.5, dash: true}, {pts: [[0, -p/2], [2, -p/2]], c: SP.css('--sky'), w: 1.5, dash: true}, {pts: er, c: '#ff2e7e', w: 1.6}],
+  {box: [0, 2, -eb, eb], xt: [[0, '0'], [1, 'T'], [2, '2T']], ylab: 'error  (dashed: ±p/2)'});
+ const meas = 10*Math.log10(sp/np), theo = 6.02*N + 1.76 + 20*Math.log10(A);
+ $('qz-txt').textContent = `Step p = 2/2^${N} = ${p.toFixed(4)} (full-scale range −1 to +1). Measured SNR = ${meas.toFixed(1)} dB. ` + (mode === 'r' ? `Formula 6.02N + 1.76 + 20·log10(A) = ${theo.toFixed(1)} dB.` : `For truncation the error has a bias of about ${mean.toFixed(3)} and 4 times the power: expect about 6 dB below ${theo.toFixed(1)} dB.`) + (N <= 2 ? ' At so few bits the error is clearly correlated with the signal, so the formula is only a rough guide.' : '') + (A < 0.3 && N <= 3 ? ' The signal is only a few steps tall.' : '');
+}
+SP.live([$('qz-t'), $('qz-e')], drawQZ, [$('qz-n'), $('qz-a'), $('qz-m')]);
+$('qz-m').addEventListener('change', drawQZ);
+// Demo 2: code explorer
+function drawCD(){
+ const N = +$('cd-n').value, K = Math.pow(2, N), kin = $('cd-k');
+ kin.max = K - 1; if (+kin.value > K - 1) kin.value = K - 1;
+ const k = +kin.value; $('cd-ko').textContent = k;
+ const R = 10, p = R/K, bin = k.toString(2).padStart(N, '0'), g = (k ^ (k >> 1)).toString(2).padStart(N, '0');
+ const st = []; for (let i = 0; i < K; i++) st.push([i, i*p]);
+ SP.plot($('cd-t'), [{step: st, dx: 1, c: SP.css('--sky'), w: K > 16 ? 1.5 : 2.4}, {dots: [[k, k*p]], c: '#ff2e7e', r: 6}], {box: [-0.5, K, 0, R], xt: [[0, '0'], [K - 1, String(K - 1)]], yt: [[R/2, '5 V', 1], [R, '10 V', 1]], xlab: 'level k'});
+ let w = ''; for (let i = N - 1; i >= 0; i--) w += (i < 7 ? 2**i : '…') + (i ? ' · ' : '');
+ $('cd-txt').innerHTML = `Range 10 V, N = ${N} bits: p = 10/${K} = ${p.toFixed(4)} V.<br>Level k = <b>${k}</b> &nbsp;→&nbsp; natural binary <b>${bin}</b> (weights ${w}) &nbsp;→&nbsp; Gray <b>${g}</b> &nbsp;→&nbsp; DAC voltage p·k = <b>${(k*p).toFixed(4)} V</b>. Offset-binary reading for a ±5 V range: ${(k*p - R/2).toFixed(4)} V.`;
+}
+SP.live([$('cd-t')], drawCD, [$('cd-k')]);
+$('cd-n').addEventListener('change', drawCD);
+}
+</script>
+</body>
+</html>

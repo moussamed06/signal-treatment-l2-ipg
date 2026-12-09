@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 · Amplitude modulation · Signal Processing, Explained</title>
+<meta name="description" content="Amplitude modulation explained in English: why we modulate, DSB-SC and AM with carrier, spectra, modulation index, power efficiency, coherent and envelope demodulation, a short look at FM, practice problems and quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="10" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter II · Lesson 10 · Slides 57–61</p>
+ <h1>Amplitude modulation</h1>
+ <p class="lede">A voice at 1 kHz cannot be broadcast directly: the antenna would be hundreds of kilometres long. Modulation multiplies the message by a fast sinusoid so that its spectrum moves to a frequency where antennas are small and many stations can share the air. This lesson derives how, and how to get the message back.</p>
+ <div class="facts"><span><b>You need</b> Lesson 00 (product-to-sum identities), Lesson 04 (frequency-shift property), Lesson 09 (low-pass filter)</span><span><b>Time</b> about 75 min</span><span><b>Next</b> sampling</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<h2 id="why">Why modulate? (slide 57)</h2>
+<p>Two practical facts force every radio, television and telephone link to use modulation.</p>
+<p><b>1. Antenna size.</b> An antenna radiates efficiently only if its length is comparable to the wavelength of the signal, typically half of it (a quarter for a simple whip antenna over a ground plane). The wavelength is $\lambda=c/f$ with $c=3\times10^8$ m/s.</p>
+<table class="stack"><thead><tr><th>Signal</th><th>Frequency</th><th>Wavelength $\lambda$</th><th>Half-wave antenna $\lambda/2$</th></tr></thead><tbody>
+<tr><td>Audio tone, unmodulated</td><td>1 kHz</td><td>$3\times10^8/10^3=300$ km</td><td>150 km</td></tr>
+<tr><td>AM radio carrier</td><td>1 MHz</td><td>300 m</td><td>150 m (in practice a tall mast, often a quarter wave)</td></tr>
+<tr><td>FM radio carrier</td><td>100 MHz</td><td>3 m</td><td>1.5 m</td></tr>
+<tr><td>Mobile phone carrier</td><td>1 GHz</td><td>0.3 m</td><td>15 cm</td></tr></tbody></table>
+<p>So the slides' aim is exact: use a high-frequency signal to carry the message so that antennas shrink to reasonable proportions. Modulation <b>translates the spectrum</b> of a low-frequency (LF, "baseband") signal to high frequencies (HF).</p>
+<p><b>2. Sharing the channel.</b> Air (or a cable) is one channel. If every station sent its audio at 20 Hz–20 kHz, all stations would add up on top of each other and no receiver could separate them. If each station shifts its audio to a different carrier frequency, their spectra sit side by side and a receiver picks one by <b>filtering</b> around the carrier it wants. This is <b>frequency-division multiplexing</b>: a 1 MHz wide band with stations 10 kHz apart holds $1\,000\,000/10\,000=100$ stations.</p>
+<div class="card intuition"><span class="t">A modulator cannot be a filter</span>An LTI system never creates a frequency that was not already in its input (Lesson 05: a sinusoid in gives a sinusoid of the same frequency out). To move a spectrum we need new frequencies, so the modulator must be <b>time-varying</b> (or nonlinear). The simplest such device is a plain multiplier: output = message × carrier.</div>
+
+<h2 id="vocab">Carrier, message, modulation (slide 58)</h2>
+<ul>
+<li>The <b>carrier</b> (<i>porteuse</i>) is the HF sinusoid that transports the message: $s_p(t)=U_p\cos(\omega_pt+\varphi)$, with $\omega_p=2\pi f_p$ much larger than any frequency in the message.</li>
+<li>The <b>message</b> or <b>modulating signal</b> (<i>modulant</i>) is $m(t)$ (called $x(t)$ in some books), with highest frequency $B$ (its bandwidth).</li>
+<li>A sinusoid has only three parameters: amplitude $U_p$, frequency $f_p$ and phase $\varphi$. Frequency and phase are both parts of the angle $\omega_pt+\varphi$, so there are two families: <b>amplitude modulation</b> (AM) varies $U_p$; <b>angular modulation</b> (phase modulation PM, frequency modulation FM) varies the angle.</li>
+<li><b>Demodulation</b> is the inverse operation: rebuild $m(t)$ from the modulated signal. A modulation scheme is judged by how easy the demodulation is and by its immunity to noise.</li>
+</ul>
+
+<h2 id="shift">The tool: multiplying by a carrier shifts the spectrum</h2>
+<p>Everything in AM follows from one property of the Fourier transform (Lesson 04): multiplying by $e^{j2\pi f_pt}$ shifts the spectrum by $f_p$.</p>
+<div class="card deriv"><span class="t">Multiplying by a cosine: $m(t)\cos(2\pi f_pt)$</span>
+Let $M(f)=\int m(t)e^{-j2\pi ft}dt$. For the complex exponential:
+$$\mathrm{TF}\big[m(t)e^{j2\pi f_pt}\big]=\int m(t)\,e^{-j2\pi(f-f_p)t}\,dt=M(f-f_p)$$
+<p class="because">The two exponentials multiply into one: $e^{j2\pi f_pt}e^{-j2\pi ft}=e^{-j2\pi(f-f_p)t}$. The integral is then the definition of $M$ evaluated at the frequency $f-f_p$. No primitive is needed; see Lesson 00 for Euler's formula.</p>
+Now write the carrier with Euler, $\cos x=\frac12(e^{jx}+e^{-jx})$, and use linearity:
+$$m(t)\cos(2\pi f_pt)=\tfrac12m(t)e^{j2\pi f_pt}+\tfrac12m(t)e^{-j2\pi f_pt}$$
+$$\mathrm{TF}\big[m(t)\cos(2\pi f_pt)\big]=\tfrac12M(f-f_p)+\tfrac12M(f+f_p)$$
+</div>
+<div class="card key"><span class="t">Frequency-shift (modulation) property</span>
+$$m(t)\cos(2\pi f_pt)\ \longleftrightarrow\ \tfrac12\big[M(f-f_p)+M(f+f_p)\big]$$
+The spectrum of $m$ is copied twice, centred on $+f_p$ and $-f_p$, each copy at half height. If $M$ occupies $[-B,B]$, the new spectrum occupies $[f_p-B,f_p+B]$ and its mirror image. Provided $f_p\gt B$ the copies do not overlap.</div>
+
+<h2 id="dsbsc">AM with suppressed carrier, tone message (slides 59–61)</h2>
+<p>The slides call the product $s_m(t)=m(t)\cdot s_p(t)$ <b>amplitude modulation</b>. Books name it <b>DSB-SC</b>: double-sideband, suppressed carrier (we will see why in a moment). Take a sinusoidal message $m(t)=U_m\cos(\omega_mt)$ and carrier $U_p\cos(\omega_pt)$.</p>
+<div class="card deriv"><span class="t">Time signal and spectrum of the tone-modulated carrier</span>
+<ol class="steps">
+<li><b>Product.</b> $s_m(t)=U_mU_p\cos(\omega_mt)\cos(\omega_pt)$.</li>
+<li><b>Product-to-sum</b> (Lesson 00): $\cos A\cos B=\frac12[\cos(A-B)+\cos(A+B)]$ with $A=\omega_pt$, $B=\omega_mt$:
+$$s_m(t)=\frac{U_mU_p}{2}\Big[\cos\big((\omega_p-\omega_m)t\big)+\cos\big((\omega_p+\omega_m)t\big)\Big]$$
+No component remains at $\omega_p$: the carrier is <b>suppressed</b>. Two new frequencies appear, the <b>lower</b> and <b>upper sideband</b> $f_p\mp f_m$.</li>
+<li><b>Amplitude.</b> Since $|\cos\omega_mt|\le1$, the signal oscillates at $f_p$ inside the envelope $\pm U_mU_p$ (slide 59: "amplitude between $+U_mU_p$ and $-U_mU_p$"). Notice the envelope is $U_mU_p\cos\omega_mt$, which changes sign: the carrier's phase flips by $180^\circ$ each time the message crosses zero.</li>
+<li><b>Spectrum.</b> A cosine of amplitude $a$ and frequency $f_0$ has two Diracs of weight $a/2$ at $\pm f_0$. Each cosine above has $a=U_mU_p/2$, so each Dirac has weight $U_mU_p/4$:
+$$S_m(f)=\frac{U_mU_p}{4}\Big[\delta(f-f_p+f_m)+\delta(f-f_p-f_m)+\delta(f+f_p-f_m)+\delta(f+f_p+f_m)\Big]$$
+Four lines, at $\pm(f_p-f_m)$ and $\pm(f_p+f_m)$.</li>
+<li><b>Check with the shift property.</b> $M(f)=\frac{U_m}{2}[\delta(f-f_m)+\delta(f+f_m)]$. Shifting by $\pm f_p$ and halving gives $\frac12\cdot\frac{U_m}{2}$ per line, times the carrier amplitude $U_p$: $\frac{U_mU_p}{4}$ ✓.</li>
+</ol></div>
+<div class="card key"><span class="t">Bandwidth (slide 61)</span>To transmit a message of highest frequency $f_m$ (or $B$ in general), AM needs a bandwidth of $2f_m$ (or $2B$): the message is copied above <i>and</i> below the carrier. The upper sideband alone carries all the information (this is the idea of single-sideband, SSB), but needs more complex circuits.</div>
+<p>For a general message the same two steps apply: the spectrum $M(f)$ is shifted to $\pm f_p$ and scaled by $\tfrac12U_p$. The part of the shifted copy above $f_p$ is the upper sideband; the mirror part below is the lower sideband.</p>
+
+<h2 id="am">AM with carrier ("conventional AM", beyond the slides)</h2>
+<p>DSB-SC is efficient in power but needs a receiver that reproduces the carrier exactly (see coherent demodulation below). Broadcast AM instead <b>adds a strong carrier</b> to the message so that a very simple receiver, the envelope detector, can recover it.</p>
+<div class="card deriv"><span class="t">AM with carrier, tone message</span>
+Make the amplitude $U_p[1+m\cos(\omega_mt)]$ instead of $U_pm\cos\omega_mt$. The number $m$ is the <b>modulation index</b> (or depth). Then
+$$s(t)=U_p\big[1+m\cos(\omega_mt)\big]\cos(\omega_pt)=U_p\cos(\omega_pt)+mU_p\cos(\omega_mt)\cos(\omega_pt)$$
+Apply product-to-sum to the second term exactly as above:
+$$s(t)=U_p\cos(\omega_pt)+\frac{mU_p}{2}\cos\big((\omega_p-\omega_m)t\big)+\frac{mU_p}{2}\cos\big((\omega_p+\omega_m)t\big)$$
+Three frequencies: the <b>carrier</b> at $f_p$ (amplitude $U_p$) and two <b>sidebands</b> at $f_p\pm f_m$ (amplitude $mU_p/2$ each). The spectrum is the DSB-SC one plus a pair of Diracs of weight $U_p/2$ at $\pm f_p$. The bandwidth is still $2f_m$.
+</div>
+<h3 id="index">Reading the modulation index from a scope trace</h3>
+<div class="card deriv"><span class="t">$m=\dfrac{A_{max}-A_{min}}{A_{max}+A_{min}}$</span>
+The envelope is $E(t)=U_p[1+m\cos\omega_mt]$, with maximum $A_{max}=U_p(1+m)$ and minimum $A_{min}=U_p(1-m)$ (for $m\le1$). Adding and subtracting:
+$$A_{max}+A_{min}=2U_p,\qquad A_{max}-A_{min}=2mU_p\ \Rightarrow\ m=\frac{A_{max}-A_{min}}{A_{max}+A_{min}},\quad U_p=\frac{A_{max}+A_{min}}{2}$$
+$m=U_m/U_p$ is the ratio of message amplitude to carrier amplitude.</div>
+<div class="card warn"><span class="t">Overmodulation ($m\gt1$)</span>If $m\gt1$, the factor $1+m\cos\omega_mt$ becomes negative for part of the cycle. The envelope then no longer follows the message: the carrier phase flips and the envelope detector outputs $|1+m\cos\omega_mt|$, a distorted signal. A scope shows the envelope pinching to zero at $m=1$ (100% modulation) and crossing over for $m\gt1$. Transmitters keep $m\le1$ (often 0.3–0.8 on average speech).</div>
+
+<h2 id="power">Power and efficiency</h2>
+<p>The carrier carries no information, but it uses power. How much is wasted?</p>
+<div class="card deriv"><span class="t">Power of AM with carrier (tone message, into a 1 Ω load)</span>
+A sinusoid of amplitude $a$ has mean power $a^2/2$ (Lesson 01). Component by component:
+$$P_{carrier}=\frac{U_p^2}{2},\qquad P_{each\ sideband}=\frac12\Big(\frac{mU_p}{2}\Big)^2=\frac{m^2U_p^2}{8},\qquad P_{sidebands}=\frac{m^2U_p^2}{4}$$
+<p class="because">Frequencies are different, so the powers add (orthogonality, as in Parseval for Fourier series, Lesson 03).</p>
+$$P_{total}=\frac{U_p^2}{2}\Big(1+\frac{m^2}{2}\Big)$$
+The <b>efficiency</b> is the fraction of the power that sits in the sidebands (the part carrying the message):
+$$\eta=\frac{P_{sidebands}}{P_{total}}=\frac{m^2/2}{1+m^2/2}=\frac{m^2}{2+m^2}$$
+</div>
+<table class="stack"><thead><tr><th>$m$</th><th>$\eta=m^2/(2+m^2)$</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>0.3</td><td>4.3%</td><td>typical speech peaks: almost everything is carrier</td></tr>
+<tr><td>0.5</td><td>11.1%</td><td></td></tr>
+<tr><td>1</td><td>33.3% (the maximum)</td><td>two thirds of the power is carrier</td></tr></tbody></table>
+<p>This is the price of simplicity. A broadcast transmitter radiates a strong carrier so that millions of cheap receivers (an envelope detector is a diode, a resistor and a capacitor) can work. A point-to-point link with expensive receivers can suppress the carrier and save power.</p>
+
+<h2 id="demo">Demo: AM waveform and spectrum</h2>
+<p>The carrier is drawn at 12 times the message frequency (a real one would be thousands of times faster). Raise $m$ above 1 to see overmodulation. Switch to DSB-SC to see the carrier line disappear and the phase flips at each zero of the message.</p>
+<div class="demo">
+ <p class="dt">Modulation index and sidebands</p>
+ <div class="ctl"><label for="am-type">Type <select id="am-type"><option value="am" selected>AM with carrier</option><option value="dsb">DSB-SC (no carrier)</option></select></label>
+ <label for="am-m">Index $m$ <input id="am-m" type="range" min="0" max="1.5" step="0.05" value="0.6"><output id="am-mo">0.60</output></label></div>
+ <div class="fig"><svg id="am-t" role="img" aria-label="Amplitude-modulated carrier with its envelope"></svg></div>
+ <div class="legend"><span><i style="background:#ff2e7e"></i>modulated signal</span><span><i style="background:var(--sky)"></i>envelope</span></div>
+ <div class="fig short"><svg id="am-s" role="img" aria-label="One-sided amplitude spectrum of the modulated signal"></svg></div>
+ <p class="small" id="am-txt"></p>
+</div>
+
+<h2 id="demod">Coherent demodulation (slide 61)</h2>
+<p>The slides say: multiply the modulated signal by the carrier again, to shift the spectrum back, then isolate the message with a filter. Here is why it works, in both domains.</p>
+<div class="card deriv"><span class="t">Coherent (synchronous) demodulation of DSB-SC</span>
+Receive $s_m(t)=m(t)\cos(\omega_pt)$ (any message $m$, unit carrier amplitude). Multiply by a local copy of the carrier, $\cos(\omega_pt)$:
+$$y(t)=m(t)\cos^2(\omega_pt)=m(t)\,\frac{1+\cos(2\omega_pt)}{2}=\frac{m(t)}{2}+\frac{m(t)}{2}\cos(2\omega_pt)$$
+<p class="because">Used the double-angle identity $\cos^2x=\frac12(1+\cos2x)$ (Lesson 00).</p>
+The first term is the message, back at baseband. The second is the message modulating a carrier at $2f_p$: it is far away in frequency. A low-pass filter with cutoff between $B$ and $2f_p-B$ removes it, leaving
+$$y_{LP}(t)=\tfrac12m(t)$$
+<b>Frequency picture.</b> $S_m(f)=\frac12[M(f-f_p)+M(f+f_p)]$. Multiplying by $\cos\omega_pt$ shifts again by $\pm f_p$ and halves:
+$$Y(f)=\tfrac14M(f-2f_p)+\tfrac12M(f)+\tfrac14M(f+2f_p)$$
+The middle copy is the message; the outer copies are at $\pm2f_p$ and are filtered out.</div>
+<div class="card deriv"><span class="t">What if the local oscillator is off? Phase error $\theta$ and frequency error $\Delta\omega$</span>
+Multiply instead by $\cos(\omega_pt+\theta)$ and use $\cos A\cos B=\frac12[\cos(A-B)+\cos(A+B)]$ with $A=\omega_pt$, $B=\omega_pt+\theta$:
+$$m(t)\cos(\omega_pt)\cos(\omega_pt+\theta)=\frac{m(t)}{2}\Big[\cos\theta+\cos(2\omega_pt+\theta)\Big]\ \xrightarrow{\ \text{low-pass}\ }\ \frac{\cos\theta}{2}\,m(t)$$
+A constant phase error just scales the output by $\cos\theta$: at $\theta=60^\circ$ the amplitude is halved, at $\theta=90^\circ$ (quadrature) the output is zero. If the oscillator frequency is off by $\Delta\omega$, $\theta=\Delta\omega\,t$ grows with time and the output becomes $\frac12m(t)\cos(\Delta\omega\,t)$: the sound swells and fades at the beat frequency $\Delta f$. Real receivers therefore need to <b>synchronise</b> their oscillator with the carrier (a phase-locked loop), which is why DSB-SC is "coherent".</div>
+
+<h2 id="envelope">Envelope detection</h2>
+<p>For AM with carrier ($m\le1$) the message sits in the envelope $E(t)=U_p[1+m(t)]\ge0$, which can be read directly. An <b>envelope detector</b> is a diode feeding an RC parallel circuit: the diode charges the capacitor to the peaks of the carrier; between peaks the capacitor discharges through $R$ as $e^{-t/RC}$. The output follows the envelope if the time constant $RC$ is tuned between two limits.</p>
+<div class="card deriv"><span class="t">Choosing $RC$</span>
+<ol class="steps">
+<li><b>Lower limit.</b> Between two carrier peaks (period $1/f_p$) the capacitor must not droop much, or the output is a saw-tooth ripple at $f_p$. So $RC\gg1/f_p$.</li>
+<li><b>Upper limit.</b> When the envelope falls, the capacitor must be able to follow it. The discharge curve starting at the value $E$ has slope $-E/RC$ (derivative of $Ee^{-t/RC}$ at $t=0$). The envelope itself falls at rate $|E'(t)|=U_pm\omega_m\sin\omega_mt$. We need discharge at least as fast as the envelope falls:
+$$\frac{E(t)}{RC}\ge|E'(t)|\iff\frac1{RC}\ge\omega_m\frac{m\sin\theta}{1+m\cos\theta},\qquad\theta=\omega_mt$$</li>
+<li><b>Worst case.</b> Maximise $g(\theta)=\frac{m\sin\theta}{1+m\cos\theta}$. Setting $g'=0$: $m\cos\theta(1+m\cos\theta)+m^2\sin^2\theta=m\cos\theta+m^2=0$, so $\cos\theta=-m$ and $\sin\theta=\sqrt{1-m^2}$. Then $g_{max}=\frac{m\sqrt{1-m^2}}{1-m^2}=\frac{m}{\sqrt{1-m^2}}$.</li>
+<li><b>Result:</b>
+$$\frac1{f_p}\ll RC\le\frac{\sqrt{1-m^2}}{m\,\omega_m}$$
+For $m\to1$ the upper limit goes to 0: a deeply modulated signal needs a fast detector. If $RC$ is too large the output shows <b>diagonal clipping</b>: it falls along the exponential while the envelope has already dropped below it.</li>
+</ol>
+Numbers: $f_m=5$ kHz, $m=0.5$: $RC\le\frac{0.866}{0.5\cdot2\pi\cdot5000}=55\ \mu$s. With a 1 MHz carrier, $1/f_p=1\ \mu$s, so any $RC$ from about 10 µs to 55 µs works.</div>
+<div class="card warn"><span class="t">DSB-SC cannot use an envelope detector</span>For DSB-SC the envelope is $|m(t)|$, which loses the sign of the message (the information is in the phase flips). That is why DSB-SC needs coherent demodulation and AM with carrier does not.</div>
+<div class="demo">
+ <p class="dt">Envelope detector: when does it fail?</p>
+ <p class="small" style="margin:2px 0">Time unit: one message period. The carrier is drawn at 20 times the message frequency. Increase $RC$ past the limit and watch the output stop following the falling envelope.</p>
+ <div class="ctl"><label for="ed-m">Index $m$ <input id="ed-m" type="range" min="0.2" max="0.95" step="0.05" value="0.6"><output id="ed-mo">0.60</output></label>
+ <label for="ed-rc">$RC$ <input id="ed-rc" type="range" min="0.01" max="0.6" step="0.005" value="0.1"><output id="ed-rco">0.100</output></label></div>
+ <div class="fig tall"><svg id="ed-t" role="img" aria-label="Envelope detector output compared with the true envelope"></svg></div>
+ <div class="legend"><span><i style="background:var(--line)"></i>received AM signal</span><span><i style="background:var(--sky)"></i>true envelope</span><span><i style="background:#ff2e7e"></i>detector output</span></div>
+ <p class="small" id="ed-txt"></p>
+</div>
+
+<h2 id="angle">A glimpse of angle modulation: PM and FM</h2>
+<div class="card beyond"><span class="t">Frequency modulation in one page</span>
+Write the carrier as $U_p\cos\Theta(t)$ with $\Theta(t)=\omega_pt+\varphi(t)$. The <b>instantaneous frequency</b> is $f_i=\frac1{2\pi}\frac{d\Theta}{dt}$.
+<ul>
+<li><b>PM:</b> $\varphi(t)=k_p\,m(t)$; the phase follows the message.</li>
+<li><b>FM:</b> $f_i(t)=f_p+k_f\,m(t)$; the frequency follows the message. Integrating, $\varphi(t)=2\pi k_f\int m(t)dt$.</li>
+</ul>
+For a tone $m=\cos\omega_mt$, the peak frequency deviation is $\Delta f=k_f$ and
+$$\varphi(t)=2\pi\Delta f\int\cos(\omega_mt)\,dt=2\pi\Delta f\,\frac{\sin\omega_mt}{\omega_m}=\beta\sin(\omega_mt),\qquad\beta=\frac{\Delta f}{f_m}$$
+$$s(t)=U_p\cos\big(\omega_pt+\beta\sin\omega_mt\big)$$
+$\beta$ is the <b>modulation index</b> of FM. Unlike AM, the spectrum has (in theory) infinitely many sidebands at $f_p\pm nf_m$, but nearly all the power lies within <b>Carson's rule</b> bandwidth
+$$B_{FM}\approx2(\Delta f+f_m)=2f_m(\beta+1)$$
+Broadcast FM uses $\Delta f=75$ kHz and audio up to $f_m=15$ kHz: $\beta=5$, $B\approx2(75+15)=180$ kHz (stations are spaced 200 kHz apart), far more than the 10 kHz of an AM station. The reward: the amplitude of an FM signal is constant, so amplitude noise (lightning, motors) can be clipped away by the receiver. FM trades <b>bandwidth for noise immunity</b>, which is the quality criterion the slides mention.</div>
+
+<h2 id="examples">Worked example with numbers</h2>
+<div class="card ex"><span class="t">An AM station</span>A transmitter sends $s(t)=20\big[1+0.8\cos(2\pi\cdot3000\,t)\big]\cos(2\pi\cdot810\,000\,t)$ volts.
+<ol class="steps">
+<li><b>Read off.</b> $U_p=20$ V, $m=0.8$, $f_m=3$ kHz, $f_p=810$ kHz.</li>
+<li><b>Envelope extremes.</b> $A_{max}=20(1.8)=36$ V, $A_{min}=20(0.2)=4$ V. Check: $\frac{36-4}{36+4}=0.8$ ✓.</li>
+<li><b>Lines of the spectrum.</b> Carrier at 810 kHz, amplitude 20 V (Dirac weight 10 at $\pm810$ kHz). Sidebands at 807 kHz and 813 kHz, amplitude $mU_p/2=8$ V each (weight 4).</li>
+<li><b>Bandwidth.</b> $2f_m=6$ kHz: from 807 to 813 kHz.</li>
+<li><b>Power into 1 Ω.</b> Carrier $20^2/2=200$ W. Sidebands: $2\times\frac{8^2}{2}=64$ W. Total 264 W. Efficiency $64/264=24.2\%$; formula: $\frac{0.64}{2.64}=24.2\%$ ✓.</li>
+<li><b>Detector.</b> $RC\le\frac{\sqrt{1-0.64}}{0.8\cdot2\pi\cdot3000}=\frac{0.6}{15\,080}=39.8\ \mu$s, and $\gg1/f_p=1.2\ \mu$s. Choose about 15 µs, for example $R=10$ kΩ and $C=1.5$ nF.</li>
+</ol></div>
+
+<h2 id="mistakes">Common mistakes</h2>
+<ul>
+<li>Forgetting the factor $\frac12$: product-to-sum gives sidebands of half the product amplitude, and each spectral Dirac is half again.</li>
+<li>Confusing the modulation index $m=U_m/U_p$ with the message frequency $f_m$.</li>
+<li>Saying AM needs a bandwidth of $f_m$: it is $2f_m$ (two sidebands).</li>
+<li>Applying the efficiency formula $m^2/(2+m^2)$ to DSB-SC (there is no carrier, so all the power is sideband power).</li>
+<li>Using an envelope detector on DSB-SC, or on AM with $m\gt1$.</li>
+<li>Choosing a carrier frequency lower than the message bandwidth: the spectral copies at $\pm f_p$ would overlap and the message could not be recovered.</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Find the wavelength and the half-wave antenna length for (a) an audio signal at 3 kHz transmitted directly, (b) a carrier at 200 MHz.</span><span class="show"></span></summary><div class="sol">
+<p>(a) $\lambda=\frac{3\times10^8}{3\times10^3}=10^5$ m $=100$ km, so $\lambda/2=50$ km: unbuildable.</p>
+<p>(b) $\lambda=\frac{3\times10^8}{2\times10^8}=1.5$ m, so $\lambda/2=0.75$ m: a small rod.</p>
+<p>Shifting the spectrum from 3 kHz to 200 MHz shrinks the antenna by a factor $2\times10^8/3\times10^3\approx66\,700$.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">A DSB-SC modulator multiplies $m(t)=3\cos(2\pi\cdot2000\,t)$ by the carrier $10\cos(2\pi\cdot100\,000\,t)$ (volts, Hz). Write $s(t)$ as a sum of cosines, list the spectral lines with their weights, and give the bandwidth and the envelope bounds.</span><span class="show"></span></summary><div class="sol">
+<p>$s(t)=30\cos(2\pi\cdot2000t)\cos(2\pi\cdot100\,000t)=15\big[\cos(2\pi\cdot98\,000t)+\cos(2\pi\cdot102\,000t)\big]$.</p>
+<p>Each cosine of amplitude 15 gives two Diracs of weight $7.5$: lines at $\pm98$ kHz and $\pm102$ kHz (slide formula: $U_mU_p/4=3\cdot10/4=7.5$ ✓).</p>
+<p>Bandwidth $=2f_m=4$ kHz (98 to 102 kHz). The envelope is bounded by $\pm U_mU_p=\pm30$ V. There is no line at 100 kHz.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">$s(t)=10\,[1+0.6\cos(2\pi\cdot1000\,t)]\cos(2\pi\cdot500\,000\,t)$ V. Find $m$, the maximum and minimum of the envelope, the three frequencies and amplitudes, and the efficiency (power into 1 Ω).</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$U_p=10$ V, $m=0.6$. Envelope: $A_{max}=10(1.6)=16$ V, $A_{min}=10(0.4)=4$ V; check $\frac{16-4}{16+4}=0.6$ ✓.</li>
+<li>Expand: carrier $10\cos(2\pi\cdot500\,000t)$; sidebands $\frac{mU_p}{2}=3$ V at $499$ kHz and $501$ kHz.</li>
+<li>Powers: carrier $10^2/2=50$ W; each sideband $3^2/2=4.5$ W, so $9$ W together; total $59$ W.</li>
+<li>$\eta=9/59=15.3\%$. Formula: $\frac{0.36}{2.36}=15.3\%$ ✓.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">On an oscilloscope, the envelope of an AM wave swings between 9 V and 3 V. Find the carrier amplitude, the modulation index and the message amplitude. What would the envelope look like if the same message were used with a carrier of amplitude 2 V?</span><span class="show"></span></summary><div class="sol">
+<p>$U_p=\frac{9+3}{2}=6$ V and $m=\frac{9-3}{9+3}=0.5$. The message amplitude is $U_m=mU_p=3$ V (check: $6\pm3$ gives 9 and 3 ✓).</p>
+<p>With $U_p=2$ V and $U_m=3$ V, $m=1.5\gt1$: the factor $1+1.5\cos\omega_mt$ reaches $-0.5$, so the envelope formula $2(1+1.5\cos\omega_mt)$ goes down to $-1$ V. The real signal is overmodulated: its envelope never follows the sign change and an envelope detector would output $|\,\cdot\,|$, a distorted version of the message.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">A DSB-SC signal $m(t)\cos\omega_pt$ is demodulated with a local oscillator $\cos(\omega_pt+\theta)$ followed by an ideal low-pass filter. Derive the output. By how many dB does the output power drop at $\theta=60^\circ$? What happens at $\theta=90^\circ$? What if the oscillator frequency is $100$ Hz too high?</span><span class="show"></span></summary><div class="sol">
+<p>Product-to-sum: $m\cos\omega_pt\cos(\omega_pt+\theta)=\frac m2[\cos\theta+\cos(2\omega_pt+\theta)]$. The second term is at $2f_p$ and is removed: output $\frac{\cos\theta}{2}m(t)$.</p>
+<p>At $\theta=60^\circ$ the amplitude factor is $\cos60^\circ=0.5$ relative to $\theta=0$, so power drops by $0.5^2=0.25$, i.e. $10\log_{10}0.25=-6$ dB. At $90^\circ$, $\cos90^\circ=0$: no output at all.</p>
+<p>A frequency error $\Delta f=100$ Hz makes $\theta=2\pi\cdot100\,t$, so the output is $\frac12m(t)\cos(2\pi\cdot100\,t)$: the message is multiplied by a 100 Hz oscillation, passing through zero 200 times per second. Unusable, hence the need for synchronisation.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">Design an envelope detector for an AM broadcast: $f_p=1$ MHz, message up to $f_m=5$ kHz, modulation index up to $m=0.8$. Give the allowed range of $RC$ and choose component values with $R=10$ kΩ.</span><span class="show"></span></summary><div class="sol">
+<p>Upper limit: $RC\le\frac{\sqrt{1-m^2}}{m\omega_m}=\frac{\sqrt{0.36}}{0.8\cdot2\pi\cdot5000}=\frac{0.6}{25\,133}=23.9\ \mu$s.</p>
+<p>Lower limit: $RC\gg1/f_p=1\ \mu$s; take at least ten times that, 10 µs.</p>
+<p>So $10\ \mu\text{s}\lesssim RC\le23.9\ \mu$s. With $R=10\ \text{k}\Omega$: $C$ between 1 nF and 2.39 nF. Choose $C=1.5$ nF, $RC=15\ \mu$s. Since the bound was computed at the worst-case frequency $f_m=5$ kHz and the worst-case index, lower message frequencies are tracked even better.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">A 1 kW AM transmitter (tone message) is modulated at $m=1$. How much power is in the carrier and in each sideband? Repeat for $m=0.5$ with the same total power. What does that say about low modulation depth?</span><span class="show"></span></summary><div class="sol">
+<p>$P_{total}=\frac{U_p^2}{2}(1+\frac{m^2}{2})$, so $P_{carrier}=\frac{P_{total}}{1+m^2/2}$.</p>
+<p>$m=1$: $P_c=\frac{1000}{1.5}=667$ W, sidebands $333$ W in total, $167$ W each.</p>
+<p>$m=0.5$: $P_c=\frac{1000}{1.125}=889$ W, sidebands $111$ W in total, $55.6$ W each.</p>
+<p>At $m=0.5$ only 11% of the power carries information, and the demodulated audio is weaker (amplitude proportional to $m$). Operators try to modulate as deeply as possible without exceeding $m=1$.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">FM: a tone of $f_m=10$ kHz frequency-modulates a carrier with peak deviation $\Delta f=50$ kHz. Find $\beta$ and the Carson bandwidth. What happens to the bandwidth if the tone amplitude is halved? If the tone frequency is halved?</span><span class="show"></span></summary><div class="sol">
+<p>$\beta=\Delta f/f_m=5$; $B\approx2(\Delta f+f_m)=2(50+10)=120$ kHz.</p>
+<p>In FM the deviation is proportional to the message amplitude. Halving the amplitude gives $\Delta f=25$ kHz: $B=2(25+10)=70$ kHz. Halving the frequency leaves $\Delta f$ unchanged but $f_m=5$ kHz: $B=2(50+5)=110$ kHz. So FM bandwidth depends mainly on the amplitude, whereas AM bandwidth ($2f_m$) depends only on the highest message frequency.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">Two messages $m_1(t)$ and $m_2(t)$ are sent on the same carrier frequency using $s(t)=m_1(t)\cos\omega_pt+m_2(t)\sin\omega_pt$ (quadrature multiplexing). Show that a receiver can separate them, and explain the advantage.</span><span class="show"></span></summary><div class="sol">
+<p>Multiply $s$ by $\cos\omega_pt$ and use $\cos^2x=\frac12(1+\cos2x)$ and $\sin x\cos x=\frac12\sin2x$:</p>
+<p>$s\cos\omega_pt=\frac{m_1}{2}(1+\cos2\omega_pt)+\frac{m_2}{2}\sin2\omega_pt\ \xrightarrow{\text{LP}}\ \frac{m_1}{2}$.</p>
+<p>Multiply by $\sin\omega_pt$ and use $\sin^2x=\frac12(1-\cos2x)$: $s\sin\omega_pt=\frac{m_1}{2}\sin2\omega_pt+\frac{m_2}{2}(1-\cos2\omega_pt)\xrightarrow{\text{LP}}\frac{m_2}{2}$.</p>
+<p>The cosine and sine carriers are orthogonal (as in Lesson 03), so each branch ignores the other message. Two independent messages occupy the same band $[f_p-B,f_p+B]$: twice the capacity of DSB-SC for the same bandwidth. This is the principle of QAM, used in digital television and modems. It requires the receiver oscillator to be phase-accurate: a phase error $\theta$ leaks $m_2$ into the $m_1$ output.</p></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="2"><p class="qq">The message occupies 0–5 kHz. What bandwidth does an AM signal (with or without carrier) need?</p><div class="opts"><button class="o">5 kHz</button><button class="o">2.5 kHz</button><button class="o">10 kHz</button><button class="o">$f_p+5$ kHz</button></div><p class="why">The message is copied above and below the carrier: $2f_m=10$ kHz.</p></div>
+ <div class="qz" data-a="0"><p class="qq">What does multiplying a signal by $\cos(2\pi f_pt)$ do to its spectrum?</p><div class="opts"><button class="o">Copies it to $+f_p$ and $-f_p$ at half height</button><button class="o">Shifts it only to $+f_p$ at full height</button><button class="o">Filters out frequencies below $f_p$</button><button class="o">Doubles its bandwidth only</button></div><p class="why">$\cos=\frac12(e^{j\omega_pt}+e^{-j\omega_pt})$ and each exponential shifts the spectrum by $\pm f_p$.</p></div>
+ <div class="qz" data-a="3"><p class="qq">The envelope of an AM wave reaches 12 V at most and 4 V at least. The modulation index is…</p><div class="opts"><button class="o">0.25</button><button class="o">0.33</button><button class="o">0.67</button><button class="o">0.5</button></div><p class="why">$m=\frac{12-4}{12+4}=0.5$ (and $U_p=8$ V).</p></div>
+ <div class="qz" data-a="1"><p class="qq">What is the maximum efficiency of AM with carrier for a tone message ($m\le1$)?</p><div class="opts"><button class="o">50%</button><button class="o">33%</button><button class="o">100%</button><button class="o">11%</button></div><p class="why">$\eta=m^2/(2+m^2)$ reaches $1/3$ at $m=1$.</p></div>
+ <div class="qz" data-a="2"><p class="qq">In coherent demodulation, which term does the low-pass filter remove from $m(t)\cos^2(\omega_pt)=\frac{m}{2}+\frac m2\cos2\omega_pt$?</p><div class="opts"><button class="o">$\frac m2$</button><button class="o">Both terms</button><button class="o">$\frac m2\cos2\omega_pt$, the copy around $2f_p$</button><button class="o">Neither: the output is the whole product</button></div><p class="why">The filter keeps the baseband copy and rejects the copy around $\pm2f_p$.</p></div>
+ <div class="qz" data-a="1"><p class="qq">Why can a simple diode envelope detector not demodulate DSB-SC?</p><div class="opts"><button class="o">The signal is too weak</button><button class="o">The envelope is $|m(t)|$, so the sign of the message is lost</button><button class="o">DSB-SC has no sidebands</button><button class="o">The diode cannot handle $2f_p$</button></div><p class="why">The information is in the phase reversals at each zero of $m(t)$; the envelope does not contain them.</p></div>
+ <div class="qz" data-a="0"><p class="qq">An envelope detector has $RC$ much larger than the allowed upper limit. The symptom is…</p><div class="opts"><button class="o">diagonal clipping: the output decays slower than the falling envelope</button><button class="o">a ripple at the carrier frequency</button><button class="o">no output at all</button><button class="o">the carrier is amplified</button></div><p class="why">A large $RC$ gives slow discharge, so on falling parts of the envelope the output lags above it. A too-small $RC$ gives carrier ripple instead.</p></div>
+ <div class="qz" data-a="3"><p class="qq">Compared with AM, broadcast FM uses a larger bandwidth. What does it gain?</p><div class="opts"><button class="o">A simpler receiver</button><button class="o">A lower carrier frequency</button><button class="o">A smaller antenna</button><button class="o">Better immunity to amplitude noise</button></div><p class="why">The FM envelope is constant, so amplitude disturbances can be clipped away.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Modulation translates a baseband spectrum to a carrier frequency: small antennas, and many stations sharing one medium by frequency.</li>
+<li>Multiplying by $\cos\omega_pt$ copies the spectrum to $\pm f_p$ at half height: $m\cos\omega_pt\leftrightarrow\frac12[M(f-f_p)+M(f+f_p)]$. Bandwidth $2B$.</li>
+<li>Tone message, DSB-SC: $\frac{U_mU_p}2[\cos(\omega_p-\omega_m)t+\cos(\omega_p+\omega_m)t]$, lines of weight $U_mU_p/4$.</li>
+<li>AM with carrier: $U_p[1+m\cos\omega_mt]\cos\omega_pt$; $m=\frac{A_{max}-A_{min}}{A_{max}+A_{min}}$; keep $m\le1$; efficiency $\frac{m^2}{2+m^2}\le\frac13$.</li>
+<li>Coherent demodulation: multiply by the carrier, low-pass filter, get $\frac12m(t)$; phase error costs $\cos\theta$. Envelope detection: $\frac1{f_p}\ll RC\le\frac{\sqrt{1-m^2}}{m\omega_m}$, only for AM with carrier.</li>
+<li>FM trades bandwidth (Carson: $2(\Delta f+f_m)$) for noise immunity.</li>
+</ul>
+
+<h2 id="videos">Watch</h2>
+<p class="small">No video from these two channels is about modulation itself. The closest is the Fourier transform video, because AM is the frequency-shift property: multiplying by a carrier slides the spectrum.</p>
+<a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY"><span class="tag">3B1B</span><b>But what is the Fourier Transform? A visual introduction</b><span>Winding a signal around a circle; helps to see why $e^{j2\pi f_pt}$ shifts a spectrum.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=-j8PzkZ70Lg"><span class="tag">3B1B</span><b>Why complex exponents matter</b><span>Euler's formula and $e^{j\omega t}$, the tool behind the cosine = two exponentials step.</span></a>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://en.wikipedia.org/wiki/Amplitude_modulation"><span class="tag r">Read</span><b>Amplitude modulation · Wikipedia</b><span>AM, DSB-SC, SSB, modulation index and demodulation methods.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Modulation"><span class="tag r">Read</span><b>Modulation · Wikipedia</b><span>The whole family: analog and digital, amplitude, frequency and phase.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch10.htm"><span class="tag r">Read</span><b>Fourier transform properties · The Scientist and Engineer's Guide to DSP, ch. 10</b><span>Includes a section on multiplying signals (amplitude modulation) in the frequency domain.</span></a>
+<a class="vid" href="https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/"><span class="tag r">Course</span><b>MIT 6.003 Signals and Systems · MIT OpenCourseWare</b><span>Lectures on AM, synchronous demodulation and communications systems.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PI = Math.PI;
+// Demo 1: AM waveform and spectrum
+function drawAM(){
+ const type = $('am-type').value, m = +$('am-m').value; $('am-mo').textContent = m.toFixed(2);
+ const fp = 12, ts = SP.range(0, 2, 1600), sig = [], envU = [], envL = [];
+ for (const t of ts) {
+  const e = type === 'am' ? 1 + m*Math.cos(2*PI*t) : m*Math.cos(2*PI*t);
+  sig.push([t, e*Math.cos(2*PI*fp*t)]); envU.push([t, e]); envL.push([t, -e]);
+ }
+ SP.plot($('am-t'), [{pts: sig, c: '#ff2e7e', w: 1.4}, {pts: envU, c: SP.css('--sky'), w: 2}, {pts: envL, c: SP.css('--sky'), w: 2}],
+  {box: [0, 2, -2.7, 2.7], xt: [[0, '0'], [1, 'T of message'], [2, '2T']], yt: [[1, '1', 1], [-1, '−1', 1]]});
+ const st = type === 'am' ? [[fp, 1], [fp-1, m/2], [fp+1, m/2]] : [[fp-1, m/2], [fp+1, m/2]];
+ SP.plot($('am-s'), [{stems: st, c: SP.css('--sky')}], {box: [8, 16, 0, 1.15], xt: [[8, '8'], [10, '10'], [11, 'f_p−f_m'], [12, 'f_p'], [13, 'f_p+f_m'], [14, '14', 1]], ylab: 'one-sided amplitude'});
+ let txt;
+ if (type === 'am') {
+  const eta = m*m/(2+m*m);
+  txt = `Carrier amplitude 1, sidebands m/2 = ${(m/2).toFixed(2)} each. Envelope max ${(1+m).toFixed(2)}, min ${(1-m).toFixed(2)}. Efficiency m²/(2+m²) = ${(100*eta).toFixed(1)}%.` + (m > 1 ? ' m > 1: OVERMODULATION, the envelope crosses zero and no longer follows the message.' : m === 1 ? ' m = 1: 100% modulation, envelope just touches zero.' : '');
+ } else txt = `No line at f_p. Two sidebands of amplitude m/2 = ${(m/2).toFixed(2)}. All the transmitted power is sideband power, but the phase flips at each zero of the message, so an envelope detector cannot recover it.`;
+ $('am-txt').textContent = txt;
+}
+SP.live([$('am-t'), $('am-s')], drawAM, [$('am-type'), $('am-m')]);
+$('am-type').addEventListener('change', drawAM);
+// Demo 2: envelope detector
+function drawED(){
+ const m = +$('ed-m').value, rc = +$('ed-rc').value; $('ed-mo').textContent = m.toFixed(2); $('ed-rco').textContent = rc.toFixed(3);
+ const fp = 20, dt = 1/8000, n = 2*8000, step = 20;
+ let v = 0; const sg = [], out = [], env = [];
+ for (let i = 0; i <= n; i++) {
+  const t = i*dt, e = 1 + m*Math.cos(2*PI*t), x = e*Math.cos(2*PI*fp*t), d = Math.max(x, 0);
+  if (d > v) v = d; else v *= Math.exp(-dt/rc);
+  if (i % 4 === 0) { sg.push([t, x]); env.push([t, e]); out.push([t, v]); }
+ }
+ SP.plot($('ed-t'), [{pts: sg, c: SP.css('--line'), w: 1}, {pts: env, c: SP.css('--sky'), w: 2, dash: true}, {pts: out, c: '#ff2e7e', w: 2.4}],
+  {box: [0, 2, -2, 2], xt: [[0, '0'], [1, '1'], [2, '2']], yt: [[1, '1', 1], [0, '0', 1]]});
+ const lim = Math.sqrt(1 - m*m)/(m*2*PI);
+ $('ed-txt').textContent = `Upper limit RC ≤ √(1−m²)/(m·ω_m) = ${lim.toFixed(3)} message periods. Your RC = ${rc.toFixed(3)}: ` + (rc > lim ? 'TOO LARGE, the output cannot follow the falling envelope (diagonal clipping).' : rc < 0.03 ? 'follows the envelope but with visible carrier ripple (RC is not much larger than the carrier period 0.05).' : 'good: smooth output that follows the envelope.');
+}
+SP.live([$('ed-t')], drawED, [$('ed-m'), $('ed-rc')]);
+}
+</script>
+</body>
+</html>

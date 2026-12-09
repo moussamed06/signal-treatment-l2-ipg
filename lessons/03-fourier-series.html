@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Fourier series · Signal Processing, Explained</title>
+<meta name="description" content="Fourier series explained in English: trigonometric, polar and complex forms, full derivations, worked sawtooth and square-wave examples, Parseval, Gibbs phenomenon, practice problems and quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="03" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter II · Lesson 03 · Slides 16–22</p>
+ <h1>Fourier series</h1>
+ <p class="lede">Any reasonable periodic signal is a sum of sinusoids at whole-number multiples of one frequency. This lesson shows why, how to compute the coefficients, and how to read the result as a spectrum.</p>
+ <div class="facts"><span><b>You need</b> Lesson 00 (integration by parts, Euler's formula)</span><span><b>Time</b> about 75 min</span><span><b>Next</b> the Fourier transform</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<h2 id="why">Why break signals into sinusoids?</h2>
+<p>A sinusoid is the only signal shape that passes through a linear, time-invariant system (a filter, an amplifier, a cable, the air) <b>unchanged in shape</b>: it comes out as a sinusoid of the same frequency, only scaled and delayed. So if we can write any signal as a sum of sinusoids, we can predict what any such system does to it, one frequency at a time. That is the whole programme of Chapter II.</p>
+<p>Your ear does the same thing physically: the cochlea separates a sound into its frequencies. A note on a guitar and the same note on a flute have the same fundamental frequency but different harmonics, which is exactly what the Fourier coefficients measure.</p>
+<div class="card intuition"><span class="t">Intuition</span>Think of the Fourier coefficients as a recipe: "this much constant, this much of frequency $f_0$, this much of $2f_0$…". The list of quantities is the <b>spectrum</b>. Because only multiples of $f_0$ appear, the spectrum of a periodic signal is a set of separate lines (a <b>line spectrum</b>).</div>
+
+<h2 id="setup">Periodic signals, fundamental and harmonics</h2>
+<p>$f(t)$ is periodic with period $T$ if $f(t+T)=f(t)$ for every $t$. Then:</p>
+<ul>
+ <li>fundamental frequency $f_0=1/T$ (in Hz) and fundamental angular frequency $\omega_0=2\pi f_0=2\pi/T$ (in rad/s);</li>
+ <li>the $n$-th <b>harmonic</b> is the frequency $n f_0$ (angular $n\omega_0$): $2\omega_0$ is the second harmonic, $5\omega_0$ the fifth (slide 17).</li>
+</ul>
+<p><b>When does the series exist?</b> The slides say the signal must have <i>bounded variation</i>. The precise version (Dirichlet conditions): over one period $f$ is absolutely integrable, has finitely many maxima and minima, and finitely many jumps. Every signal you will meet in this course satisfies them. At a jump, the series converges to the <b>midpoint</b> of the jump.</p>
+
+<h2 id="trig">The trigonometric form (slides 16–17)</h2>
+<div class="card key"><span class="t">Fourier series of a $T$-periodic signal</span>
+$$f(t)=a_v+\sum_{n=1}^{\infty}\Big[a_n\cos(n\omega_0t)+b_n\sin(n\omega_0t)\Big],\qquad\omega_0=\frac{2\pi}{T}$$
+$$a_v=\frac1T\int_T f(t)\,dt$$
+$$a_n=\frac2T\int_T f(t)\cos(n\omega_0t)\,dt$$
+$$b_n=\frac2T\int_T f(t)\sin(n\omega_0t)\,dt$$
+$\int_T$ means "over any one full period", e.g. from $0$ to $T$ or from $-T/2$ to $T/2$. $a_v$ is the average (DC) value.</div>
+
+<h3 id="orth-h">Where do the coefficient formulas come from?</h3>
+<p>The key fact is <b>orthogonality</b>: over one period, the product of two different harmonics integrates to zero.</p>
+<div class="card deriv"><span class="t">Orthogonality relations</span>
+For integers $m,n\ge1$, using the product-to-sum identities $\cos A\cos B=\tfrac12[\cos(A-B)+\cos(A+B)]$, $\sin A\sin B=\tfrac12[\cos(A-B)-\cos(A+B)]$, $\sin A\cos B=\tfrac12[\sin(A-B)+\sin(A+B)]$:
+$$\int_0^T\cos(m\omega_0t)\cos(n\omega_0t)\,dt=\frac12\int_0^T\big[\cos((m-n)\omega_0t)+\cos((m+n)\omega_0t)\big]dt$$
+<p class="because">Any $\cos(k\omega_0t)$ or $\sin(k\omega_0t)$ with $k\neq0$ integrates to zero over a whole period, since it completes exactly $k$ full cycles. Only a term with $k=0$ survives, and $\cos(0)=1$ integrates to $T$.</p>
+So:
+$$\int_0^T\cos(m\omega_0t)\cos(n\omega_0t)\,dt=\begin{cases}T/2 & m=n\\0 & m\neq n\end{cases}$$
+$$\int_0^T\sin(m\omega_0t)\sin(n\omega_0t)\,dt=\begin{cases}T/2 & m=n\\0 & m\neq n\end{cases}$$
+$$\int_0^T\sin(m\omega_0t)\cos(n\omega_0t)\,dt=0\ \text{ for all }m,n$$
+</div>
+<div class="card deriv"><span class="t">Extracting $a_v$, $a_n$, $b_n$</span>
+<ol class="steps">
+<li><b>$a_v$:</b> integrate the series over one period. Every cosine and sine term integrates to 0, so $\int_0^Tf\,dt=a_v T$, giving $a_v=\frac1T\int_0^Tf\,dt$.</li>
+<li><b>$a_m$:</b> multiply both sides by $\cos(m\omega_0t)$ and integrate over one period. The $a_v$ term gives 0, every $b_n$ term gives 0, and among the $a_n$ terms only $n=m$ survives, with value $a_m\cdot T/2$:
+$$\int_0^Tf(t)\cos(m\omega_0t)\,dt=a_m\frac T2\ \Rightarrow\ a_m=\frac2T\int_0^Tf(t)\cos(m\omega_0t)\,dt$$</li>
+<li><b>$b_m$:</b> same with $\sin(m\omega_0t)$: $b_m=\frac2T\int_0^Tf(t)\sin(m\omega_0t)\,dt$.</li>
+</ol>
+Multiplying by one harmonic and integrating acts like a filter that lets only that harmonic through. Keep this picture: the Fourier transform does exactly the same with every frequency at once.</div>
+
+<h2 id="demo">Build a signal from harmonics</h2>
+<p>Pick a waveform and increase the number of harmonics. The left plot shows the partial sum (pink) against the true signal; the right plot shows each harmonic's amplitude $C_n=\sqrt{a_n^2+b_n^2}$ (the line spectrum).</p>
+<div class="demo">
+ <p class="dt">Partial sums and line spectrum</p>
+ <div class="ctl"><label for="wf">Waveform <select id="wf"><option value="sq">Square wave ±1</option><option value="saw" selected>Sawtooth (slide 18, V<sub>m</sub>=1)</option><option value="tri">Triangle ±1</option><option value="rect">Full-wave rectified |sin|</option></select></label>
+ <label for="nh">Harmonics <input id="nh" type="range" min="1" max="40" value="5"><output id="nho">5</output></label></div>
+ <div class="fig"><svg id="fsT" role="img" aria-label="Signal and its partial Fourier sum"></svg></div>
+ <div class="legend"><span><i style="background:var(--line)"></i>true signal</span><span><i style="background:#ff2e7e"></i>sum of the first N harmonics</span></div>
+ <div class="fig short"><svg id="fsS" role="img" aria-label="Amplitude of each harmonic"></svg></div>
+ <p class="small" id="fsTxt"></p>
+</div>
+
+<h2 id="saw">Worked example 1: the sawtooth (slides 18–19)</h2>
+<p>$v(t)=\dfrac{V_m}{T}\,t$ for $0\le t\lt T$, repeated with period $T$ (it rises linearly to $V_m$ then drops back to 0).</p>
+<div class="card ex"><span class="t">Solution, every step</span>
+<ol class="steps">
+<li><b>Mean value.</b> $a_v=\dfrac1T\displaystyle\int_0^T\frac{V_m}{T}t\,dt=\frac{V_m}{T^2}\left[\frac{t^2}{2}\right]_0^T=\frac{V_m}{2}$. Sensible: the ramp spends equal time above and below $V_m/2$.</li>
+<li><b>Two primitives we need</b> (Lesson 00, integration by parts with $u=t$):
+$$\int t\cos(at)\,dt=\frac{\cos(at)}{a^2}+\frac{t\sin(at)}{a}\qquad\int t\sin(at)\,dt=\frac{\sin(at)}{a^2}-\frac{t\cos(at)}{a}$$
+Check by differentiating the first: $-\frac{\sin(at)}{a}+\frac{\sin(at)}{a}+t\cos(at)=t\cos(at)$ ✓.</li>
+<li><b>$a_n$</b> with $a=n\omega_0$, and $n\omega_0T=2\pi n$:
+$$a_n=\frac{2V_m}{T^2}\left[\frac{\cos(n\omega_0t)}{n^2\omega_0^2}+\frac{t\sin(n\omega_0t)}{n\omega_0}\right]_0^T=\frac{2V_m}{T^2}\cdot\frac{\cos(2\pi n)-1}{n^2\omega_0^2}+0=0$$</li>
+<li><b>$b_n$:</b>
+$$b_n=\frac{2V_m}{T^2}\left[\frac{\sin(n\omega_0t)}{n^2\omega_0^2}-\frac{t\cos(n\omega_0t)}{n\omega_0}\right]_0^T=\frac{2V_m}{T^2}\left(0-\frac{T\cdot1}{n\omega_0}\right)=-\frac{2V_m}{n\omega_0T}=-\frac{V_m}{n\pi}$$</li>
+<li><b>Result:</b>
+$$v(t)=\frac{V_m}{2}-\frac{V_m}{\pi}\sum_{n=1}^{\infty}\frac{\sin(n\omega_0t)}{n}=\frac{V_m}{2}-\frac{V_m}{\pi}\Big(\sin\omega_0t+\tfrac12\sin2\omega_0t+\tfrac13\sin3\omega_0t+\dots\Big)$$</li>
+</ol>
+Why only sines? $v(t)-V_m/2$ is an odd function (see symmetry below), so its cosine coefficients must vanish. Spotting this first would have saved step 3.</div>
+
+<h2 id="square">Worked example 2: the square wave</h2>
+<p>$f(t)=+A$ for $0\lt t\lt T/2$ and $-A$ for $-T/2\lt t\lt0$, repeated. This one is not on the slides but appears in nearly every exam.</p>
+<div class="card ex"><span class="t">Solution</span>
+<ol class="steps">
+<li>$f$ is odd ($f(-t)=-f(t)$), so $a_v=a_n=0$ and $b_n=\frac4T\int_0^{T/2}f(t)\sin(n\omega_0t)\,dt$.</li>
+<li>$b_n=\dfrac{4A}{T}\left[-\dfrac{\cos(n\omega_0t)}{n\omega_0}\right]_0^{T/2}=\dfrac{4A}{T}\cdot\dfrac{1-\cos(n\pi)}{n\omega_0}=\dfrac{2A}{n\pi}\big(1-(-1)^n\big)$, using $n\omega_0\cdot T/2=n\pi$ and $\omega_0T=2\pi$.</li>
+<li>So $b_n=\dfrac{4A}{n\pi}$ for odd $n$ and $0$ for even $n$:
+$$f(t)=\frac{4A}{\pi}\Big(\sin\omega_0t+\tfrac13\sin3\omega_0t+\tfrac15\sin5\omega_0t+\dots\Big)$$</li>
+</ol>
+Only odd harmonics appear. That is a consequence of half-wave symmetry, $f(t+T/2)=-f(t)$ (below).</div>
+
+<h2 id="symmetry">Symmetry shortcuts (slide 20)</h2>
+<table class="stack"><thead><tr><th>Symmetry</th><th>Test</th><th>Consequence</th></tr></thead><tbody>
+<tr><td>Even</td><td>$f(-t)=f(t)$</td><td>$b_n=0$; $a_v=\frac2T\int_0^{T/2}f\,dt$; $a_n=\frac4T\int_0^{T/2}f\cos(n\omega_0t)\,dt$</td></tr>
+<tr><td>Odd</td><td>$f(-t)=-f(t)$</td><td>$a_v=a_n=0$; $b_n=\frac4T\int_0^{T/2}f\sin(n\omega_0t)\,dt$</td></tr>
+<tr><td>Half-wave</td><td>$f(t+T/2)=-f(t)$</td><td>Only odd harmonics; $a_v=0$</td></tr>
+<tr><td>Shifted</td><td>$f(t)-c$ even or odd</td><td>Same rules after removing the constant $c=a_v$</td></tr></tbody></table>
+<div class="card deriv"><span class="t">Why even ⇒ $b_n=0$</span>For even $f$, the product $f(t)\sin(n\omega_0t)$ is odd (even × odd). The integral of an odd function over a symmetric interval $[-T/2,T/2]$ is zero. And $f(t)\cos(n\omega_0t)$ is even, so $\int_{-T/2}^{T/2}=2\int_0^{T/2}$, which turns $\frac2T$ into $\frac4T$. The odd case is the mirror argument.</div>
+
+<h2 id="polar">Polar (amplitude–phase) form (slide 21)</h2>
+<p>Each pair $a_n\cos+b_n\sin$ at the same frequency is really one sinusoid with an amplitude and a phase.</p>
+<div class="card deriv"><span class="t">From $(a_n,b_n)$ to $(C_n,\Phi_n)$</span>
+Set $a_n=C_n\sin\Phi_n$ and $b_n=C_n\cos\Phi_n$. Then, by $\sin(x+\Phi)=\sin x\cos\Phi+\cos x\sin\Phi$:
+$$a_n\cos(n\omega_0t)+b_n\sin(n\omega_0t)=C_n\big[\sin\Phi_n\cos(n\omega_0t)+\cos\Phi_n\sin(n\omega_0t)\big]=C_n\sin(n\omega_0t+\Phi_n)$$
+Squaring and adding the two definitions: $a_n^2+b_n^2=C_n^2(\sin^2+\cos^2)=C_n^2$. Dividing them: $\tan\Phi_n=a_n/b_n$.
+$$f(t)=a_0+\sum_{n\ge1}C_n\sin(n\omega_0t+\Phi_n),\qquad C_n=\sqrt{a_n^2+b_n^2},\quad\Phi_n=\arctan\frac{a_n}{b_n}$$
+</div>
+<div class="card warn"><span class="t">Careful with arctan</span>$\arctan$ only returns angles in $(-\pi/2,\pi/2)$. If $b_n\lt0$, add $\pi$ to land in the right quadrant (use the signs of $a_n$ and $b_n$). Many textbooks use the cosine convention $f=a_0+\sum C_n\cos(n\omega_0t-\varphi_n)$ with $\tan\varphi_n=b_n/a_n$; both are correct, just don't mix them.</div>
+<p>The plot of $C_n$ versus $n\omega_0$ is the <b>amplitude spectrum</b>; $\Phi_n$ versus $n\omega_0$ is the phase spectrum. For the sawtooth, $C_n=V_m/(n\pi)$ and, since $b_n\lt0$ and $a_n=0$, $\Phi_n=\pi$: each harmonic is a sine flipped in sign.</p>
+
+<h2 id="complex">Complex exponential form (slide 22)</h2>
+<div class="card deriv"><span class="t">From real to complex coefficients</span>
+Euler: $\cos x=\dfrac{e^{jx}+e^{-jx}}{2}$ and $\sin x=\dfrac{e^{jx}-e^{-jx}}{2j}$. Substitute into one harmonic:
+$$a_n\cos(n\omega_0t)+b_n\sin(n\omega_0t)=\frac{a_n-jb_n}{2}e^{jn\omega_0t}+\frac{a_n+jb_n}{2}e^{-jn\omega_0t}$$
+(using $\frac{1}{j}=-j$). Name the two factors $S_n=\frac{a_n-jb_n}{2}$ and $S_{-n}=\frac{a_n+jb_n}{2}$, and $S_0=a_v$. The whole series collapses to one sum over all integers:
+$$f(t)=\sum_{n=-\infty}^{+\infty}S_n\,e^{jn\omega_0t}$$
+Plug the integral formulas for $a_n$, $b_n$ into $S_n=\frac{a_n-jb_n}{2}$ and use $\cos x-j\sin x=e^{-jx}$:
+$$S_n=\frac1T\int_T f(t)\big[\cos(n\omega_0t)-j\sin(n\omega_0t)\big]dt=\frac1T\int_{-T/2}^{T/2}f(t)\,e^{-jn\omega_0t}\,dt$$
+</div>
+<ul>
+<li>For a real signal $S_{-n}=S_n^{*}$ (complex conjugate), so $|S_{-n}|=|S_n|$: the two-sided amplitude spectrum is symmetric.</li>
+<li>$|S_n|=C_n/2$ for $n\ge1$: the energy of each real harmonic is split equally between $+nf_0$ and $-nf_0$.</li>
+<li>Going back: $a_n=2\,\mathrm{Re}\,S_n$ and $b_n=-2\,\mathrm{Im}\,S_n$.</li>
+</ul>
+<div class="card intuition"><span class="t">What is a negative frequency?</span>$e^{jn\omega_0t}$ is a point turning counter-clockwise around a circle; $e^{-jn\omega_0t}$ turns clockwise. Two arrows of equal length turning opposite ways add up to a point moving back and forth on the real axis: a real cosine. Negative frequencies are not exotic; they are the other half of every real sinusoid. 3Blue1Brown's video below animates exactly this.</div>
+
+<h2 id="parseval">Power and Parseval's identity</h2>
+<p>The average power of a periodic signal can be read off its coefficients, with no integral of $f^2$ needed.</p>
+<div class="card deriv"><span class="t">Parseval for Fourier series</span>
+Square the series and average over a period. All cross-products of different harmonics average to zero (orthogonality again), and $\overline{\cos^2}=\overline{\sin^2}=\tfrac12$. What remains:
+$$P=\frac1T\int_T|f(t)|^2dt=a_v^2+\frac12\sum_{n=1}^{\infty}\big(a_n^2+b_n^2\big)=\sum_{n=-\infty}^{+\infty}|S_n|^2$$
+</div>
+<div class="card ex"><span class="t">Example: how much power is in the first harmonics of a square wave?</span>Total power of a $\pm A$ square wave: $P=A^2$ (since $f^2=A^2$ always). The fundamental carries $\tfrac12(4A/\pi)^2=8A^2/\pi^2\approx0.811A^2$, i.e. <b>81%</b>. Adding the 3rd and 5th: $\frac{8A^2}{\pi^2}\left(1+\frac19+\frac1{25}\right)\approx0.933A^2$, i.e. <b>93%</b>. A filter keeping only the first three non-zero harmonics keeps 93% of the power.</div>
+
+<h2 id="gibbs">Convergence and the Gibbs phenomenon</h2>
+<p>At a jump, a finite sum always overshoots by about <b>9% of the jump height</b>, however many terms you add: the overshoot gets narrower but not smaller (try the square wave with 40 harmonics above). In energy terms the error still goes to zero, which is why the series is still "correct". Smooth signals converge faster: coefficients fall like $1/n$ for signals with jumps (square, sawtooth), like $1/n^2$ for continuous signals with corners (triangle, rectified sine).</p>
+
+<h2 id="mistakes">Common mistakes</h2>
+<ul>
+<li>Using $\frac1T$ instead of $\frac2T$ for $a_n$, $b_n$ (or $\frac2T$ for $a_v$).</li>
+<li>Forgetting that $\sin(2\pi n)=0$ and $\cos(2\pi n)=1$, but $\cos(n\pi)=(-1)^n$.</li>
+<li>Integrating over a window that is not exactly one period.</li>
+<li>Not checking symmetry first.</li>
+<li>Losing the quadrant of $\Phi_n$ with arctan.</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Without computing any integral, give $a_v$, $a_n$, $b_n$ and the complex coefficients $S_n$ of $f(t)=2+3\cos(\omega_0t)+\cos^2(\omega_0t)-\sin(3\omega_0t)$. Then find its average power.</span><span class="show"></span></summary><div class="sol">
+<p>Rewrite $\cos^2x=\tfrac12+\tfrac12\cos2x$: $f=2.5+3\cos\omega_0t+\tfrac12\cos2\omega_0t-\sin3\omega_0t$. A sum of sinusoids <i>is</i> already its own Fourier series, so read off: $a_v=2.5$, $a_1=3$, $a_2=0.5$, $b_3=-1$, all others 0.</p>
+<p>Complex: $S_0=2.5$, $S_{\pm1}=1.5$, $S_{\pm2}=0.25$, $S_3=\frac{0-j(-1)}2=\frac j2$, $S_{-3}=-\frac j2$.</p>
+<p>Power (Parseval): $P=2.5^2+\tfrac12(3^2+0.5^2+1^2)=6.25+5.125=11.375$.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Triangle wave: $f(t)=A-\frac{4A}{T}|t|$ for $|t|\le T/2$, repeated. Find its Fourier series.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$f$ is even ⇒ $b_n=0$. Mean: the triangle is symmetric about 0 between $+A$ and $-A$, so $a_v=0$.</li>
+<li>$a_n=\frac4T\int_0^{T/2}\left(A-\frac{4A}{T}t\right)\cos(n\omega_0t)\,dt$. The constant part gives $\frac{4A}{T}\frac{\sin(n\pi)}{n\omega_0}=0$.</li>
+<li>The $t$ part, with the primitive $\int t\cos(at)dt=\frac{\cos at}{a^2}+\frac{t\sin at}{a}$: $\int_0^{T/2}t\cos(n\omega_0t)\,dt=\frac{\cos(n\pi)-1}{n^2\omega_0^2}$.</li>
+<li>$a_n=-\frac{16A}{T^2}\cdot\frac{(-1)^n-1}{n^2\omega_0^2}=-\frac{4A}{n^2\pi^2}\big((-1)^n-1\big)$ (using $\omega_0^2T^2=4\pi^2$).</li>
+<li>So $a_n=\frac{8A}{n^2\pi^2}$ for odd $n$, 0 for even $n$: $$f(t)=\frac{8A}{\pi^2}\Big(\cos\omega_0t+\tfrac19\cos3\omega_0t+\tfrac1{25}\cos5\omega_0t+\dots\Big)$$</li></ol>
+<p>Coefficients fall as $1/n^2$: the triangle is continuous, so it converges much faster than the square wave.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Full-wave rectified sine $f(t)=|\sin(\omega t)|$ (the output of a bridge rectifier). What is its period? Find its Fourier series.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$|\sin|$ repeats every half-cycle: $T=\pi/\omega$, so $\omega_0=2\omega$. The rectifier <b>doubles</b> the frequency.</li>
+<li>Mean: $a_v=\frac1T\int_0^T\sin(\omega t)\,dt=\frac{\omega}{\pi}\cdot\frac{2}{\omega}=\frac2\pi\approx0.637$ (the DC value a rectifier delivers).</li>
+<li>$f$ is even ⇒ $b_n=0$. With $u=\omega t$: $a_n=\frac2\pi\int_0^\pi\sin u\cos(2nu)\,du$.</li>
+<li>Product-to-sum: $\sin u\cos2nu=\frac12[\sin((1+2n)u)+\sin((1-2n)u)]$, and $\int_0^\pi\sin(ku)\,du=\frac{1-\cos k\pi}{k}=\frac2k$ for odd $k$. So the integral is $\frac1{1+2n}+\frac1{1-2n}=\frac{2}{1-4n^2}$.</li>
+<li>$a_n=-\frac{4}{\pi(4n^2-1)}$: $$|\sin\omega t|=\frac2\pi-\frac4\pi\left(\frac{\cos2\omega t}{3}+\frac{\cos4\omega t}{15}+\frac{\cos6\omega t}{35}+\dots\right)$$</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">Pulse train: height $A$, width $\tau$, period $T$, centred on $t=0$. Show that $S_n=\frac{A\tau}{T}\operatorname{sinc}\!\left(\frac{n\tau}{T}\right)$ with $\operatorname{sinc}x=\frac{\sin\pi x}{\pi x}$. For $\tau=T/4$, which harmonics vanish?</span><span class="show"></span></summary><div class="sol">
+<p>$S_n=\frac1T\int_{-\tau/2}^{\tau/2}Ae^{-jn\omega_0t}dt=\frac{A}{T}\cdot\frac{e^{-jn\omega_0\tau/2}-e^{jn\omega_0\tau/2}}{-jn\omega_0}=\frac{A}{T}\cdot\frac{2\sin(n\omega_0\tau/2)}{n\omega_0}$.</p>
+<p>With $n\omega_0\tau/2=\pi n\tau/T$: $S_n=\frac{A\tau}{T}\cdot\frac{\sin(\pi n\tau/T)}{\pi n\tau/T}=\frac{A\tau}{T}\operatorname{sinc}(n\tau/T)$. Check $n=0$: $S_0=A\tau/T$ = mean value ✓.</p>
+<p>For $\tau/T=1/4$: zeros when $n/4$ is a non-zero integer, i.e. $n=\pm4,\pm8,\dots$ The coefficients lie on a sinc envelope, which is exactly the Fourier transform of one pulse (next lesson).</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">A ±5 V square wave at 1 kHz goes through an ideal low-pass filter with cutoff 4 kHz. Write the output signal and the fraction of power that gets through.</span><span class="show"></span></summary><div class="sol">
+<p>Harmonics at 1, 3, 5, … kHz with amplitudes $\frac{4\cdot5}{n\pi}$. Below 4 kHz: $n=1,3$.</p>
+<p>$y(t)=\frac{20}{\pi}\left(\sin(2\pi\cdot1000t)+\frac13\sin(2\pi\cdot3000t)\right)\approx6.37\sin(2000\pi t)+2.12\sin(6000\pi t)$ V.</p>
+<p>Power: $\frac12(6.37^2+2.12^2)\approx22.5$ W (into 1 Ω) out of $5^2=25$: about <b>90%</b> ($=\frac{8}{\pi^2}(1+\frac19)$).</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">Use the square-wave series at $t=T/4$ to prove $1-\frac13+\frac15-\frac17+\dots=\frac\pi4$.</span><span class="show"></span></summary><div class="sol">
+<p>At $t=T/4$, $f=A$ and $\sin(n\omega_0T/4)=\sin(n\pi/2)=1,-1,1,\dots$ for $n=1,3,5,\dots$ So $A=\frac{4A}{\pi}\left(1-\frac13+\frac15-\dots\right)$, which gives the Leibniz series $\frac\pi4$. (Parseval on the same wave gives $1+\frac19+\frac1{25}+\dots=\frac{\pi^2}8$.)</p></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="1"><p class="qq">A periodic signal is odd. Which coefficients are guaranteed to be zero?</p><div class="opts"><button class="o">Only $b_n$</button><button class="o">$a_v$ and all $a_n$</button><button class="o">All coefficients</button><button class="o">None in general</button></div><p class="why">odd × cosine is odd, so every $a_n$ integral over a symmetric period vanishes; $a_v$ (the integral of an odd function) vanishes too.</p></div>
+ <div class="qz" data-a="2"><p class="qq">A signal has period $T=2$ ms. What is the frequency of its 5th harmonic?</p><div class="opts"><button class="o">500 Hz</button><button class="o">1000 Hz</button><button class="o">2500 Hz</button><button class="o">10 kHz</button></div><p class="why">$f_0=1/T=500$ Hz, so $5f_0=2500$ Hz.</p></div>
+ <div class="qz" data-a="0"><p class="qq">For a real signal, how is $S_{-n}$ related to $S_n$?</p><div class="opts"><button class="o">$S_{-n}=S_n^{*}$</button><button class="o">$S_{-n}=-S_n$</button><button class="o">$S_{-n}=jS_n$</button><button class="o">$S_{-n}=0$</button></div><p class="why">$S_n=\frac{a_n-jb_n}2$ and $S_{-n}=\frac{a_n+jb_n}2$: complex conjugates.</p></div>
+ <div class="qz" data-a="3"><p class="qq">Why do triangle-wave coefficients fall like $1/n^2$ while square-wave ones fall like $1/n$?</p><div class="opts"><button class="o">The triangle has a larger amplitude</button><button class="o">The triangle is even</button><button class="o">The square wave has only odd harmonics</button><button class="o">The triangle is continuous; the square wave has jumps</button></div><p class="why">Each extra degree of smoothness gives one more power of $n$ of decay. Jumps ⇒ $1/n$; corners ⇒ $1/n^2$.</p></div>
+ <div class="qz" data-a="1"><p class="qq">What is the mean value $a_v$ of $f(t)=3+2\cos(\omega_0t)-\sin(4\omega_0t)$?</p><div class="opts"><button class="o">0</button><button class="o">3</button><button class="o">5</button><button class="o">4</button></div><p class="why">Every sinusoid averages to zero over a period; only the constant 3 remains.</p></div>
+ <div class="qz" data-a="2"><p class="qq">With 1000 harmonics, the partial sum of a square wave near a jump…</p><div class="opts"><button class="o">matches the jump exactly</button><button class="o">overshoots by about 0.1%</button><button class="o">still overshoots by about 9% of the jump, in a narrower region</button><button class="o">diverges</button></div><p class="why">The Gibbs overshoot never shrinks in height; it only gets narrower.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>A periodic signal = mean + harmonics at $n\omega_0$. Coefficients come from orthogonality: multiply by a harmonic and integrate over one period.</li>
+<li>Three equivalent forms: $(a_n,b_n)$, amplitude–phase $(C_n,\Phi_n)$, complex $S_n$ with $S_n=\frac{a_n-jb_n}{2}$.</li>
+<li>Check symmetry first: even ⇒ cosines only, odd ⇒ sines only, half-wave ⇒ odd harmonics only.</li>
+<li>Parseval: power = $a_v^2+\frac12\sum(a_n^2+b_n^2)=\sum|S_n|^2$.</li>
+<li>Jumps ⇒ $1/n$ decay and the 9% Gibbs overshoot.</li>
+</ul>
+
+<h2 id="videos">Watch</h2>
+<a class="vid" href="https://www.youtube.com/watch?v=r6sGWTCMz2k"><span class="tag">3B1B</span><b>But what is a Fourier series? From heat flow to drawing with circles</b><span>The complex form as rotating arrows, and why the coefficient integral picks out one $S_n$.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=-j8PzkZ70Lg"><span class="tag">3B1B</span><b>Why complex exponents matter</b><span>Euler's formula and $e^{j\omega t}$, the language of the complex form.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=x2bD2QhOxd0"><span class="tag p">Parth G</span><b>How this equation describes all waves around us</b><span>The physics of sinusoidal waves and why sums of them are solutions.</span></a>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://en.wikipedia.org/wiki/Fourier_series"><span class="tag r">Read</span><b>Fourier series · Wikipedia</b><span>Definitions, convergence theorems and a large table of series.</span></a>
+<a class="vid" href="https://tutorial.math.lamar.edu/Classes/DE/FourierSeries.aspx"><span class="tag r">Read</span><b>Fourier series · Paul's Online Math Notes</b><span>Clear derivations with many fully worked examples.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Gibbs_phenomenon"><span class="tag r">Read</span><b>Gibbs phenomenon · Wikipedia</b><span>Why the 9% overshoot never disappears.</span></a>
+<a class="vid" href="https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/"><span class="tag r">Course</span><b>MIT 6.003 Signals and Systems · MIT OpenCourseWare</b><span>Free lecture notes, videos and problem sets for the whole of this course.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PI = Math.PI;
+const W = {
+ sq:  {f:t=>{const u=((t%1)+1)%1;return u<.5?1:-1}, c:n=>[0, n%2?4/(n*PI):0], av:0, y:[-1.4,1.4], txt:'Square wave: only odd harmonics, amplitude 4/(nπ). Watch the 9% overshoot at each jump.'},
+ saw: {f:t=>((t%1)+1)%1, c:n=>[0,-1/(n*PI)], av:.5, y:[-.3,1.3], txt:'Sawtooth (slides 18–19): mean 1/2, sine terms −1/(nπ), all harmonics present.'},
+ tri: {f:t=>{const u=((t+.5)%1+1)%1-.5;return 1-4*Math.abs(u)}, c:n=>[n%2?8/(n*n*PI*PI):0,0], av:0, y:[-1.3,1.3], txt:'Triangle: odd cosine harmonics 8/(n²π²). Decays like 1/n², so a few terms already look right.'},
+ rect:{f:t=>Math.abs(Math.sin(PI*t)), c:n=>[-4/(PI*(4*n*n-1)),0], av:2/PI, y:[-.2,1.2], txt:'Rectified sine: mean 2/π ≈ 0.64 (the DC a rectifier delivers), cosine terms −4/(π(4n²−1)).'}
+};
+function draw(){
+ const w = W[$('wf').value], N = +$('nh').value; $('nho').textContent = N;
+ const ts = SP.range(-0.25, 2.25, 700), truth = [], ps = [];
+ for (const t of ts) { truth.push([t, w.f(t)]); let v = w.av; for (let n = 1; n <= N; n++) { const [a, b] = w.c(n); v += a*Math.cos(2*PI*n*t) + b*Math.sin(2*PI*n*t); } ps.push([t, v]); }
+ SP.plot($('fsT'), [{pts: truth, c: SP.css('--line'), w: 3}, {pts: ps, c: '#ff2e7e', w: 2.2}], {box: [-0.25, 2.25, w.y[0], w.y[1]], xt: [[0, '0'], [1, 'T'], [2, '2T']], yt: [[1, '1', 1], [-1, '−1', 1]]});
+ const bars = [[0, Math.abs(w.av)]]; let mx = Math.abs(w.av);
+ for (let n = 1; n <= Math.max(N, 12); n++) { const [a, b] = w.c(n); const C = Math.hypot(a, b); mx = Math.max(mx, C); bars.push([n, n <= N ? C : 0]); }
+ const xt = [[0, '0']]; for (let n = 1; n <= Math.max(N, 12); n++) if (n % (N > 20 ? 5 : 1) === 0 || n === 1) xt.push([n, n + 'f₀', n > 1 && n % 5]);
+ SP.plot($('fsS'), [{stems: bars, c: SP.css('--sky')}], {box: [-0.6, Math.max(N, 12) + 0.6, 0, mx * 1.15], xt, ylab: 'Cₙ'});
+ $('fsTxt').textContent = w.txt;
+}
+SP.live([$('fsT'), $('fsS')], draw, [$('wf'), $('nh')]);
+$('wf').addEventListener('change', draw);
+}
+</script>
+</body>
+</html>

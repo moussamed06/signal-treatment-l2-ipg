@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · The Laplace transform · Signal Processing, Explained</title>
+<meta name="description" content="The Laplace transform explained in English: why it extends Fourier, region of convergence, every table entry and every property derived step by step, initial and final value theorems, poles and zeros, stability, interactive pole-to-impulse-response demo, practice problems and quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="06" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter II · Lesson 06 · Slides 30–33</p>
+ <h1>The Laplace transform</h1>
+ <p class="lede">The Fourier transform cannot handle a constant, a growing exponential or an unstable system. The Laplace transform repairs this by adding a decaying factor, and as a bonus it turns differentiation into multiplication, so that differential equations become algebra. This lesson derives the definition, every table entry and every property, and learns to read stability from poles.</p>
+ <div class="facts"><span><b>You need</b> Lessons 00 (integration by parts, $\int t^ne^{-pt}$, geometric series), 04 and 05</span><span><b>Time</b> about 120 min</span><span><b>Next</b> Laplace methods and exercises</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<h2 id="why">Why Laplace? When Fourier fails (slide 30)</h2>
+<p>The Fourier integral $\int s(t)e^{-j2\pi ft}dt$ only converges if $s(t)$ dies out at $\pm\infty$ (Lesson 04). Many signals you need in practice do not:</p>
+<ul>
+<li>a constant or a step (it stays at 1 forever);</li>
+<li>a growing exponential $e^{2t}$, which is the impulse response of an <b>unstable</b> system;</li>
+<li>a ramp $t\,u(t)$.</li>
+</ul>
+<p>The fix is almost embarrassingly simple: <b>multiply the signal by a decaying exponential $e^{-\sigma t}$ first</b>. If $\sigma$ is large enough, $x(t)e^{-\sigma t}$ does decay, and we can take its Fourier transform. Doing this for all $\sigma$ at once gives a function of a complex variable, and that is the Laplace transform.</p>
+<p>Three reasons to love it: (1) it works for many signals that Fourier cannot treat; (2) it can <b>analyse stability</b>, which Fourier cannot; (3) the derivative rule turns a differential equation into an algebraic equation, which is why every control and circuits course uses it.</p>
+<div class="card intuition"><span class="t">Notation: $p$ versus $s$</span>The course slides (and French textbooks) write the Laplace variable $p$. English-language books write $s$. They are the same thing: $p=\sigma+j\omega$. This site uses $p$ so that it matches your slides; if you read a book with $s$, just rename.</div>
+
+<h2 id="definition">Definition: bilateral and unilateral (slides 30–31)</h2>
+<div class="card deriv"><span class="t">The Laplace transform as the Fourier transform of a damped signal</span>
+<ol class="steps">
+<li><b>Damp the signal.</b> For a real $\sigma$, form $x(t)e^{-\sigma t}$ and take its Fourier transform at angular frequency $\omega$ (so $f=\omega/2\pi$):
+$$\int_{-\infty}^{\infty}x(t)\,e^{-\sigma t}\,e^{-j\omega t}\,dt=\int_{-\infty}^{\infty}x(t)\,e^{-(\sigma+j\omega)t}\,dt$$</li>
+<li><b>Define $p=\sigma+j\omega$.</b> The result depends on the single complex number $p$:
+$$X(p)=\int_{-\infty}^{+\infty}x(t)\,e^{-pt}\,dt\qquad\text{(bilateral Laplace transform)}$$
+Setting $\sigma=0$ gives back the Fourier transform: $X(j\omega)=\mathrm{TF}$ of $x$ (when it exists).</li>
+<li><b>Inverse.</b> The inverse Fourier transform of $X(\sigma+j\omega)$ gives back the damped signal: $x(t)e^{-\sigma t}=\dfrac1{2\pi}\displaystyle\int X(\sigma+j\omega)\,e^{j\omega t}\,d\omega$. Multiply by $e^{\sigma t}$ and use $dp=j\,d\omega$:
+$$x(t)=\frac1{2\pi j}\int_{\sigma-j\infty}^{\sigma+j\infty}X(p)\,e^{pt}\,dp$$
+This is the formula of slide 31. We will never evaluate it directly; instead we use the table and the properties.</li>
+</ol></div>
+<div class="card key"><span class="t">Unilateral (one-sided) Laplace transform, the one we use</span>
+$$F(p)=\mathcal L[f(t)]=\int_{0^-}^{+\infty}f(t)\,e^{-pt}\,dt,\qquad p=\sigma+j\omega\in\mathbb C$$
+Signals are taken to be zero before $t=0$ (causal signals, multiplied by $u(t)$); the slides and all exercises assume this. The notation $\mathcal L[f]\to F$ also reads $f(t)\leftrightarrow F(p)$.</div>
+<p>Why $0^-$? The lower limit is "just before $0$", so that an impulse $\delta(t)$ located exactly at $t=0$ is fully included in the integral, and so that <b>initial conditions at $0^-$</b> (the state of a circuit before you flip the switch) appear naturally in the derivative rule below.</p>
+
+<h2 id="roc">Region of convergence</h2>
+<p>The integral does not converge for every $p$. The set of $p$ where it does is the <b>region of convergence</b> (ROC). Since $|e^{-pt}|=e^{-\sigma t}$, it depends only on $\sigma=\mathrm{Re}\,p$. For causal signals the ROC is always a half-plane $\mathrm{Re}\,p\gt\sigma_0$: large enough damping always helps.</p>
+<div class="card ex"><span class="t">ROC of $e^{-at}u(t)$</span>
+$\displaystyle\int_0^\infty e^{-at}e^{-pt}dt=\int_0^\infty e^{-(p+a)t}dt=\left[\frac{e^{-(p+a)t}}{-(p+a)}\right]_0^\infty$. The upper limit vanishes only if $|e^{-(p+a)t}|=e^{-(\sigma+a)t}\to0$, i.e. $\sigma\gt-a$ (limits as in Lesson 00). Then the value is $\frac1{p+a}$, with ROC $\mathrm{Re}\,p\gt-a$.
+For the growing exponential $a=-2$ ($e^{2t}u(t)$): ROC is $\mathrm{Re}\,p\gt2$. The imaginary axis $\sigma=0$ is <b>not</b> in the ROC, which is the precise reason why $e^{2t}u(t)$ has no Fourier transform.</div>
+<div class="card warn"><span class="t">Same formula, different signal</span>For the <i>left-sided</i> signal $-e^{-at}u(-t)$ the bilateral integral gives $\int_{-\infty}^0-e^{-(p+a)t}dt=\left[\frac{e^{-(p+a)t}}{p+a}\right]_{-\infty}^0=\frac1{p+a}$, valid for $\mathrm{Re}\,p\lt-a$. The algebraic expression $\frac1{p+a}$ is identical; only the ROC distinguishes the two signals. That is why the bilateral transform needs the ROC, and why we adopt the unilateral version (all signals zero for $t\lt0$) where the ROC is automatic.</div>
+<p>In everything that follows we state the ROC only when it matters. For rational transforms of causal signals the rule is simple: the ROC is everything to the right of the right-most pole.</p>
+
+<h2 id="table">The table entries, derived (slides 32–33)</h2>
+<p>Every entry below is computed from the definition. The only calculus tools are the primitive $\int e^{ct}dt=\frac{e^{ct}}c$, integration by parts (Lesson 00), and Euler's formula. In every case the upper limit vanishes because the factor $e^{-\sigma t}$ with $\sigma$ large enough kills any polynomial or bounded oscillation.</p>
+
+<h3 id="t-delta">Impulse and step</h3>
+<div class="card deriv"><span class="t">$\delta(t)\leftrightarrow1$ and $u(t)\leftrightarrow\dfrac1p$</span>
+Impulse (sifting property, the integral includes $t=0$ thanks to $0^-$): $\int_{0^-}^\infty\delta(t)e^{-pt}dt=e^{0}=1$, for every $p$.
+Step: $\displaystyle\int_0^\infty e^{-pt}dt=\left[-\frac{e^{-pt}}{p}\right]_0^\infty=0-\left(-\frac1p\right)=\frac1p$, for $\mathrm{Re}\,p\gt0$. (This is the exponential entry with $a=0$.)</div>
+
+<h3 id="t-exp">Exponential</h3>
+<div class="card deriv"><span class="t">$e^{-at}u(t)\leftrightarrow\dfrac1{p+a}$, for any complex $a$</span>
+Derived in the ROC section above: $\int_0^\infty e^{-(p+a)t}dt=\frac1{p+a}$ when $\mathrm{Re}(p+a)\gt0$. Writing the entry for $a$ replaced by $-a$ gives $e^{at}u(t)\leftrightarrow\frac1{p-a}$, which is how a pole at a <i>positive</i> value $p=a$ corresponds to growth.</div>
+
+<h3 id="t-power">Powers of $t$</h3>
+<div class="card deriv"><span class="t">$t^nu(t)\leftrightarrow\dfrac{n!}{p^{n+1}}$</span>
+Let $I_n=\int_0^\infty t^ne^{-pt}dt$ for $\mathrm{Re}\,p\gt0$.
+<ol class="steps">
+<li><b>Integration by parts</b> with $u=t^n$, $dv=e^{-pt}dt$, so $du=nt^{n-1}dt$ and $v=-\frac{e^{-pt}}p$:
+$$I_n=\left[-\frac{t^ne^{-pt}}{p}\right]_0^\infty+\frac np\int_0^\infty t^{n-1}e^{-pt}dt$$</li>
+<li>The bracket is $0$: at $t=0$ because of the factor $t^n$ (for $n\ge1$), at $\infty$ because the exponential beats any power (Lesson 00). So $I_n=\dfrac np\,I_{n-1}$.</li>
+<li>Start from $I_0=\frac1p$ (the step). Then $I_1=\frac1{p^2}$, $I_2=\frac{2}{p^3}$, $I_3=\frac{3\cdot2}{p^4}$, and by induction $I_n=\dfrac{n!}{p^{n+1}}$.</li>
+</ol>
+This is exactly the integral listed in Lesson 00. Special cases: $t\,u(t)\leftrightarrow\frac1{p^2}$ (ramp), $t^2\leftrightarrow\frac2{p^3}$.</div>
+
+<h3 id="t-trig">Sine and cosine</h3>
+<div class="card deriv"><span class="t">$\sin\omega t\leftrightarrow\dfrac{\omega}{p^2+\omega^2}$ and $\cos\omega t\leftrightarrow\dfrac{p}{p^2+\omega^2}$</span>
+<ol class="steps">
+<li>The exponential entry with the complex number $a=-j\omega$ gives $e^{j\omega t}u(t)\leftrightarrow\dfrac1{p-j\omega}$ and with $a=+j\omega$, $e^{-j\omega t}u(t)\leftrightarrow\dfrac1{p+j\omega}$ (valid for $\mathrm{Re}\,p\gt0$, since $|e^{\pm j\omega t}|=1$).</li>
+<li><b>Cosine</b> $=\frac12(e^{j\omega t}+e^{-j\omega t})$, so by linearity
+$$\mathcal L[\cos\omega t]=\frac12\left[\frac1{p-j\omega}+\frac1{p+j\omega}\right]=\frac12\cdot\frac{(p+j\omega)+(p-j\omega)}{p^2+\omega^2}=\frac p{p^2+\omega^2}$$</li>
+<li><b>Sine</b> $=\frac1{2j}(e^{j\omega t}-e^{-j\omega t})$:
+$$\mathcal L[\sin\omega t]=\frac1{2j}\left[\frac1{p-j\omega}-\frac1{p+j\omega}\right]=\frac1{2j}\cdot\frac{2j\omega}{p^2+\omega^2}=\frac\omega{p^2+\omega^2}$$</li>
+</ol>
+<p class="because">Both use $(p-j\omega)(p+j\omega)=p^2+\omega^2$. The two poles at $\pm j\omega$ sit on the imaginary axis: a pure sinusoid never decays, it is the borderline of stability.</p></div>
+
+<h3 id="t-damped">Damped signals (exponential shift)</h3>
+<div class="card deriv"><span class="t">$e^{-at}\sin\omega t\leftrightarrow\dfrac\omega{(p+a)^2+\omega^2}$, $\ e^{-at}\cos\omega t\leftrightarrow\dfrac{p+a}{(p+a)^2+\omega^2}$, $\ t^ne^{-at}\leftrightarrow\dfrac{n!}{(p+a)^{n+1}}$</span>
+These follow from the exponential-shift property proved below ($e^{-at}f\leftrightarrow F(p+a)$): replace $p$ by $p+a$ in the table entries. The complex-pole pair $-a\pm j\omega$ gives a damped oscillation of decay rate $a$ and angular frequency $\omega$.</div>
+
+<h3 id="t-hyp">Hyperbolic functions (a bonus)</h3>
+<div class="card deriv"><span class="t">$\cosh at\leftrightarrow\dfrac p{p^2-a^2}$ and $\sinh at\leftrightarrow\dfrac a{p^2-a^2}$</span>
+$\cosh at=\frac12(e^{at}+e^{-at})\leftrightarrow\frac12\left[\frac1{p-a}+\frac1{p+a}\right]=\frac p{p^2-a^2}$; $\sinh at=\frac12(e^{at}-e^{-at})\leftrightarrow\frac12\left[\frac1{p-a}-\frac1{p+a}\right]=\frac a{p^2-a^2}$. The ROC is $\mathrm{Re}\,p\gt|a|$. Compare with the trigonometric pair: replacing $\omega$ by $ja$ turns $p^2+\omega^2$ into $p^2-a^2$.</div>
+
+<h3 id="t-table">Summary table</h3>
+<table class="stack"><thead><tr><th>$f(t)$ for $t\ge0$</th><th>$F(p)$</th><th>$f(t)$ for $t\ge0$</th><th>$F(p)$</th></tr></thead><tbody>
+<tr><td>$\delta(t)$</td><td>$1$</td><td>$e^{-at}$</td><td>$\dfrac1{p+a}$</td></tr>
+<tr><td>$1$ ($u(t)$)</td><td>$\dfrac1p$</td><td>$t^ne^{-at}$</td><td>$\dfrac{n!}{(p+a)^{n+1}}$</td></tr>
+<tr><td>$t$</td><td>$\dfrac1{p^2}$</td><td>$\sin\omega t$</td><td>$\dfrac{\omega}{p^2+\omega^2}$</td></tr>
+<tr><td>$t^n$</td><td>$\dfrac{n!}{p^{n+1}}$</td><td>$\cos\omega t$</td><td>$\dfrac{p}{p^2+\omega^2}$</td></tr>
+<tr><td>$e^{-at}\sin\omega t$</td><td>$\dfrac{\omega}{(p+a)^2+\omega^2}$</td><td>$e^{-at}\cos\omega t$</td><td>$\dfrac{p+a}{(p+a)^2+\omega^2}$</td></tr>
+<tr><td>$1-e^{-at}$</td><td>$\dfrac a{p(p+a)}$</td><td>$\sinh at$, $\cosh at$</td><td>$\dfrac a{p^2-a^2}$, $\dfrac p{p^2-a^2}$</td></tr></tbody></table>
+<p>The row $1-e^{-at}$ follows from linearity: $\frac1p-\frac1{p+a}=\frac{(p+a)-p}{p(p+a)}=\frac{a}{p(p+a)}$ (this is the step response of an RC filter).</p>
+
+<h2 id="props">Properties, each one proved (slide 31)</h2>
+<p>Throughout, $f\leftrightarrow F$ and $g\leftrightarrow G$ are transforms of causal signals.</p>
+
+<div class="card deriv"><span class="t">Linearity: $af+bg\leftrightarrow aF+bG$</span>
+The integral of a sum is the sum of integrals; constants factor out. This is what lets us split a long expression into table entries.</div>
+
+<div class="card deriv"><span class="t">Delay (translation): $f(t-T)\,u(t-T)\leftrightarrow e^{-pT}F(p)$, $T\ge0$</span>
+The delayed signal is zero before $t=T$:
+$$\int_{T}^{\infty}f(t-T)\,e^{-pt}dt\ \overset{\ s=t-T\ }{=}\ \int_0^\infty f(s)\,e^{-p(s+T)}ds=e^{-pT}\int_0^\infty f(s)\,e^{-ps}ds=e^{-pT}F(p)$$
+<p class="because">Both the function <i>and</i> the step $u$ must be delayed. The factor $e^{-pT}$ does not depend on $s$ and leaves the integral.</p></div>
+<div class="card warn"><span class="t">The delay trap</span>$\mathcal L[(t+3)\,u(t-2)]\ne e^{-2p}\mathcal L[t+3]$. The rule needs the function written in terms of the delayed variable $(t-2)$ first: $t+3=(t-2)+5$, so the transform is $e^{-2p}\left(\frac1{p^2}+\frac5p\right)$. In words: the delay rule applies to $g(t-T)u(t-T)$, never to $g(t)u(t-T)$.</div>
+
+<div class="card deriv"><span class="t">Exponential shift: $e^{-at}f(t)\leftrightarrow F(p+a)$</span>
+$$\int_0^\infty e^{-at}f(t)\,e^{-pt}dt=\int_0^\infty f(t)\,e^{-(p+a)t}dt=F(p+a)$$
+Multiplying by $e^{-at}$ in time shifts the transform along the real axis (a dual of the delay rule). This is how $t^n\to t^ne^{-at}$ and $\sin\to e^{-at}\sin$ are obtained.</div>
+
+<div class="card deriv"><span class="t">Derivative: $f'(t)\leftrightarrow pF(p)-f(0^-)$</span>
+Integrate by parts with $u=e^{-pt}$, $dv=f'(t)\,dt$ ($du=-pe^{-pt}dt$, $v=f$):
+$$\int_{0^-}^\infty f'(t)\,e^{-pt}dt=\Big[f(t)\,e^{-pt}\Big]_{0^-}^{\infty}+p\int_{0^-}^\infty f(t)\,e^{-pt}dt=0-f(0^-)+p\,F(p)$$
+<p class="because">At $\infty$ the bracket is $0$ because $f$ grows at most exponentially and $\mathrm{Re}\,p$ is large enough.</p>
+<b>Second derivative.</b> Apply the rule to $f'$ (so $f''\leftrightarrow p\,\mathcal L[f']-f'(0^-)$) and then again to $f$:
+$$f''(t)\leftrightarrow p^2F(p)-p\,f(0^-)-f'(0^-)$$
+<b>In general:</b> $f^{(n)}\leftrightarrow p^nF-p^{n-1}f(0^-)-p^{n-2}f'(0^-)-\dots-f^{(n-1)}(0^-)$. For zero initial conditions (slide 31) simply $f^{(n)}\leftrightarrow p^nF(p)$: differentiation $=$ multiplication by $p$.</div>
+<div class="card ex"><span class="t">Sanity checks of the derivative rule</span>(i) $f=u$: $u'=\delta$ and the rule gives $p\cdot\frac1p-u(0^-)=1-0=1=\mathcal L[\delta]$ ✓. (ii) $f=\cos\omega t$ ($f(0)=1$): $f'=-\omega\sin\omega t$, rule: $p\cdot\frac p{p^2+\omega^2}-1=\frac{p^2-p^2-\omega^2}{p^2+\omega^2}=-\frac{\omega^2}{p^2+\omega^2}$; and $-\omega\cdot\frac\omega{p^2+\omega^2}$ is the same ✓.</div>
+
+<div class="card deriv"><span class="t">Integral: $\displaystyle\int_0^tf(\tau)\,d\tau\leftrightarrow\dfrac{F(p)}p$</span>
+Let $g(t)=\int_0^tf$. Then $g'=f$ and $g(0)=0$. The derivative rule gives $pG(p)-0=F(p)$, so $G=F/p$. Integration in time is division by $p$. Example: the integral of $\delta$ is the step: $\frac1p$ ✓.</div>
+
+<div class="card deriv"><span class="t">Convolution: $(f*g)(t)\leftrightarrow F(p)\,G(p)$</span>
+For causal signals $(f*g)(t)=\int_0^tf(\tau)g(t-\tau)\,d\tau$. Its transform is a double integral over the triangle $0\le\tau\le t\lt\infty$:
+$$\int_0^\infty\!\left[\int_0^tf(\tau)\,g(t-\tau)\,d\tau\right]e^{-pt}dt=\int_0^\infty f(\tau)\left[\int_\tau^\infty g(t-\tau)\,e^{-pt}\,dt\right]d\tau$$
+(swap the order: for fixed $\tau$, $t$ runs from $\tau$ to $\infty$). In the inner integral let $s=t-\tau$: $\int_0^\infty g(s)\,e^{-p(s+\tau)}ds=e^{-p\tau}G(p)$. So the whole expression is $G(p)\int_0^\infty f(\tau)e^{-p\tau}d\tau=F(p)\,G(p)$.
+<p class="because">This is the Laplace version of Lesson 04's theorem. It also shows that the <b>transfer function</b> of a cascade of systems is the product of the transfer functions (Lesson 05).</p></div>
+
+<div class="card deriv"><span class="t">Scaling: $f(at)\leftrightarrow\dfrac1aF\!\left(\dfrac pa\right)$, $a\gt0$</span>
+Substitute $s=at$, $dt=ds/a$: $\int_0^\infty f(at)e^{-pt}dt=\frac1a\int_0^\infty f(s)\,e^{-(p/a)s}ds=\frac1aF(p/a)$. Squeezing in time ($a\gt1$) moves the poles outwards: faster signals have larger $|p|$.</div>
+
+<div class="card deriv"><span class="t">Multiplication by $t$: $t\,f(t)\leftrightarrow-\dfrac{dF}{dp}$, and $t^nf(t)\leftrightarrow(-1)^nF^{(n)}(p)$</span>
+Differentiate $F(p)=\int f(t)e^{-pt}dt$ with respect to $p$ (only the exponential depends on $p$): $F'(p)=\int f(t)\,(-t)\,e^{-pt}dt=-\mathcal L[t\,f]$. Repeat for $t^n$.
+Check against the table with $f=1$: $-\frac d{dp}\frac1p=\frac1{p^2}\leftrightarrow t$ ✓; $\frac{d^2}{dp^2}\frac1p=\frac2{p^3}\leftrightarrow t^2$ ✓. New result: with $f=\sin\omega t$,
+$$\mathcal L[t\sin\omega t]=-\frac{d}{dp}\frac\omega{p^2+\omega^2}=\frac{2\omega p}{(p^2+\omega^2)^2}$$
+(quotient rule: derivative of $(p^2+\omega^2)^{-1}$ is $-2p(p^2+\omega^2)^{-2}$).</div>
+
+<h3 id="p-table">Properties at a glance</h3>
+<table class="stack"><thead><tr><th>Property</th><th>Time</th><th>Laplace</th></tr></thead><tbody>
+<tr><td>Linearity</td><td>$af+bg$</td><td>$aF+bG$</td></tr>
+<tr><td>Delay</td><td>$f(t-T)u(t-T)$</td><td>$e^{-pT}F(p)$</td></tr>
+<tr><td>Exponential shift</td><td>$e^{-at}f(t)$</td><td>$F(p+a)$</td></tr>
+<tr><td>Derivative</td><td>$f'$, $f''$</td><td>$pF-f(0^-)$, $p^2F-pf(0^-)-f'(0^-)$</td></tr>
+<tr><td>Integral</td><td>$\int_0^tf$</td><td>$F/p$</td></tr>
+<tr><td>Convolution</td><td>$f*g$</td><td>$F\cdot G$</td></tr>
+<tr><td>Scaling</td><td>$f(at)$, $a\gt0$</td><td>$\frac1aF(p/a)$</td></tr>
+<tr><td>Multiply by $t$</td><td>$t^nf$</td><td>$(-1)^nF^{(n)}$</td></tr>
+<tr><td>Initial value</td><td>$f(0^+)$</td><td>$\lim_{p\to\infty}pF(p)$</td></tr>
+<tr><td>Final value</td><td>$f(\infty)$</td><td>$\lim_{p\to0}pF(p)$ (if it exists)</td></tr></tbody></table>
+
+<h2 id="ivt">Initial and final value theorems</h2>
+<p>Sometimes you only need the very first or very last value of $f$, and you would like to read it from $F$ without inverting. Both theorems come from the derivative rule. For a function without an impulse at $0$, use $f(0^+)=f(0^-)$ in the rule: $\mathcal L[f']=pF(p)-f(0^+)=\int_0^\infty f'(t)\,e^{-pt}dt$.</p>
+<div class="card deriv"><span class="t">Initial value: $f(0^+)=\displaystyle\lim_{p\to\infty}p\,F(p)$</span>
+Let $p\to+\infty$ in $pF(p)-f(0^+)=\int_0^\infty f'(t)e^{-pt}dt$. The factor $e^{-pt}$ kills the integrand for every $t\gt0$, so the right side tends to $0$ (if $f'$ is not too wild). Hence $\lim pF(p)=f(0^+)$.</div>
+<div class="card deriv"><span class="t">Final value: $f(\infty)=\displaystyle\lim_{p\to0}p\,F(p)$, provided $f(\infty)$ exists</span>
+Let $p\to0$ in the same identity: $e^{-pt}\to1$, so the integral tends to $\int_0^\infty f'(t)dt=f(\infty)-f(0^+)$. Therefore $\lim_{p\to0}\big(pF(p)-f(0^+)\big)=f(\infty)-f(0^+)$, i.e. $f(\infty)=\lim_{p\to0}pF(p)$.</div>
+<div class="card warn"><span class="t">When the final value theorem lies</span>It requires that $f(t)$ really settles to a limit, i.e. that all poles of $pF(p)$ lie strictly in the left half-plane (a pole at $p=0$ in $F$ is fine, since $p$ cancels it). Two traps: $F=\frac1{p-1}$ ($f=e^t$ explodes) gives $pF\to0$ as $p\to0$, but $f(\infty)=\infty$; and $F=\frac\omega{p^2+\omega^2}$ ($f=\sin\omega t$ oscillates for ever) also gives $0$, yet there is no limit. <b>Always check the poles first.</b></div>
+<div class="card ex"><span class="t">Example</span>$F(p)=\dfrac{3p+2}{p(p+4)}$. Initial: $pF=\frac{3p+2}{p+4}\to3$ as $p\to\infty$, so $f(0^+)=3$. Final: $pF\to\frac24=\frac12$ as $p\to0$ (poles of $pF$: $-4$, fine), so $f(\infty)=\frac12$. Check by inversion: $F=\frac{1/2}p+\frac{5/2}{p+4}$ (cover-up: $A=\frac24$, $B=\frac{3(-4)+2}{-4}=\frac52$), so $f=\frac12+\frac52e^{-4t}$ with $f(0)=3$ and $f(\infty)=\frac12$ ✓.</div>
+
+<h2 id="periodic">Periodic signals (beyond the slides)</h2>
+<div class="card beyond"><span class="t">Transform of a periodic signal</span>
+Let $f(t)$ be zero for $t\lt0$ and periodic with period $T$ for $t\ge0$, and let $f_1$ be one period (equal to $f$ on $[0,T)$, zero elsewhere), with $F_1(p)=\int_0^Tf(t)e^{-pt}dt$. Then $f=f_1(t)+f_1(t-T)+f_1(t-2T)+\dots$, and by the delay rule
+$$F(p)=F_1(p)\left(1+e^{-pT}+e^{-2pT}+\dots\right)=\frac{F_1(p)}{1-e^{-pT}}$$
+using the infinite geometric series $\sum r^k=\frac1{1-r}$ with $r=e^{-pT}$, $|r|\lt1$ for $\mathrm{Re}\,p\gt0$ (Lesson 00). Example: $f=1$ on $(0,\frac T2)$ and $0$ on $(\frac T2,T)$, repeated. $F_1=\frac{1-e^{-pT/2}}p$. Since $1-e^{-pT}=(1-e^{-pT/2})(1+e^{-pT/2})$:
+$$F(p)=\frac{1-e^{-pT/2}}{p\,(1-e^{-pT})}=\frac1{p\,\big(1+e^{-pT/2}\big)}$$</div>
+
+<h2 id="poles">Poles, zeros and the $p$-plane</h2>
+<p>For nearly every signal in this course, $F(p)$ is a ratio of polynomials $F(p)=\dfrac{N(p)}{D(p)}$. The roots of $N$ are the <b>zeros</b> (where $F=0$); the roots of $D$ are the <b>poles</b> (where $|F|\to\infty$). Draw them in the complex $p$-plane: horizontal axis $\sigma=\mathrm{Re}\,p$, vertical axis $\omega=\mathrm{Im}\,p$ (the "$j\omega$ axis"), a cross for each pole and a circle for each zero.</p>
+<div class="card key"><span class="t">A pole $p_0=\sigma_0+j\omega_0$ contributes $e^{\sigma_0t}\cos(\omega_0t+\varphi)$ to $f(t)$</span>
+By partial fractions (Lesson 07), $F=\sum_k\frac{c_k}{p-p_k}$ for simple poles, and each term inverts to $c_ke^{p_kt}=c_ke^{\sigma_kt}e^{j\omega_kt}$. So:
+<ul>
+<li>the <b>real part</b> $\sigma_k$ is the growth rate: $\sigma_k\lt0$ decays with time constant $\frac1{|\sigma_k|}$, $\sigma_k\gt0$ explodes;</li>
+<li>the <b>imaginary part</b> $\omega_k$ is the angular frequency of oscillation. For a real signal complex poles come in conjugate pairs $\sigma\pm j\omega$, giving one real damped oscillation.</li>
+</ul></div>
+<table class="stack"><thead><tr><th>Pole(s)</th><th>Term in $f(t)$</th><th>Behaviour</th></tr></thead><tbody>
+<tr><td>$-a$, $a\gt0$</td><td>$e^{-at}$</td><td>decays, time constant $1/a$</td></tr>
+<tr><td>$0$</td><td>constant</td><td>marginal (step, integrator)</td></tr>
+<tr><td>$+a$, $a\gt0$</td><td>$e^{at}$</td><td>explodes</td></tr>
+<tr><td>$\pm j\omega$</td><td>$\cos\omega t$, $\sin\omega t$</td><td>undamped oscillation (marginal)</td></tr>
+<tr><td>$-a\pm j\omega$</td><td>$e^{-at}\cos(\omega t+\varphi)$</td><td>damped oscillation</td></tr>
+<tr><td>$+a\pm j\omega$</td><td>$e^{at}\cos(\omega t+\varphi)$</td><td>growing oscillation</td></tr>
+<tr><td>double pole $0$</td><td>$t$</td><td>ramp, unbounded</td></tr>
+<tr><td>double pole $-a$</td><td>$t\,e^{-at}$</td><td>decays eventually (up then down)</td></tr></tbody></table>
+<div class="card key"><span class="t">Stability from the poles</span>A causal LTI system with transfer function $H(p)=\mathcal L[h]$ (rational, in lowest terms) is BIBO stable if and only if <b>all its poles have a strictly negative real part</b>: the left half of the $p$-plane. Reason: stability needs $\int_0^\infty|h|\lt\infty$ (Lesson 05), and each pole contributes a term $\propto t^ke^{\sigma t}$, which is integrable exactly when $\sigma\lt0$. One pole on the axis or to the right is enough to ruin it. Zeros play no role in stability. (A zero that cancels a pole removes that pole's term.)</div>
+<p>Rule of thumb for a decaying exponential: after $1\tau$ the signal is at $37\%$, after $4\tau$ at $1.8\%$; so a signal with real part $\sigma_0\lt0$ has "settled" after about $\frac4{|\sigma_0|}$.</p>
+
+<h2 id="fourier">Link back to Fourier</h2>
+<p>The unilateral transform restricted to the imaginary axis, $p=j\omega=j2\pi f$, is the Fourier transform, <b>provided the imaginary axis lies in the ROC</b>, i.e. all poles are strictly in the left half-plane (stable and decaying signals):
+$$X(f)=F(p)\Big|_{p=j2\pi f}$$
+Examples: $e^{-at}u(t)\leftrightarrow\frac1{p+a}$ becomes $\frac1{a+j2\pi f}$ for $a\gt0$, the result of Lesson 04. The RC filter $H(p)=\frac1{1+RCp}$ has frequency response $H(j2\pi f)=\frac1{1+j2\pi fRC}$ (Lesson 09). For $u(t)$ the pole is <i>on</i> the axis, and the Fourier transform contains an extra $\frac12\delta(f)$ besides $\frac1{j2\pi f}$; for $e^{2t}u(t)$ there is no Fourier transform at all.</p>
+<div class="card intuition"><span class="t">Reading the frequency response from the pole picture</span>$|F(j\omega)|=K\dfrac{\prod|j\omega-z_i|}{\prod|j\omega-p_k|}$: the gain at frequency $\omega$ is the product of the distances from the point $j\omega$ on the axis to the zeros divided by the product of the distances to the poles. When you walk up the axis and pass close to a pole, the denominator gets small and the gain peaks. Poles near the axis mean resonances. The demo below shows this on its right-hand plot.</div>
+
+<h2 id="demo">Demo: pole position and impulse response</h2>
+<p>A conjugate pair of poles at $\sigma\pm j\omega$ is the transform $F(p)=\dfrac{p-\sigma}{(p-\sigma)^2+\omega^2}$, whose inverse is $f(t)=e^{\sigma t}\cos\omega t\;u(t)$. Move the poles and watch the time response. Slide $\sigma$ to the right of $0$ to see instability; at $\sigma=0$ the oscillation never dies. The lower plot is $|F(j\Omega)|$, the magnitude along the imaginary axis: when the pair is in the left half-plane this is the frequency response (Fourier); when it is not, the plot is only a formal evaluation and no Fourier transform exists.</p>
+<div class="demo">
+ <p class="dt">Poles $\sigma\pm j\omega$ and the response $e^{\sigma t}\cos\omega t$</p>
+ <div class="ctl"><label for="ps">Real part σ (1/s) <input id="ps" type="range" min="-3" max="0.6" step="0.1" value="-0.8"><output id="pso">−0.8</output></label>
+ <label for="pw">Imag. part ω (rad/s) <input id="pw" type="range" min="0" max="10" step="0.1" value="4"><output id="pwo">4.0</output></label></div>
+ <div class="fig tall"><svg id="plP" role="img" aria-label="Poles in the p-plane"></svg></div>
+ <div class="fig"><svg id="plT" role="img" aria-label="Time response e to the sigma t times cosine omega t"></svg></div>
+ <div class="fig short"><svg id="plM" role="img" aria-label="Magnitude of F along the imaginary axis"></svg></div>
+ <div class="legend"><span><i style="background:#ff2e7e"></i>poles and response</span><span><i style="background:var(--sky)"></i>|F(jΩ)|, gain along the imaginary axis</span><span><i style="background:var(--line)"></i>envelope ±e^(σt)</span></div>
+ <p class="small" id="plTxt"></p>
+</div>
+
+<h2 id="inverse">Going back: reading $F(p)$ as a signal</h2>
+<p>The inverse transform is almost always done with the table plus the properties, not with the contour integral. The recipe has three moves (the full method, with all the exercises of slides 34–41, is in Lesson 07):</p>
+<ol class="steps">
+<li>Split $F(p)$ into simple pieces (partial fractions: $\frac A{p+a}$ for real poles, $\frac{Bp+C}{(p+a)^2+\omega^2}$ for complex pairs).</li>
+<li>Match each piece with a table entry, using the exponential-shift rule to handle $p+a$.</li>
+<li>Put back delays $e^{-pT}\to u(t-T)$ shifts.</li>
+</ol>
+<div class="card ex"><span class="t">Two quick ones</span>
+$\mathcal L^{-1}\!\left[\dfrac{4}{p(p+2)}\right]$: $\frac4{p(p+2)}=\frac2p-\frac2{p+2}$ (cover-up: $A=\frac42$ at $p=0$, $B=\frac4{-2}$ at $p=-2$), so $f=2(1-e^{-2t})u(t)$. Check: $f(0)=0$ and $f(\infty)=2=\lim_{p\to0}pF$ ✓.
+$\mathcal L^{-1}\!\left[\dfrac{e^{-3p}}{p+1}\right]=e^{-(t-3)}u(t-3)$ by the delay rule.</div>
+
+<h2 id="mistakes">Common mistakes</h2>
+<ul>
+<li>Applying the delay rule to $g(t)u(t-T)$ instead of $g(t-T)u(t-T)$.</li>
+<li>Forgetting the initial-condition terms in the derivative rule when the initial conditions are not zero.</li>
+<li>Applying the final value theorem to an unstable or oscillating system.</li>
+<li>Confusing $\frac1{p+a}$ (decaying, pole at $-a$) with $\frac1{p-a}$ (growing).</li>
+<li>Writing $\mathcal L[\sin\omega t]=\frac p{p^2+\omega^2}$ (that is the cosine). Remember: sine has $\omega$ on top, cosine has $p$.</li>
+<li>Mixing $p$ with $j\omega$: $p=\sigma+j\omega$ is the full complex variable; $j\omega$ is only its value on the imaginary axis.</li>
+<li>Forgetting $\mathcal L[f]$ is only defined for $t\ge0$: $\mathcal L[\cos\omega t]$ really means $\mathcal L[\cos\omega t\;u(t)]$.</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Find $\mathcal L$ of $f(t)=\big(3-2e^{-4t}+5\sin2t\big)u(t)$ and of $g(t)=\big(t^2e^{-3t}+\cos3t+e^{-t}\sin2t\big)u(t)$.</span><span class="show"></span></summary><div class="sol">
+<p>Linearity plus the table: $F(p)=\dfrac3p-\dfrac2{p+4}+\dfrac{5\cdot2}{p^2+4}=\dfrac3p-\dfrac2{p+4}+\dfrac{10}{p^2+4}$.</p>
+<p>For $g$: $t^2e^{-3t}\to\frac{2!}{(p+3)^3}$ (exponential shift of $\frac2{p^3}$); $\cos3t\to\frac p{p^2+9}$; $e^{-t}\sin2t\to\frac2{(p+1)^2+4}$. So
+$$G(p)=\frac2{(p+3)^3}+\frac p{p^2+9}+\frac2{(p+1)^2+4}$$</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">For $f(t)=\big(5-3e^{-2t}\big)u(t)$ find $f(0)$ and $f(\infty)$ by inspection, then from $F(p)$ with the initial and final value theorems.</span><span class="show"></span></summary><div class="sol">
+<p>By inspection: $f(0)=5-3=2$; $f(\infty)=5$ (the exponential has died).</p>
+<p>$F(p)=\frac5p-\frac3{p+2}=\frac{5(p+2)-3p}{p(p+2)}=\frac{2p+10}{p(p+2)}$. Then $pF=\frac{2p+10}{p+2}$. As $p\to\infty$ this tends to $2$ ✓. As $p\to0$ it tends to $\frac{10}2=5$ ✓ (the pole of $pF$ is at $-2$, so the theorem applies).</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Compute (a) $\mathcal L[(t-1)\,u(t-1)]$, (b) $\mathcal L[t\,u(t-1)]$, (c) $\mathcal L[u(t)-u(t-2)]$ (a rectangular pulse of width 2).</span><span class="show"></span></summary><div class="sol">
+<p>(a) Already in the form $g(t-T)u(t-T)$ with $g(t)=t$, $T=1$: $\mathcal L=e^{-p}\cdot\frac1{p^2}$.</p>
+<p>(b) Rewrite $t=(t-1)+1$: $t\,u(t-1)=(t-1)u(t-1)+u(t-1)\to e^{-p}\left(\frac1{p^2}+\frac1p\right)$.</p>
+<p>(c) $\frac1p-\frac{e^{-2p}}p=\dfrac{1-e^{-2p}}p$. Check: $\mathcal L$ at $p\to0$ should be the area $2$: $\frac{1-(1-2p+\dots)}p\to2$ ✓.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Solve $y'(t)+3y(t)=6\,u(t)$ with $y(0^-)=1$ using the Laplace transform. Check your answer in the equation and at $t=0$.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>Transform each term: $\big(pY-y(0^-)\big)+3Y=\frac6p$, i.e. $(p+3)Y=1+\frac6p=\frac{p+6}p$.</li>
+<li>$Y=\dfrac{p+6}{p(p+3)}=\dfrac Ap+\dfrac B{p+3}$. Cover-up: $A=\frac{6}{3}=2$ (at $p=0$), $B=\frac{-3+6}{-3}=-1$ (at $p=-3$).</li>
+<li>$y(t)=\big(2-e^{-3t}\big)u(t)$.</li>
+<li><b>Checks.</b> $y(0)=2-1=1$ ✓. Equation for $t\gt0$: $y'=3e^{-3t}$, $3y=6-3e^{-3t}$, sum $=6$ ✓. Final value theorem: $pY\to\frac{6}{3}=2$ ✓. Decomposition: steady-state response $2$ (forced) plus a transient $-e^{-3t}$ that decays with time constant $\frac13$ s.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">Find the Laplace transform of the periodic square wave equal to $1$ for $0\lt t\lt T/2$ and $0$ for $T/2\lt t\lt T$, repeated. Verify the initial value theorem and find the average value using the final value theorem (carefully!).</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>From the periodic-signal card: $F(p)=\dfrac1{p\big(1+e^{-pT/2}\big)}$.</li>
+<li><b>Initial value:</b> as $p\to\infty$, $e^{-pT/2}\to0$, so $pF\to1=f(0^+)$ ✓.</li>
+<li><b>Final value:</b> $f(t)$ keeps oscillating between 0 and 1: it has <b>no limit</b>, so the theorem does not apply. Indeed $pF=\frac1{1+e^{-pT/2}}$ has poles where $e^{-pT/2}=-1$, i.e. $-pT/2=j\pi(2k+1)$ for any integer $k$, so $p=-j\frac{2\pi}{T}(2k+1)$: infinitely many poles on the imaginary axis, at the odd harmonics of $\frac1T$ (as in the Fourier series of Lesson 03).</li>
+<li>The limit $\lim_{p\to0}pF=\frac12$ does exist as a number: it equals the <b>average value</b> of the periodic signal, $\frac12$ (for a periodic signal $\lim_{p\to0}pF(p)=\frac1T\int_0^Tf$, but this is not "$f(\infty)$"). Check: $\frac1{1+1}=\frac12$ ✓.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">Find the poles and decide on stability for (a) $H_1=\dfrac1{p^2+4p+13}$, (b) $H_2=\dfrac{p+1}{p^2-p-2}$, (c) $H_3=\dfrac1{p(p+2)}$. For (a) give the decay time constant and the oscillation frequency in Hz.</span><span class="show"></span></summary><div class="sol">
+<p><b>(a)</b> $p=\frac{-4\pm\sqrt{16-52}}2=-2\pm3j$. Real part $-2\lt0$: <b>stable</b>. Impulse response $\propto e^{-2t}\sin3t$: time constant $\frac1{2}=0.5$ s, angular frequency $3$ rad/s, i.e. $f=\frac3{2\pi}\approx0.48$ Hz. Complete the square: $p^2+4p+13=(p+2)^2+3^2$ ✓.</p>
+<p><b>(b)</b> $p^2-p-2=(p-2)(p+1)$. The zero at $-1$ cancels the pole at $-1$: $H_2=\frac1{p-2}$, a single pole at $+2$: <b>unstable</b> ($h=e^{2t}u$). Cancelling the stable pole did not remove the unstable one.</p>
+<p><b>(c)</b> Poles $0$ and $-2$. The pole at $0$ is on the axis: $h=\frac12(1-e^{-2t})u(t)$ tends to a constant, but $\int|h|=\infty$: <b>not BIBO stable</b> (marginally stable; an integrator driven by a constant grows without bound).</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">(a) Derive $\mathcal L[\sin\omega t]$ using only the second-derivative rule and the fact that $f''=-\omega^2f$ for $f=\sin\omega t$. (b) Deduce $\mathcal L[t\sin\omega t]$ and then the inverse transform of $\dfrac p{(p^2+\omega^2)^2}$.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>(a) $f=\sin\omega t$: $f(0)=0$, $f'(0)=\omega$, $f''=-\omega^2f$. Transform: $p^2F-p\cdot0-\omega=-\omega^2F$. So $(p^2+\omega^2)F=\omega$, $F=\dfrac\omega{p^2+\omega^2}$ ✓ (no integral computed).</li>
+<li>(b) Multiplication by $t$: $\mathcal L[t\sin\omega t]=-F'(p)=\dfrac{2\omega p}{(p^2+\omega^2)^2}$.</li>
+<li>Divide by $2\omega$ (linearity): $\mathcal L^{-1}\!\left[\dfrac p{(p^2+\omega^2)^2}\right]=\dfrac{t\sin\omega t}{2\omega}\,u(t)$.</li>
+<li>Check with the initial value theorem: $p\cdot\frac{2\omega p}{(p^2+\omega^2)^2}\to0$ as $p\to\infty$, and $t\sin\omega t$ is $0$ at $t=0$ ✓. Its envelope $t$ grows linearly: the double poles at $\pm j\omega$ (resonance of an undamped oscillator driven at its own frequency).</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">Use the convolution property to find the signal whose transform is $\dfrac1{p^2(p+1)}$, then confirm with partial fractions and with a direct convolution integral.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$\frac1{p^2}\leftrightarrow t\,u(t)$ and $\frac1{p+1}\leftrightarrow e^{-t}u(t)$, so $f=t*e^{-t}$.</li>
+<li><b>Direct convolution:</b> $f(t)=\int_0^t\tau\,e^{-(t-\tau)}d\tau=e^{-t}\int_0^t\tau e^{\tau}d\tau$. Primitive (Lesson 00): $\int\tau e^\tau d\tau=e^\tau(\tau-1)$. So $f=e^{-t}\big[e^t(t-1)+1\big]=t-1+e^{-t}$.</li>
+<li><b>Partial fractions:</b> $\frac1{p^2(p+1)}=\frac Ap+\frac B{p^2}+\frac C{p+1}$. Multiply by $p^2$ and set $p=0$: $B=1$. Multiply by $(p+1)$, set $p=-1$: $C=\frac1{(-1)^2}=1$. Compare the $p^2$ coefficient after clearing denominators ($A(p)(p+1)+B(p+1)+Cp^2=1$ ⇒ $A+C=0$): $A=-1$. So $F=-\frac1p+\frac1{p^2}+\frac1{p+1}$ and $f=-1+t+e^{-t}$ ✓, the same.</li>
+<li>Checks: $f(0)=0$ ✓; $f'(0)=1-1=0$ ✓; $f\to t-1$ at large $t$ (the ramp with an offset; the pole $0$ is double).</li></ol></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="1"><p class="qq">What is $\mathcal L\big[e^{-2t}u(t)\big]$?</p><div class="opts"><button class="o">$\dfrac1{p-2}$</button><button class="o">$\dfrac1{p+2}$</button><button class="o">$\dfrac2{p^2+4}$</button><button class="o">$\dfrac{p}{p+2}$</button></div><p class="why">$\int_0^\infty e^{-(p+2)t}dt=\frac1{p+2}$. The pole is at $p=-2$, in the left half-plane, matching the decay.</p></div>
+ <div class="qz" data-a="3"><p class="qq">What is $\mathcal L\big[(t-3)\,u(t-3)\big]$?</p><div class="opts"><button class="o">$\dfrac1{p^2}$</button><button class="o">$e^{3p}\dfrac1{p^2}$</button><button class="o">$\dfrac{1}{(p-3)^2}$</button><button class="o">$e^{-3p}\dfrac1{p^2}$</button></div><p class="why">The delay rule: a delay of $T=3$ multiplies the transform by $e^{-3p}$, here applied to the ramp $\frac1{p^2}$.</p></div>
+ <div class="qz" data-a="0"><p class="qq">If $f(0^-)=2$, what is $\mathcal L[f']$?</p><div class="opts"><button class="o">$pF(p)-2$</button><button class="o">$pF(p)+2$</button><button class="o">$F(p)/p$</button><button class="o">$pF(p)$</button></div><p class="why">Integration by parts leaves the boundary term $-f(0^-)$: $\mathcal L[f']=pF-f(0^-)$.</p></div>
+ <div class="qz" data-a="2"><p class="qq">A system has poles at $-1\pm5j$. Its impulse response is…</p><div class="opts"><button class="o">a growing oscillation</button><button class="o">a constant</button><button class="o">a damped oscillation at $5$ rad/s</button><button class="o">a pure decaying exponential</button></div><p class="why">Real part $-1$ gives the decay $e^{-t}$; imaginary part $\pm5$ gives the oscillation frequency $5$ rad/s.</p></div>
+ <div class="qz" data-a="1"><p class="qq">$F(p)=\dfrac5{p(p+2)}$. What is $f(\infty)$?</p><div class="opts"><button class="o">$0$</button><button class="o">$2.5$</button><button class="o">$5$</button><button class="o">It does not exist</button></div><p class="why">$pF=\frac5{p+2}\to\frac52$ as $p\to0$, and the remaining pole $-2$ is stable, so the theorem applies: $f=2.5(1-e^{-2t})$.</p></div>
+ <div class="qz" data-a="2"><p class="qq">Which pole location makes a causal system unstable?</p><div class="opts"><button class="o">$p=-3$</button><button class="o">$p=-1\pm2j$</button><button class="o">$p=+3$</button><button class="o">A zero at $p=+3$</button></div><p class="why">Poles with positive real part give $e^{3t}$ terms that explode. Zeros do not affect stability.</p></div>
+ <div class="qz" data-a="0"><p class="qq">What is $\mathcal L\big[e^{-t}\cos4t\;u(t)\big]$?</p><div class="opts"><button class="o">$\dfrac{p+1}{(p+1)^2+16}$</button><button class="o">$\dfrac{4}{(p+1)^2+16}$</button><button class="o">$\dfrac{p}{p^2+16}$</button><button class="o">$\dfrac{p-1}{(p-1)^2+16}$</button></div><p class="why">Start from $\cos4t\to\frac p{p^2+16}$ and replace $p$ by $p+1$ (exponential shift).</p></div>
+ <div class="qz" data-a="3"><p class="qq">Why does the Laplace transform of $e^{2t}u(t)$ exist although its Fourier transform does not?</p><div class="opts"><button class="o">The Laplace integral runs over a shorter interval</button><button class="o">Laplace ignores growth</button><button class="o">It only exists for $p=0$</button><button class="o">The factor $e^{-\sigma t}$ with $\sigma\gt2$ makes the integral converge</button></div><p class="why">$\int_0^\infty e^{-(p-2)t}dt=\frac1{p-2}$ for $\mathrm{Re}\,p\gt2$. Fourier corresponds to $\sigma=0$, which is outside this region.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>$F(p)=\int_{0^-}^\infty f(t)e^{-pt}dt$ with $p=\sigma+j\omega$ (written $s$ in English books): the Fourier transform of $f(t)e^{-\sigma t}$. It exists for $\mathrm{Re}\,p$ large enough (the ROC) and reduces to Fourier on the axis $\sigma=0$ when the axis lies in the ROC.</li>
+<li>Table: $\delta\to1$, $u\to\frac1p$, $t^n\to\frac{n!}{p^{n+1}}$, $e^{-at}\to\frac1{p+a}$, $\sin\to\frac\omega{p^2+\omega^2}$, $\cos\to\frac p{p^2+\omega^2}$, and the damped versions with $p\to p+a$.</li>
+<li>Properties: delay $e^{-pT}$, exponential shift $p\to p+a$, derivative $pF-f(0^-)$, integral $F/p$, convolution $FG$, scaling $\frac1aF(p/a)$, multiplication by $t$ $=-F'$.</li>
+<li>Initial value $\lim_{p\to\infty}pF$; final value $\lim_{p\to0}pF$ (only if $f$ settles).</li>
+<li>Poles decide behaviour: real part = decay or growth, imaginary part = oscillation. Stable $\iff$ all poles in the open left half-plane.</li>
+</ul>
+
+<h2 id="videos">Watch</h2>
+<a class="vid" href="https://www.youtube.com/watch?v=j0wJBEZdwLs"><span class="tag">3B1B</span><b>But what is a Laplace Transform?</b><span>The $p$-plane, poles, and how the Laplace transform extends Fourier.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=FE-hM1kRK4Y"><span class="tag">3B1B</span><b>Why Laplace transforms are so useful</b><span>The derivative rule in action on a forced oscillator, and reading behaviour from poles.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=-j8PzkZ70Lg"><span class="tag">3B1B</span><b>Why complex exponents matter | Laplace Transform Prelude</b><span>Why $e^{pt}$ with complex $p$ is the natural "atom" of signals and systems.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=Ms2Y9g0VC-c"><span class="tag p">Parth G</span><b>How imaginary numbers make real physics easier to understand</b><span>Why complex numbers are the right tool for oscillations and decay.</span></a>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://en.wikipedia.org/wiki/Laplace_transform"><span class="tag r">Read</span><b>Laplace transform · Wikipedia</b><span>Definitions, region of convergence, properties and a large table of pairs.</span></a>
+<a class="vid" href="https://tutorial.math.lamar.edu/Classes/DE/Laplace_Table.aspx"><span class="tag r">Read</span><b>Laplace transform table · Paul's Online Math Notes</b><span>A clean table to check your derivations against.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Transfer_function"><span class="tag r">Read</span><b>Transfer function · Wikipedia</b><span>Poles, zeros and stability of $H(p)$.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Heaviside_step_function"><span class="tag r">Read</span><b>Heaviside step function · Wikipedia</b><span>The unit step and its Laplace transform.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch32.htm"><span class="tag r">Read</span><b>The Laplace transform · The Scientist and Engineer's Guide to DSP, ch. 32</b><span>The $s$-plane, poles and zeros, and the link to the Fourier transform.</span></a>
+<a class="vid" href="https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/"><span class="tag r">Course</span><b>MIT 6.003 Signals and Systems · MIT OpenCourseWare</b><span>Free lecture notes, videos and problem sets for the whole of this course.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PI = Math.PI;
+function drawPoles(){
+ const s = +$('ps').value, w = +$('pw').value;
+ $('pso').textContent = s.toFixed(1).replace('-', '−'); $('pwo').textContent = w.toFixed(1);
+ const stable = s < -1e-9, marginal = Math.abs(s) < 1e-9;
+ const poles = w > 0 ? [[s, w], [s, -w]] : [[s, 0]];
+ const col = stable ? '#ff2e7e' : (marginal ? '#f2a516' : '#c0143c');
+ SP.plot($('plP'), [
+  {pts: [[0, -11], [0, 11]], c: SP.css('--ink'), w: 1.6, dash: true},
+  {dots: poles, c: col, r: 7},
+  {text: [[-2.2, 10, 'stable half-plane'], [1.4, 10, 'unstable']], c: SP.css('--mute')}
+ ], {box: [-4, 2.5, -11, 11], xt: [[-3, '−3'], [-2, '−2'], [-1, '−1'], [0, '0'], [1, '1'], [2, '2']], yt: [[5, '5j'], [-5, '−5j'], [10, '10j', 1], [-10, '−10j', 1]], xlab: 'σ', ylab: 'ω'});
+ const ts = SP.range(0, 6, 600);
+ const y = ts.map(t => [t, Math.exp(s * t) * Math.cos(w * t)]);
+ const up = ts.map(t => [t, Math.exp(s * t)]), dn = ts.map(t => [t, -Math.exp(s * t)]);
+ const lim = 1.6;
+ SP.plot($('plT'), [{pts: up, c: SP.css('--line'), w: 1.4, dash: true}, {pts: dn, c: SP.css('--line'), w: 1.4, dash: true}, {pts: y, c: col, w: 2.4}], {box: [0, 6, -lim, lim], xt: [[0, '0'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6 s']], yt: [[1, '1'], [-1, '−1']], xlab: 't'});
+ const Om = SP.range(0, 12, 400);
+ const mag = Om.map(O => { const nr = -s, ni = O; const dr = s * s - O * O + w * w, di = -2 * s * O; return [O, Math.hypot(nr, ni) / Math.max(Math.hypot(dr, di), 1e-9)]; });
+ SP.plot($('plM'), [{pts: mag, c: SP.css('--sky'), w: 2.4}], {box: [0, 12, 0, 3], xt: [[0, '0'], [2, '2'], [4, '4'], [6, '6'], [8, '8'], [10, '10'], [12, '12']], yt: [[1, '1'], [2, '2']], ylab: '|F(jΩ)|  (Ω in rad/s)'});
+ let txt;
+ if (stable) {
+  const tc = 1 / -s;
+  txt = `Poles at ${s.toFixed(1)} ± j${w.toFixed(1)}: stable. Decay time constant 1/|σ| = ${tc.toFixed(2)} s (settled in about ${(4 * tc).toFixed(1)} s)` + (w > 0 ? `, oscillation ${w.toFixed(1)} rad/s = ${(w / (2 * PI)).toFixed(2)} Hz. The peak of |F(jΩ)| sits near Ω = ω; the closer the poles to the axis, the sharper it is.` : '. With ω = 0 the two poles merge into one real pole: pure exponential decay.');
+ } else if (marginal) {
+  txt = `Poles on the imaginary axis (σ = 0): the response never decays (marginal stability) and |F| becomes infinite at Ω = ω. Not BIBO stable.`;
+ } else {
+  txt = `σ = ${s.toFixed(1)} is positive: the response grows like e^(${s.toFixed(1)}t). Unstable, no Fourier transform exists; the lower curve is only a formal evaluation.`;
+ }
+ $('plTxt').textContent = txt;
+}
+SP.live([$('plP'), $('plT'), $('plM')], drawPoles, [$('ps'), $('pw')]);
+}
+</script>
+</body>
+</html>

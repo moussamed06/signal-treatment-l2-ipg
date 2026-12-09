@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · The Fourier transform · Signal Processing, Explained</title>
+<meta name="description" content="The Fourier transform explained in English: derived from the Fourier series, every property proved, rect, sinc, exponential, Gaussian, Dirac and comb pairs derived, Parseval, time-bandwidth trade-off, interactive demos, practice problems and quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="04" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter II · Lesson 04 · Slides 23–29</p>
+ <h1>The Fourier transform</h1>
+ <p class="lede">A Fourier series needs a periodic signal. The Fourier transform removes that restriction: any signal with finite energy gets a spectrum, now a continuous curve instead of a set of lines. This lesson derives the transform from the series, proves every property, and computes the standard pairs one integral at a time.</p>
+ <div class="facts"><span><b>You need</b> Lessons 00, 02, 03 (Euler, the primitive of $e^{at}$, Dirac and sinc, complex Fourier series)</span><span><b>Time</b> about 110 min</span><span><b>Next</b> convolution and LTI systems</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<h2 id="why">Why we need more than a series</h2>
+<p>A Fourier series describes a signal that repeats forever: a note held on a violin, the mains voltage. Most signals do not repeat: one word spoken once, one radar echo, one pulse down a cable, the transient when you flip a switch. We still want to ask the same question, "how much of each frequency is in this signal?", and we still want the answer to be a recipe from which the signal can be rebuilt.</p>
+<p>The Fourier transform is the answer, and the nicest way to meet it is as the limit of the Fourier series when the period grows to infinity: a non-repeating signal is a periodic one whose period is so long that the next copy never arrives.</p>
+
+<h2 id="limit">From series to transform (slide 23)</h2>
+<p>Take a signal $s(t)$ that is zero outside a finite interval (a single pulse). Build the periodic signal $s_T(t)$ by repeating it every $T$ seconds, with $T$ large enough that the copies do not overlap. Then ask what happens to the complex Fourier series of $s_T$ when $T\to\infty$ (Lesson 03, complex form).</p>
+<div class="card deriv"><span class="t">The Fourier transform as the limit of a Fourier series</span>
+<ol class="steps">
+<li><b>Series of the repeated pulse.</b> $s_T(t)=\sum_{n}S_n\,e^{j2\pi nt/T}$ with $S_n=\dfrac1T\displaystyle\int_{-T/2}^{T/2}s_T(t)\,e^{-j2\pi nt/T}dt$. The harmonics sit at the frequencies $f_n=n/T$, spaced by $\Delta f=1/T$.</li>
+<li><b>Only one pulse lives in the window</b>, so we may replace $s_T$ by $s$ in the integral, and since $s=0$ outside the window we may widen the limits to $\pm\infty$:
+$$S_n=\frac1T\int_{-\infty}^{+\infty}s(t)\,e^{-j2\pi f_nt}dt$$</li>
+<li><b>Name the integral.</b> Define the function of a continuous variable $f$
+$$S(f)=\int_{-\infty}^{+\infty}s(t)\,e^{-j2\pi ft}dt.\quad\text{Then}\quad S_n=\frac1T\,S(f_n)=\Delta f\;S(f_n).$$
+<p class="because">The coefficients of the series are just <i>samples</i> of the continuous function $S(f)$, taken every $\Delta f=1/T$ and multiplied by $\Delta f$.</p></li>
+<li><b>Put it back in the series.</b> $s_T(t)=\displaystyle\sum_nS(f_n)\,e^{j2\pi f_nt}\,\Delta f$.</li>
+<li><b>Let $T\to\infty$.</b> Then $\Delta f=1/T\to0$, $f_n$ becomes a continuous variable $f$, and the sum over $n$ of $(\ldots)\Delta f$ becomes an integral (the definition of the Riemann integral). Also $s_T\to s$:
+$$s(t)=\int_{-\infty}^{+\infty}S(f)\,e^{j2\pi ft}\,df$$</li>
+</ol>
+No primitive is needed here: the derivation only changes a sum into an integral.</div>
+
+<h2 id="definition">Definition and inverse (slide 23)</h2>
+<div class="card key"><span class="t">Fourier transform pair</span>
+$$S(f)=\mathrm{TF}[s(t)]=\int_{-\infty}^{+\infty}s(t)\,e^{-j2\pi ft}\,dt$$
+$$s(t)=\mathrm{TF}^{-1}[S(f)]=\int_{-\infty}^{+\infty}S(f)\,e^{j2\pi ft}\,df$$
+$s$ and $S$ are two equivalent descriptions of the same signal, one in time, one in frequency. We write $s(t)\leftrightarrow S(f)$.</div>
+<ul>
+<li>$f$ is in Hz. Some books use $\omega=2\pi f$ and put a factor $\frac1{2\pi}$ in the inverse; the slides, and this site, use $f$ so that the two formulas are perfectly symmetric (no stray $2\pi$).</li>
+<li>$S(f)$ is generally <b>complex</b>. $|S(f)|$ is the <b>amplitude spectrum</b> and $\arg S(f)$ the <b>phase spectrum</b> (more below).</li>
+<li>The value at zero frequency is the <b>area</b> of the signal: $S(0)=\int s(t)\,dt$ (put $f=0$, then $e^0=1$). Symmetrically, $s(0)=\int S(f)\,df$.</li>
+<li>Units: if $s$ is in volts, $S$ is in volt-seconds = V/Hz. That is why $S(f)$ is a <b>spectral density</b>, not an amplitude at one frequency.</li>
+</ul>
+<div class="card intuition"><span class="t">Reading the integral</span>$e^{-j2\pi ft}$ is a unit arrow turning clockwise $f$ times per second. Multiplying $s(t)$ by it "winds" the signal around the origin at rate $f$. If $s$ contains a component at frequency $f$, the winding cancels that component's rotation, all contributions point the same way, and the integral (the sum of all arrows) is large. At other frequencies the arrows point everywhere and cancel. This is the same "multiply by one harmonic and integrate" filter as in Lesson 03, now applied at every frequency at once. 3Blue1Brown's video below animates this picture.</div>
+
+<h2 id="existence">When does the transform exist?</h2>
+<p>A sufficient condition: $s$ is <b>absolutely integrable</b>, $\int|s(t)|\,dt\lt\infty$. Then $|S(f)|\le\int|s(t)|\,dt$ because $|e^{-j2\pi ft}|=1$, so the integral converges for every $f$. Every finite-energy signal you will meet in practice qualifies (a pulse, a decaying exponential $e^{-at}u(t)$ with $a\gt0$).</p>
+<p>Signals that do <b>not</b> qualify: a constant, a sinusoid, the unit step, an exponential that grows. Their integral does not converge in the usual sense. We still give constants and sinusoids a transform by allowing <b>Dirac impulses</b> in $S(f)$ (below), a transform "in the sense of distributions". For growing exponentials, even that fails; this is exactly the gap that the Laplace transform fills (Lesson 06, slide 30).</p>
+
+<h2 id="spectra">Amplitude and phase spectra</h2>
+<p>Write $S(f)=|S(f)|\,e^{j\Phi(f)}$. Then the inverse transform reads
+$$s(t)=\int|S(f)|\,e^{\,j[2\pi ft+\Phi(f)]}\,df,$$
+a sum of rotating arrows of length $|S(f)|\,df$ that start at angle $\Phi(f)$. The signal is rebuilt only if <b>both</b> spectra are known. The amplitude says how much of each frequency; the phase says where each frequency's cycle starts, i.e. how the components line up in time. Scramble the phases of a speech signal and it is unintelligible even though $|S|$ is unchanged.</p>
+<div class="card deriv"><span class="t">A real signal has a conjugate-symmetric spectrum</span>
+Take the complex conjugate of the definition for a real $s$ ($s^*=s$):
+$$S^*(f)=\left[\int s(t)e^{-j2\pi ft}dt\right]^*=\int s(t)\,e^{+j2\pi ft}dt=S(-f)$$
+<p class="because">The conjugate of $e^{-j\theta}$ is $e^{+j\theta}$, and conjugating the integral conjugates the integrand ($s$ is real, so it stays).</p>
+Hence $S(-f)=S^*(f)$, so $|S(-f)|=|S(f)|$ (amplitude spectrum <b>even</b>) and $\Phi(-f)=-\Phi(f)$ (phase spectrum <b>odd</b>). It is enough to plot $f\ge0$; this is the continuous version of $S_{-n}=S_n^*$ from Lesson 03.</div>
+
+<h2 id="props">Properties, each one proved (slides 24–26)</h2>
+<p>The properties are what make the transform useful: they turn operations on signals (delaying, scaling, differentiating, multiplying) into simple operations on spectra. Throughout, $s\leftrightarrow S$ and $r\leftrightarrow R$.</p>
+
+<h3 id="p-lin">Linearity</h3>
+<div class="card deriv"><span class="t">$\alpha s+\beta r\ \leftrightarrow\ \alpha S+\beta R$</span>
+The integral of a sum is the sum of integrals, and constants come out:
+$$\int(\alpha s+\beta r)e^{-j2\pi ft}dt=\alpha\int s\,e^{-j2\pi ft}dt+\beta\int r\,e^{-j2\pi ft}dt=\alpha S(f)+\beta R(f)$$</div>
+
+<h3 id="p-shift">Time shift (delay)</h3>
+<div class="card deriv"><span class="t">$s(t-t_0)\ \leftrightarrow\ e^{-j2\pi ft_0}\,S(f)$</span>
+Substitute $u=t-t_0$, so $t=u+t_0$ and $dt=du$ (limits stay $\pm\infty$):
+$$\int s(t-t_0)\,e^{-j2\pi ft}dt=\int s(u)\,e^{-j2\pi f(u+t_0)}du=e^{-j2\pi ft_0}\int s(u)\,e^{-j2\pi fu}du=e^{-j2\pi ft_0}S(f)$$
+<p class="because">The factor $e^{-j2\pi ft_0}$ does not depend on $u$, so it leaves the integral.</p>
+Its modulus is 1, so $|S|$ is <b>unchanged</b>; only the phase gets an extra $-2\pi ft_0$, a straight line in $f$ with slope $-2\pi t_0$. Intuition: delaying a whole song does not change which notes are in it, only how their cycles line up. The second demo below lets you see this.</div>
+
+<h3 id="p-freq">Frequency shift and modulation</h3>
+<div class="card deriv"><span class="t">$e^{j2\pi f_0t}s(t)\ \leftrightarrow\ S(f-f_0)$ and $s(t)\cos(2\pi f_0t)\ \leftrightarrow\ \tfrac12[S(f-f_0)+S(f+f_0)]$</span>
+$$\int e^{j2\pi f_0t}s(t)\,e^{-j2\pi ft}dt=\int s(t)\,e^{-j2\pi(f-f_0)t}dt=S(f-f_0)$$
+For the cosine, write $\cos(2\pi f_0t)=\tfrac12\big(e^{j2\pi f_0t}+e^{-j2\pi f_0t}\big)$ (Euler, Lesson 00) and apply the shift property to each term together with linearity.</div>
+<p>Multiplying by a cosine copies the spectrum to $\pm f_0$ with half the height. That is amplitude modulation (Lesson 10), obtained here in two lines. The time-shift and frequency-shift rules are mirror images, which is the first hint of the duality below.</p>
+
+<h3 id="p-scale">Scaling</h3>
+<div class="card deriv"><span class="t">$s(at)\ \leftrightarrow\ \dfrac1{|a|}\,S\!\left(\dfrac fa\right)$</span>
+<ol class="steps">
+<li><b>Case $a\gt0$.</b> Substitute $u=at$, $dt=du/a$; the limits stay $\pm\infty$:
+$$\int s(at)\,e^{-j2\pi ft}dt=\frac1a\int s(u)\,e^{-j2\pi(f/a)u}du=\frac1aS\!\left(\frac fa\right)$$</li>
+<li><b>Case $a\lt0$.</b> The same substitution gives $dt=du/a$ but the limits swap ($-\infty\to+\infty$ becomes $+\infty\to-\infty$). Swapping them back changes the sign of the integral, and $-\frac1a=\frac1{|a|}$.</li>
+</ol>
+A signal squeezed in time ($|a|\gt1$) is stretched in frequency, and the height drops so that the area relation $S(0)=\int s\,dt$ still holds. This is the <b>time-bandwidth trade-off</b>: a short pulse needs a wide spectrum.</div>
+
+<h3 id="p-conj">Conjugation and time reversal</h3>
+<div class="card deriv"><span class="t">$s^*(t)\ \leftrightarrow\ S^*(-f)$ and $s(-t)\ \leftrightarrow\ S(-f)$</span>
+Conjugate the definition evaluated at $-f$: $S^*(-f)=\left[\int s(t)e^{+j2\pi ft}dt\right]^*=\int s^*(t)\,e^{-j2\pi ft}dt$, which is the transform of $s^*$. For reversal, substitute $u=-t$ in $\int s(-t)e^{-j2\pi ft}dt=\int s(u)e^{+j2\pi fu}du=S(-f)$. This is the scaling rule with $a=-1$.</div>
+
+<h3 id="p-der">Derivative</h3>
+<div class="card deriv"><span class="t">$\dfrac{d^ns}{dt^n}\ \leftrightarrow\ (j2\pi f)^n\,S(f)$</span>
+Integrate by parts (Lesson 00) with $u=e^{-j2\pi ft}$ and $dv=s'(t)\,dt$:
+$$\int s'(t)\,e^{-j2\pi ft}dt=\Big[s(t)\,e^{-j2\pi ft}\Big]_{-\infty}^{+\infty}-\int s(t)\,(-j2\pi f)\,e^{-j2\pi ft}dt=0+j2\pi f\,S(f)$$
+<p class="because">The bracket vanishes because a signal with a transform must tend to $0$ at $\pm\infty$ and $|e^{-j2\pi ft}|=1$.</p>
+Applying the rule $n$ times gives $(j2\pi f)^n$. Differentiation multiplies the spectrum by $f$: it boosts high frequencies (noise gets worse) and kills the $f=0$ component (a constant has zero derivative). Integration does the reverse.</div>
+<div class="card ex"><span class="t">Check: derivative of a rectangle</span>$\mathrm{rect}(t)$ jumps up at $t=-\tfrac12$ and down at $t=\tfrac12$, so its derivative is $\delta(t+\tfrac12)-\delta(t-\tfrac12)$. Using the shifted-Dirac pair derived below: $e^{j\pi f}-e^{-j\pi f}=2j\sin\pi f$. The rule says $j2\pi f\,\mathrm{sinc}(f)=j2\pi f\,\dfrac{\sin\pi f}{\pi f}=2j\sin\pi f$ ✓.</div>
+
+<h3 id="p-mult">Multiplication by $t$ (derivative in frequency)</h3>
+<div class="card deriv"><span class="t">$t\,s(t)\ \leftrightarrow\ \dfrac{j}{2\pi}\,\dfrac{dS}{df}$</span>
+Differentiate the definition with respect to $f$ (the variable $f$ appears only in the exponential):
+$$\frac{dS}{df}=\int s(t)\,\frac{\partial}{\partial f}e^{-j2\pi ft}dt=\int(-j2\pi t)\,s(t)\,e^{-j2\pi ft}dt\ \Rightarrow\ \int t\,s(t)\,e^{-j2\pi ft}dt=\frac{-1}{j2\pi}\frac{dS}{df}=\frac{j}{2\pi}\frac{dS}{df}$$
+<p class="because">$\frac1j=-j$, so $\frac{-1}{j2\pi}=\frac{j}{2\pi}$.</p></div>
+<p>It is the mirror image of the derivative rule (differentiation in one domain is multiplication in the other).</p>
+
+<h3 id="p-dual">Duality</h3>
+<div class="card deriv"><span class="t">If $s(t)\leftrightarrow S(f)$ then $S(t)\leftrightarrow s(-f)$</span>
+Start from the inverse transform and evaluate it at $-t$:
+$$s(-t)=\int S(f)\,e^{-j2\pi ft}\,df$$
+This has exactly the shape of the forward transform of the function $S$ (integrate a function of the dummy variable times $e^{-j2\pi(\cdot)(\cdot)}$). Now only rename the variables: call the dummy $f\to t$ and the free $t\to f$:
+$$s(-f)=\int S(t)\,e^{-j2\pi ft}\,dt=\mathrm{TF}\big[S(t)\big]$$
+<p class="because">The two integrals are the same up to the names of the variables, which are just labels. The symmetry comes from using $f$ in both formulas (with $\omega$ the symmetry would be hidden by a $\frac1{2\pi}$).</p></div>
+<p>Practical meaning: every pair gives you a second pair for free. If you computed "rect has a sinc transform", duality tells you "sinc has a rect transform" with no integral at all. Every property also has a dual: time shift $\leftrightarrow$ frequency shift, derivative $\leftrightarrow$ multiplication by $t$, convolution $\leftrightarrow$ product.</p>
+
+<h3 id="p-parity">Parity</h3>
+<div class="card deriv"><span class="t">Real even $\Rightarrow$ real even. Real odd $\Rightarrow$ imaginary odd.</span>
+Split $e^{-j2\pi ft}=\cos2\pi ft-j\sin2\pi ft$:
+$$S(f)=\int s(t)\cos(2\pi ft)\,dt\;-\;j\int s(t)\sin(2\pi ft)\,dt$$
+If $s$ is real and <b>even</b>, then $s(t)\sin(2\pi ft)$ is odd, and the integral of an odd function over a symmetric range is $0$ (Lesson 00). Only the cosine term survives: $S(f)=2\int_0^\infty s(t)\cos(2\pi ft)\,dt$, which is real and even in $f$.
+If $s$ is real and <b>odd</b>, then $s\cos$ is odd and drops out: $S(f)=-2j\int_0^\infty s(t)\sin(2\pi ft)\,dt$, which is purely imaginary and odd in $f$.</div>
+<p>This is the continuous version of "even signals have only cosine coefficients" in Lesson 03. In particular a real, even signal has a real spectrum with no phase to worry about (apart from sign changes, where the phase is $0$ or $\pi$).</p>
+
+<h3 id="p-parseval">Parseval (Rayleigh) and the energy spectral density</h3>
+<div class="card deriv"><span class="t">$\displaystyle\int|s(t)|^2dt=\int|S(f)|^2df$</span>
+First the more general statement $\int s(t)\,r^*(t)\,dt=\int S(f)\,R^*(f)\,df$. Replace $s(t)$ by its inverse transform and swap the order of the two integrals:
+$$\int s\,r^*\,dt=\int\!\left[\int S(f)e^{j2\pi ft}df\right]r^*(t)\,dt=\int S(f)\left[\int r(t)\,e^{-j2\pi ft}dt\right]^{*}df=\int S(f)\,R^*(f)\,df$$
+<p class="because">$r^*(t)\,e^{j2\pi ft}=\big[r(t)\,e^{-j2\pi ft}\big]^*$, and the conjugate bar can be pulled outside the $t$-integral.</p>
+Now take $r=s$.</div>
+<p>So $|S(f)|^2$ is the <b>energy spectral density</b> (J/Hz if $s$ is a voltage across 1 Ω): the energy of the signal lying between $f$ and $f+df$ is $|S(f)|^2df$. Energy is conserved by the transform. For periodic signals the same idea gives Lesson 03's Parseval with $|S_n|^2$.</p>
+<div class="card ex"><span class="t">Example: energy of $e^{-at}u(t)$, in both domains</span>
+Time: $\int_0^\infty e^{-2at}dt=\left[-\dfrac{e^{-2at}}{2a}\right]_0^\infty=\dfrac1{2a}$. Frequency (with $S=\frac1{a+j2\pi f}$, derived below): $\displaystyle\int\frac{df}{a^2+4\pi^2f^2}$. Let $w=2\pi f$: $\dfrac1{2\pi}\displaystyle\int\frac{dw}{a^2+w^2}=\dfrac1{2\pi}\Big[\tfrac1a\arctan\tfrac wa\Big]_{-\infty}^{\infty}=\dfrac1{2\pi}\cdot\dfrac{\pi}{a}=\dfrac1{2a}$ ✓. (Primitive $\int\frac{dx}{a^2+x^2}=\frac1a\arctan\frac xa$ from Lesson 00.)</div>
+
+<h3 id="p-conv">Convolution and product</h3>
+<p>The convolution of $s$ and $h$ is $(s*h)(t)=\int s(k)\,h(t-k)\,dk$ (slide 26; Lesson 05 explains it in depth: flip $h$, slide it, multiply, take the area).</p>
+<div class="card deriv"><span class="t">$s*h\ \leftrightarrow\ S\cdot H$</span>
+<ol class="steps">
+<li>Write the transform of the convolution as a double integral:
+$$\mathrm{TF}[s*h]=\int\!\!\left[\int s(k)\,h(t-k)\,dk\right]e^{-j2\pi ft}dt=\int\!\!\int s(k)\,h(t-k)\,e^{-j2\pi ft}\,dk\,dt$$</li>
+<li>Swap the order of integration and, for fixed $k$, substitute $u=t-k$ in the inner integral ($t=u+k$, $dt=du$). The exponential splits: $e^{-j2\pi f t}=e^{-j2\pi fk}\,e^{-j2\pi fu}$.</li>
+<li>The double integral now factorises into two separate integrals:
+$$\int s(k)\,e^{-j2\pi fk}dk\ \cdot\int h(u)\,e^{-j2\pi fu}du=S(f)\,H(f)$$</li>
+</ol></div>
+<div class="card deriv"><span class="t">$s\cdot r\ \leftrightarrow\ S*R$ (the dual)</span>
+Replace $s(t)$ in $\int s(t)r(t)e^{-j2\pi ft}dt$ by $\int S(\nu)e^{j2\pi\nu t}d\nu$ and swap the integrals:
+$$\mathrm{TF}[s\,r]=\int S(\nu)\left[\int r(t)\,e^{-j2\pi(f-\nu)t}dt\right]d\nu=\int S(\nu)\,R(f-\nu)\,d\nu=(S*R)(f)$$</div>
+<p>Why this matters: filtering a signal ($h*x$, a hard integral) becomes a product $H\cdot X$ in frequency, and multiplying two signals (modulation, sampling) becomes a convolution of spectra.</p>
+
+<h3 id="p-table">All properties at a glance</h3>
+<table class="stack"><thead><tr><th>Property</th><th>Time $s(t)$</th><th>Frequency $S(f)$</th><th>In words</th></tr></thead><tbody>
+<tr><td>Linearity</td><td>$\alpha s+\beta r$</td><td>$\alpha S+\beta R$</td><td>sum of transforms</td></tr>
+<tr><td>Time shift</td><td>$s(t-t_0)$</td><td>$e^{-j2\pi ft_0}S(f)$</td><td>delay changes phase only</td></tr>
+<tr><td>Frequency shift</td><td>$e^{j2\pi f_0t}s(t)$</td><td>$S(f-f_0)$</td><td>basis of modulation</td></tr>
+<tr><td>Scaling</td><td>$s(at)$</td><td>$\frac1{|a|}S(f/a)$</td><td>squeeze in time, stretch in frequency</td></tr>
+<tr><td>Conjugation</td><td>$s^*(t)$</td><td>$S^*(-f)$</td><td>real signal ⇒ $S(-f)=S^*(f)$</td></tr>
+<tr><td>Derivative</td><td>$s^{(n)}(t)$</td><td>$(j2\pi f)^nS(f)$</td><td>boosts high frequencies</td></tr>
+<tr><td>Multiply by $t$</td><td>$t\,s(t)$</td><td>$\frac j{2\pi}S'(f)$</td><td>dual of the derivative</td></tr>
+<tr><td>Duality</td><td>$S(t)$</td><td>$s(-f)$</td><td>swap time and frequency</td></tr>
+<tr><td>Convolution</td><td>$s*h$</td><td>$S\cdot H$</td><td>filtering is a product</td></tr>
+<tr><td>Product</td><td>$s\cdot r$</td><td>$S*R$</td><td>modulation, sampling</td></tr>
+<tr><td>Parseval</td><td>$\int|s|^2dt$</td><td>$\int|S|^2df$</td><td>energy is conserved</td></tr></tbody></table>
+
+<h2 id="pairs">Standard pairs, derived (slides 27–29)</h2>
+<p>Notation (Lesson 02): $\mathrm{rect}(x)=1$ for $|x|\lt\frac12$, else 0; $\mathrm{sinc}(x)=\dfrac{\sin\pi x}{\pi x}$ with $\mathrm{sinc}(0)=1$; $\mathrm{tri}(x)=1-|x|$ for $|x|\le1$, else 0.</p>
+
+<h3 id="pair-rect">The rectangle gives a sinc (slides 28–29)</h3>
+<div class="card deriv"><span class="t">$A\,\mathrm{rect}(t/T)\ \leftrightarrow\ AT\,\mathrm{sinc}(fT)$</span>
+<ol class="steps">
+<li><b>Set up.</b> The pulse equals $A$ for $-T/2\lt t\lt T/2$ and $0$ elsewhere:
+$$X(f)=A\int_{-T/2}^{T/2}e^{-j2\pi ft}\,dt$$</li>
+<li><b>Primitive</b> (Lesson 00, $\int e^{at}dt=\frac{e^{at}}a$ with $a=-j2\pi f$, valid for $f\neq0$):
+$$X(f)=A\left[\frac{e^{-j2\pi ft}}{-j2\pi f}\right]_{-T/2}^{T/2}=\frac{A}{-j2\pi f}\Big(e^{-j\pi fT}-e^{+j\pi fT}\Big)$$</li>
+<li><b>Euler:</b> $e^{-jx}-e^{jx}=-2j\sin x$, so
+$$X(f)=\frac{A\,(-2j)\sin(\pi fT)}{-j2\pi f}=\frac{A\sin(\pi fT)}{\pi f}=AT\,\frac{\sin(\pi fT)}{\pi fT}=AT\,\mathrm{sinc}(fT)$$</li>
+<li><b>$f=0$ separately:</b> $X(0)=A\int_{-T/2}^{T/2}dt=AT$, equal to the limit of the formula ✓ (it is the area of the pulse).</li>
+</ol></div>
+<ul>
+<li><b>Zeros</b> at $f=\pm\frac1T,\pm\frac2T,\dots$ because $\sin(\pi fT)=0$ there. The central lobe has total width $\frac2T$.</li>
+<li>A short pulse ($T$ small) has a wide spectrum; a long pulse has a narrow one. Open the first demo and drag $T$.</li>
+<li>The side lobes decay like $\frac1{\pi f}$, because the jumps of the rectangle are "sharp". Compare with the $\frac1n$ decay of a square wave's coefficients in Lesson 03: the same cause.</li>
+<li>The phase is $0$ where $\mathrm{sinc}\gt0$ and $\pi$ where it is negative, because $S$ is real and even.</li>
+</ul>
+<div class="card ex"><span class="t">Sanity check with Parseval</span>Energy in time: $A^2T$. In frequency: $\int A^2T^2\mathrm{sinc}^2(fT)\,df=A^2T^2\cdot\frac1T\int\mathrm{sinc}^2(x)\,dx=A^2T$, which agrees if $\int\mathrm{sinc}^2=1$, a fact quoted in Lesson 02 and proved here by Parseval (take $A=T=1$).</div>
+
+<h3 id="pair-sinc">The sinc gives a rectangle (duality)</h3>
+<div class="card deriv"><span class="t">$\mathrm{sinc}(at)\ \leftrightarrow\ \dfrac1{|a|}\,\mathrm{rect}(f/a)$</span>
+Take $\mathrm{rect}(t)\leftrightarrow\mathrm{sinc}(f)$ (rect formula with $A=T=1$). Duality with $s=\mathrm{rect}$, $S=\mathrm{sinc}$ gives $\mathrm{sinc}(t)\leftrightarrow\mathrm{rect}(-f)=\mathrm{rect}(f)$ (rect is even). Scaling $t\to at$ then gives the general rule. In particular
+$$2B\,\mathrm{sinc}(2Bt)\ \leftrightarrow\ \mathrm{rect}\!\left(\frac f{2B}\right)$$
+that is, an ideal low-pass spectrum (flat up to $|f|=B$, zero beyond) corresponds to a sinc in time. This is why an ideal filter cannot be built: its impulse response extends to $t\lt0$ (it is non-causal) and never dies out. It reappears in the sampling theorem (Lesson 11).</div>
+
+<h3 id="pair-tri">The triangle gives a sinc squared</h3>
+<div class="card deriv"><span class="t">$\mathrm{tri}(t/T)\ \leftrightarrow\ T\,\mathrm{sinc}^2(fT)$</span>
+Two rectangles convolve into a triangle (computed in Lesson 05): $\mathrm{rect}(t/T)*\mathrm{rect}(t/T)=T\,\mathrm{tri}(t/T)$. Apply the convolution theorem: $T\cdot\mathrm{TF}[\mathrm{tri}(t/T)]=\big(T\,\mathrm{sinc}(fT)\big)^2$, hence $\mathrm{TF}[\mathrm{tri}(t/T)]=T\,\mathrm{sinc}^2(fT)$. A second route, with the derivative rule, is in the practice problems. By duality, $\mathrm{sinc}^2(t)\leftrightarrow\mathrm{tri}(f)$.</div>
+
+<h3 id="pair-exp">One-sided decaying exponential</h3>
+<div class="card deriv"><span class="t">$e^{-at}u(t)\ \leftrightarrow\ \dfrac1{a+j2\pi f}$, for $a\gt0$</span>
+<ol class="steps">
+<li>The signal is zero for $t\lt0$, so
+$$X(f)=\int_0^{\infty}e^{-at}e^{-j2\pi ft}dt=\int_0^\infty e^{-(a+j2\pi f)t}\,dt$$</li>
+<li><b>Primitive</b> ($\int e^{ct}dt=\frac{e^{ct}}c$ with $c=-(a+j2\pi f)$):
+$$X(f)=\left[\frac{e^{-(a+j2\pi f)t}}{-(a+j2\pi f)}\right]_0^{\infty}$$</li>
+<li><b>Upper limit:</b> $|e^{-(a+j2\pi f)t}|=e^{-at}\to0$ as $t\to\infty$ because $a\gt0$ (Lesson 00, limits). Lower limit: $e^0=1$. So
+$$X(f)=0-\frac{1}{-(a+j2\pi f)}=\frac1{a+j2\pi f}$$</li>
+</ol>
+Amplitude: $|X|=\dfrac1{\sqrt{a^2+4\pi^2f^2}}$, phase: $\Phi=-\arctan\dfrac{2\pi f}a$. $|X|$ falls to $\frac1{\sqrt2}$ of its peak $\frac1a$ at $f=\frac a{2\pi}$: this is the response of the RC filter (Lesson 09) with $a=\frac1{RC}$. If $a\le0$ the signal does not decay and the integral diverges: no Fourier transform.</div>
+
+<h3 id="pair-two">Two-sided exponential</h3>
+<div class="card deriv"><span class="t">$e^{-a|t|}\ \leftrightarrow\ \dfrac{2a}{a^2+4\pi^2f^2}$, for $a\gt0$</span>
+Split the signal: $e^{-a|t|}=e^{-at}u(t)+e^{at}u(-t)$. The second term is the time reversal of the first, so its transform is $X_1(-f)=\frac1{a-j2\pi f}$ (reversal rule). By linearity
+$$X(f)=\frac1{a+j2\pi f}+\frac1{a-j2\pi f}=\frac{(a-j2\pi f)+(a+j2\pi f)}{(a+j2\pi f)(a-j2\pi f)}=\frac{2a}{a^2+4\pi^2f^2}$$
+<p class="because">$(a+jw)(a-jw)=a^2+w^2$ with $w=2\pi f$.</p>
+Real and even, as the parity rule predicts for a real even signal. By duality, $\dfrac{2a}{a^2+4\pi^2t^2}\leftrightarrow e^{-a|f|}$: the Lorentzian shape (the line shape of a spectral line in physics) has a two-sided exponential transform.</div>
+
+<h3 id="pair-gauss">The Gaussian (sketch)</h3>
+<div class="card deriv"><span class="t">$e^{-\pi t^2}\ \leftrightarrow\ e^{-\pi f^2}$, and $e^{-\alpha t^2}\leftrightarrow\sqrt{\pi/\alpha}\,e^{-\pi^2f^2/\alpha}$</span>
+<ol class="steps">
+<li>Call $G(f)=\int e^{-\pi t^2}e^{-j2\pi ft}dt$. Differentiate under the integral sign: $G'(f)=\int(-j2\pi t)\,e^{-\pi t^2}e^{-j2\pi ft}dt$.</li>
+<li>Notice $\dfrac{d}{dt}e^{-\pi t^2}=-2\pi t\,e^{-\pi t^2}$, so $(-j2\pi t)\,e^{-\pi t^2}=j\,\dfrac d{dt}e^{-\pi t^2}$, and by the derivative rule (integration by parts, boundary term $0$):
+$$G'(f)=j\int\Big(\frac{d}{dt}e^{-\pi t^2}\Big)e^{-j2\pi ft}dt=j\cdot(j2\pi f)\,G(f)=-2\pi f\,G(f)$$</li>
+<li>This differential equation has the solution $G(f)=G(0)\,e^{-\pi f^2}$ (the primitive of $-2\pi f$ is $-\pi f^2$).</li>
+<li>$G(0)=\int e^{-\pi t^2}dt=1$ (the classical Gaussian integral $\int e^{-x^2}dx=\sqrt\pi$, with $x=\sqrt\pi\,t$).</li>
+<li>For $e^{-\alpha t^2}=g(at)$ with $g(t)=e^{-\pi t^2}$ and scale factor $a=\sqrt{\alpha/\pi}$ (indeed $\pi a^2t^2=\alpha t^2$), the scaling rule gives $\frac1a e^{-\pi(f/a)^2}=\sqrt{\pi/\alpha}\,e^{-\pi^2f^2/\alpha}$.</li>
+</ol>
+The Gaussian is its own transform: it is the simplest shape with this property. A narrow Gaussian in time is a wide Gaussian in frequency. It has no side lobes and no sharp edges, so its spectrum decays faster than any exponential.</div>
+
+<h3 id="pair-delta">The Dirac impulse, the constant, and complex exponentials</h3>
+<div class="card deriv"><span class="t">$\delta(t)\leftrightarrow1$, $\ \delta(t-\tau)\leftrightarrow e^{-j2\pi f\tau}$, $\ 1\leftrightarrow\delta(f)$, $\ e^{j2\pi f_0t}\leftrightarrow\delta(f-f_0)$</span>
+<ol class="steps">
+<li><b>Impulse.</b> By the sifting property of $\delta$ (Lesson 02), $\int\delta(t)\,e^{-j2\pi ft}dt=e^{0}=1$. An instantaneous event contains all frequencies equally. Likewise $\int\delta(t-\tau)\,e^{-j2\pi ft}dt=e^{-j2\pi f\tau}$, which is also the time-shift rule applied to $\delta$: magnitude 1, phase $-2\pi f\tau$.</li>
+<li><b>Complex exponential.</b> Start from the inverse transform of $\delta(f-f_0)$ and use sifting in the variable $f$: $\int\delta(f-f_0)\,e^{j2\pi ft}df=e^{j2\pi f_0t}$. This says that $e^{j2\pi f_0t}$ is the inverse transform of $\delta(f-f_0)$, hence $e^{j2\pi f_0t}\leftrightarrow\delta(f-f_0)$.</li>
+<li><b>Constant.</b> Put $f_0=0$: $1\leftrightarrow\delta(f)$. (This is also duality applied to $\delta(t)\leftrightarrow1$.) A constant is a signal at zero frequency only.</li>
+</ol></div>
+
+<h3 id="pair-cos">Cosine and sine</h3>
+<div class="card deriv"><span class="t">$\cos(2\pi f_0t)\leftrightarrow\tfrac12[\delta(f-f_0)+\delta(f+f_0)]$</span>
+Euler gives $\cos(2\pi f_0t)=\frac12e^{j2\pi f_0t}+\frac12e^{-j2\pi f_0t}$; apply the previous pair to each term (linearity). In the same way
+$$\sin(2\pi f_0t)=\frac{e^{j2\pi f_0t}-e^{-j2\pi f_0t}}{2j}\ \leftrightarrow\ \frac1{2j}\big[\delta(f-f_0)-\delta(f+f_0)\big]=\frac j2\big[\delta(f+f_0)-\delta(f-f_0)\big]$$
+The cosine is real and even, so its transform is real and even; the sine is real and odd, so its transform is imaginary and odd, as the parity rule says. The two impulses of weight $\frac12$ are the two-sided line spectrum of Lesson 03 ($S_{\pm1}=\frac12$).</div>
+<p>Consequence for modulation: $s(t)\cos(2\pi f_0t)\leftrightarrow S(f)*\frac12[\delta(f-f_0)+\delta(f+f_0)]=\frac12[S(f-f_0)+S(f+f_0)]$, in agreement with the frequency-shift property (convolving with a shifted impulse shifts the function).</p>
+
+<h3 id="pair-step">Sign and step (beyond the slides)</h3>
+<div class="card beyond"><span class="t">$u(t)\ \leftrightarrow\ \tfrac12\delta(f)+\dfrac1{j2\pi f}$</span>
+The step has no ordinary transform (it does not decay), so approach it as a limit. For $a\gt0$ let $g_a(t)=e^{-a|t|}\,\mathrm{sgn}(t)$ with $\mathrm{sgn}(t)=\pm1$ for $t\gtrless0$. Then
+$$G_a(f)=\int_0^\infty e^{-(a+j2\pi f)t}dt-\int_{-\infty}^0e^{(a-j2\pi f)t}dt=\frac1{a+j2\pi f}-\frac1{a-j2\pi f}=\frac{-2j\,(2\pi f)}{a^2+4\pi^2f^2}$$
+As $a\to0^+$ this tends to $\dfrac{-2j}{2\pi f}=\dfrac1{j\pi f}$, so $\mathrm{sgn}(t)\leftrightarrow\dfrac1{j\pi f}$. Since $u(t)=\frac12\big(1+\mathrm{sgn}(t)\big)$ and $1\leftrightarrow\delta(f)$, linearity gives the result. The $\frac1{j2\pi f}$ is the "integration" factor, the inverse of the derivative rule $j2\pi f$, and the extra $\frac12\delta(f)$ is the average value $\frac12$ of the step.</div>
+
+<h3 id="pair-comb">The Dirac comb</h3>
+<div class="card deriv"><span class="t">$\sum_{n}\delta(t-nT)\ \leftrightarrow\ \dfrac1T\sum_{n}\delta\!\left(f-\dfrac nT\right)$</span>
+<ol class="steps">
+<li>The comb $\mathrm{comb}_T(t)=\sum_n\delta(t-nT)$ is periodic with period $T$, so it has a Fourier series with coefficients (one impulse per window, sifting):
+$$S_n=\frac1T\int_{-T/2}^{T/2}\delta(t)\,e^{-j2\pi nt/T}\,dt=\frac1T$$</li>
+<li>Hence $\mathrm{comb}_T(t)=\dfrac1T\displaystyle\sum_{n}e^{j2\pi nt/T}$.</li>
+<li>Transform term by term with $e^{j2\pi f_0t}\leftrightarrow\delta(f-f_0)$ and $f_0=n/T$:
+$$\mathrm{TF}[\mathrm{comb}_T]=\frac1T\sum_{n}\delta\!\left(f-\frac nT\right)$$</li>
+</ol>
+A comb of spacing $T$ in time becomes a comb of spacing $\frac1T$ and weight $\frac1T$ in frequency. This is the key to sampling: multiplying a signal by a comb in time convolves its spectrum with a comb, which copies the spectrum at every multiple of $\frac1T=f_e$ (Lesson 11).</div>
+
+<h3 id="pair-table">Pair table</h3>
+<table class="stack"><thead><tr><th>$s(t)$</th><th>$S(f)$</th><th>Where derived</th></tr></thead><tbody>
+<tr><td>$\mathrm{rect}(t/T)$</td><td>$T\,\mathrm{sinc}(fT)$</td><td>direct integral</td></tr>
+<tr><td>$\mathrm{sinc}(at)$</td><td>$\frac1{|a|}\mathrm{rect}(f/a)$</td><td>duality + scaling</td></tr>
+<tr><td>$\mathrm{tri}(t/T)$</td><td>$T\,\mathrm{sinc}^2(fT)$</td><td>convolution theorem</td></tr>
+<tr><td>$e^{-at}u(t)$, $a\gt0$</td><td>$\frac1{a+j2\pi f}$</td><td>direct integral</td></tr>
+<tr><td>$e^{-a|t|}$, $a\gt0$</td><td>$\frac{2a}{a^2+4\pi^2f^2}$</td><td>linearity + reversal</td></tr>
+<tr><td>$e^{-\alpha t^2}$</td><td>$\sqrt{\pi/\alpha}\,e^{-\pi^2f^2/\alpha}$</td><td>ODE + scaling</td></tr>
+<tr><td>$\delta(t)$, $\delta(t-\tau)$</td><td>$1$, $e^{-j2\pi f\tau}$</td><td>sifting</td></tr>
+<tr><td>$1$, $e^{j2\pi f_0t}$</td><td>$\delta(f)$, $\delta(f-f_0)$</td><td>sifting in $f$</td></tr>
+<tr><td>$\cos(2\pi f_0t)$</td><td>$\frac12[\delta(f-f_0)+\delta(f+f_0)]$</td><td>Euler</td></tr>
+<tr><td>$\sin(2\pi f_0t)$</td><td>$\frac j2[\delta(f+f_0)-\delta(f-f_0)]$</td><td>Euler</td></tr>
+<tr><td>$u(t)$</td><td>$\frac12\delta(f)+\frac1{j2\pi f}$</td><td>limit of $e^{-a|t|}\mathrm{sgn}$</td></tr>
+<tr><td>$\sum\delta(t-nT)$</td><td>$\frac1T\sum\delta(f-\frac nT)$</td><td>Fourier series</td></tr></tbody></table>
+
+<h2 id="bandwidth">Time-bandwidth trade-off</h2>
+<p>The scaling property says that if you make a signal $k$ times shorter you make its spectrum $k$ times wider. For a rectangular pulse of width $T$, the main lobe of the spectrum has half-width $\frac1T$. So, for any pulse, <b>duration $\times$ bandwidth is roughly constant</b>:
+$$\Delta t\cdot\Delta f\approx1$$
+Numbers: a 1 ms pulse needs about 1 kHz of bandwidth; a 1 $\mu$s radar pulse needs about 1 MHz; a 1 ns pulse in a fast digital link needs about 1 GHz.</p>
+<div class="card beyond"><span class="t">The precise statement (uncertainty principle)</span>Define the width of $s$ by the standard deviation $\sigma_t$ of the distribution $|s(t)|^2/E$ and the width of $S$ by $\sigma_f$ of $|S(f)|^2/E$. Then
+$$\sigma_t\,\sigma_f\ge\frac1{4\pi}$$
+with equality exactly for the Gaussian. The proof is the Cauchy–Schwarz inequality applied to $t\,s(t)$ and $s'(t)$, using the derivative rule and Parseval. In quantum mechanics, $t\leftrightarrow x$ and $f\leftrightarrow p/h$ turn the same inequality into Heisenberg's $\Delta x\,\Delta p\ge\frac\hbar2$: a particle localised in space has a spread of momentum because a wave packet with a short extent needs many wavelengths. For the Gaussian $e^{-\pi t^2}$: $|s|^2=e^{-2\pi t^2}$ has variance $\sigma_t^2=\frac1{4\pi}$, and its transform is the same shape, so $\sigma_t\sigma_f=\frac1{4\pi}$ ✓.</div>
+<p>A signal cannot be both strictly limited in time and strictly limited in frequency: the rectangle (limited in time) has a sinc spectrum that never reaches 0 for good, and the sinc (limited in frequency) lasts forever.</p>
+
+<h2 id="demo1">Demo 1: rectangle width and its sinc spectrum</h2>
+<p>Drag the pulse width $T$. The upper plot is the pulse of height 1; the lower plot is its transform $T\,\mathrm{sinc}(fT)$. The pink dots mark the zeros at $\pm\frac1T$.</p>
+<div class="demo">
+ <p class="dt">rect($t/T$) and $T\,$sinc($fT$)</p>
+ <div class="ctl"><label for="tw">Width T (s) <input id="tw" type="range" min="0.25" max="3" step="0.05" value="1"><output id="two">1.00</output></label></div>
+ <div class="fig short"><svg id="rcT" role="img" aria-label="Rectangular pulse of adjustable width"></svg></div>
+ <div class="fig"><svg id="rcF" role="img" aria-label="Its spectrum, a sinc function"></svg></div>
+ <div class="legend"><span><i style="background:#ff2e7e"></i>pulse $s(t)$, area $T$</span><span><i style="background:var(--sky)"></i>spectrum $S(f)=T\,\mathrm{sinc}(fT)$</span></div>
+ <p class="small" id="rcTxt"></p>
+</div>
+
+<h2 id="demo2">Demo 2: a delay changes only the phase</h2>
+<p>The signal is $x(t)=e^{-a(t-t_0)}u(t-t_0)$. Move the delay $t_0$ and watch: the magnitude spectrum does not move at all, while the (unwrapped) phase tilts like a straight line of slope $-2\pi t_0$ added to $-\arctan(2\pi f/a)$.</p>
+<div class="demo">
+ <p class="dt">Time shift: magnitude fixed, phase tilts</p>
+ <div class="ctl"><label for="t0">Delay t₀ (s) <input id="t0" type="range" min="-1" max="3" step="0.1" value="0"><output id="t0o">0.0</output></label>
+ <label for="aa">Decay a (1/s) <input id="aa" type="range" min="0.5" max="4" step="0.1" value="1.5"><output id="aao">1.5</output></label></div>
+ <div class="fig short"><svg id="shT" role="img" aria-label="Delayed decaying exponential"></svg></div>
+ <div class="fig short"><svg id="shM" role="img" aria-label="Magnitude spectrum, unchanged by delay"></svg></div>
+ <div class="fig short"><svg id="shP" role="img" aria-label="Unwrapped phase spectrum"></svg></div>
+ <div class="legend"><span><i style="background:#ff2e7e"></i>signal</span><span><i style="background:var(--sky)"></i>|X(f)| and phase Φ(f) in radians</span><span><i style="background:var(--line)"></i>reference: no delay</span></div>
+ <p class="small" id="shTxt"></p>
+</div>
+
+<h2 id="worked">Worked example: a pulse, a delay and a carrier</h2>
+<p>A radar sends a burst: $x(t)=\mathrm{rect}\!\big(\frac{t-t_0}{T}\big)\cos(2\pi f_0t)$ with $T=2\ \mu$s, $f_0=5$ MHz. Find where its spectrum is concentrated and how wide it is. This uses three results together.</p>
+<div class="card ex"><span class="t">Solution</span>
+<ol class="steps">
+<li><b>Envelope.</b> $p(t)=\mathrm{rect}(t/T)\leftrightarrow P(f)=T\,\mathrm{sinc}(fT)$.</li>
+<li><b>Carrier</b> (modulation property): $p(t)\cos(2\pi f_0t)\leftrightarrow\frac T2\big[\mathrm{sinc}((f-f_0)T)+\mathrm{sinc}((f+f_0)T)\big]$.</li>
+<li><b>Delay of the envelope</b> by $t_0$: the envelope transform picks up $e^{-j2\pi ft_0}$, so each lobe is multiplied by a phase factor ($e^{-j2\pi(f\mp f_0)t_0}$ after the carrier is applied). All magnitudes are unchanged.</li>
+<li><b>Numbers.</b> Two main lobes centred at $\pm5$ MHz, each with total width $\frac2T=1$ MHz (nulls at $\pm0.5$ MHz from the centre), so the burst occupies roughly $4.5$–$5.5$ MHz. Peak $|X|=T/2=1\ \mu$s per volt of amplitude (1 $\mu$V/Hz for a 1 V burst).</li>
+<li><b>Check:</b> the two lobes only overlap noticeably if $f_0\ll\frac1T$; here $f_0T=10$, so they are well separated and the approximation "one lobe at $+f_0$" is excellent.</li>
+</ol></div>
+
+<h2 id="mistakes">Common mistakes</h2>
+<ul>
+<li>Forgetting the factor $\frac1{|a|}$ in scaling, or its absolute value for $a\lt0$.</li>
+<li>Writing $\mathrm{sinc}(x)=\frac{\sin x}{x}$ in a formula that assumes the normalised $\frac{\sin\pi x}{\pi x}$ (this course uses the normalised one; zeros at integers).</li>
+<li>Mixing $f$ and $\omega$: $e^{-at}u(t)\leftrightarrow\frac1{a+j2\pi f}$ becomes $\frac1{a+j\omega}$ if $\omega=2\pi f$ is the variable. Always say which variable you use.</li>
+<li>Thinking a delay changes $|S(f)|$. It does not; only the phase changes.</li>
+<li>Expecting a transform of a signal that does not decay (a growing exponential). Use Laplace.</li>
+<li>Forgetting that $S(f)$ is a density: a transform with an impulse $\delta(f-f_0)$ means a pure line at $f_0$.</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Find the Fourier transform of $s(t)=3\,\mathrm{rect}(t/2)$. Give $S(0)$ and the frequencies where it vanishes. What happens to the zeros if the pulse is made 4 times shorter?</span><span class="show"></span></summary><div class="sol">
+<p>Use $A\,\mathrm{rect}(t/T)\leftrightarrow AT\,\mathrm{sinc}(fT)$ with $A=3$ and $T=2$: $S(f)=6\,\mathrm{sinc}(2f)$.</p>
+<p>$S(0)=6$, equal to the area $3\times2$ ✓. Zeros when $2f$ is a non-zero integer: $f=\pm\frac12,\pm1,\pm\frac32,\dots$ Hz.</p>
+<p>A pulse 4 times shorter has $T=0.5$: zeros at $f=\pm2,\pm4,\dots$, four times further out (scaling: shorter in time, wider in frequency). The peak drops to $3\times0.5=1.5$ (the area shrank by 4).</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">An ultrasound system uses rectangular pulses. What pulse width puts the first spectral null at 5 MHz? What is the first null for a 0.2 $\mu$s pulse?</span><span class="show"></span></summary><div class="sol">
+<p>The first null of $\mathrm{sinc}(fT)$ is at $f=\frac1T$. Hence $T=\frac1{5\times10^6}=0.2\ \mu\mathrm{s}$.</p>
+<p>For $T=0.2\ \mu$s the first null is at $\frac1{0.2\times10^{-6}}=5$ MHz (same question, same answer). A pulse half as long, $0.1\ \mu$s, would have its first null at $10$ MHz: shorter pulses need more bandwidth.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Compute directly, with an integral, the transform of the pulse $x(t)=A$ for $0\le t\le T$, $0$ otherwise. Then re-derive it from the centred pulse with the time-shift property and compare.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps">
+<li><b>Direct.</b> $X(f)=A\int_0^Te^{-j2\pi ft}dt=A\left[\dfrac{e^{-j2\pi ft}}{-j2\pi f}\right]_0^T=\dfrac{A\,(1-e^{-j2\pi fT})}{j2\pi f}$ (primitive of $e^{at}$, Lesson 00).</li>
+<li>Factor out the half-angle: $1-e^{-j2\pi fT}=e^{-j\pi fT}\big(e^{j\pi fT}-e^{-j\pi fT}\big)=e^{-j\pi fT}\cdot2j\sin(\pi fT)$. So
+$$X(f)=\frac{A\,e^{-j\pi fT}\,2j\sin(\pi fT)}{j2\pi f}=AT\,\mathrm{sinc}(fT)\,e^{-j\pi fT}$$</li>
+<li><b>Shift route.</b> $x(t)=A\,\mathrm{rect}\!\big(\frac{t-T/2}{T}\big)$, a centred pulse delayed by $t_0=T/2$. The shift rule multiplies $AT\,\mathrm{sinc}(fT)$ by $e^{-j2\pi f\,T/2}=e^{-j\pi fT}$ ✓. Same result, no integral.</li>
+<li>Sanity: $|X|$ equals that of the centred pulse (a delay never changes magnitude) and $X(0)=AT$ ✓.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Find the transform of $y(t)=e^{-2(t-3)}\,u(t-3)$. Give its amplitude and phase spectra, and its value at $f=0$.</span><span class="show"></span></summary><div class="sol">
+<p>This is $e^{-2t}u(t)$ delayed by $t_0=3$. With $a=2$: $\mathrm{TF}[e^{-2t}u(t)]=\frac1{2+j2\pi f}$. The shift rule gives
+$$Y(f)=\frac{e^{-j6\pi f}}{2+j2\pi f}$$
+Amplitude: $|Y|=\dfrac1{\sqrt{4+4\pi^2f^2}}=\dfrac1{2\sqrt{1+\pi^2f^2}}$ (the delay does not matter).</p>
+<p>Phase: $\Phi(f)=-6\pi f-\arctan(\pi f)$ (since $\arctan\frac{2\pi f}{2}=\arctan\pi f$).</p>
+<p>$Y(0)=\frac12$ = area $\int_3^\infty e^{-2(t-3)}dt=\frac12$ ✓.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">An amplitude-modulated burst is $x(t)=\mathrm{rect}(t/T)\cos(2\pi f_0t)$ with $T=1$ ms and $f_0=10$ kHz. (a) Give $X(f)$. (b) Where are the first nulls next to the carrier? (c) How many carrier cycles fit in the burst? (d) Compute the energy of the burst by Parseval's theorem, assuming the two lobes do not overlap.</span><span class="show"></span></summary><div class="sol">
+<p>(a) Modulation property with $P(f)=T\,\mathrm{sinc}(fT)$: $X(f)=\dfrac T2\big[\mathrm{sinc}\big((f-f_0)T\big)+\mathrm{sinc}\big((f+f_0)T\big)\big]$, with $T=10^{-3}$ s.</p>
+<p>(b) Nulls of each lobe at $f=\pm f_0\pm\frac1T=\pm10\ \text{kHz}\pm1\ \text{kHz}$, i.e. at $9$ and $11$ kHz (and $-9,-11$ kHz). Main-lobe width $2$ kHz.</p>
+<p>(c) $f_0T=10^4\times10^{-3}=10$ cycles.</p>
+<p>(d) In time: $E=\int_{-T/2}^{T/2}\cos^2(2\pi f_0t)\,dt\approx\frac T2=0.5$ ms (average of $\cos^2$ is $\frac12$). Parseval, one lobe at $+f_0$ and its mirror: $E=2\int\big(\tfrac T2\big)^2\mathrm{sinc}^2((f-f_0)T)\,df=2\cdot\dfrac{T^2}4\cdot\dfrac1T=\dfrac T2$ ✓.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">(a) Use the derivative rule to find the transform of the triangle $\mathrm{tri}(t)$. (b) Use Parseval to compute $\int_{-\infty}^\infty\mathrm{sinc}^2(f)\,df$, and then the energy $\int\mathrm{sinc}^2(2Bt)\,dt$.</span><span class="show"></span></summary><div class="sol">
+<p>(a) $\mathrm{tri}(t)=1-|t|$ on $[-1,1]$. Its slope is $+1$ on $(-1,0)$ and $-1$ on $(0,1)$ and $0$ elsewhere, so $\mathrm{tri}'(t)=\mathrm{rect}(t+\tfrac12)-\mathrm{rect}(t-\tfrac12)$. Transform (shift rule, $\mathrm{rect}\leftrightarrow\mathrm{sinc}$): $\mathrm{sinc}(f)\big(e^{j\pi f}-e^{-j\pi f}\big)=\mathrm{sinc}(f)\,2j\sin\pi f$. The derivative rule says this equals $j2\pi f\,\mathrm{Tri}(f)$. So
+$$\mathrm{Tri}(f)=\frac{\mathrm{sinc}(f)\,2j\sin\pi f}{j2\pi f}=\mathrm{sinc}(f)\,\frac{\sin\pi f}{\pi f}=\mathrm{sinc}^2(f)$$
+(the same as the convolution route).</p>
+<p>(b) $\mathrm{rect}\leftrightarrow\mathrm{sinc}$, energy of $\mathrm{rect}$ is $\int_{-1/2}^{1/2}1\,dt=1$. Parseval: $\int\mathrm{sinc}^2(f)\,df=1$.</p>
+<p>With $\mathrm{sinc}(2Bt)\leftrightarrow\frac1{2B}\mathrm{rect}(f/2B)$: $\displaystyle\int\mathrm{sinc}^2(2Bt)\,dt=\int\frac1{4B^2}\mathrm{rect}^2\!\Big(\frac f{2B}\Big)df=\frac1{4B^2}\cdot2B=\frac1{2B}$. Check by the substitution $x=2Bt$ in the time integral: $\frac1{2B}\int\mathrm{sinc}^2x\,dx=\frac1{2B}$ ✓.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">Using $e^{-a|t|}\leftrightarrow\frac{2a}{a^2+4\pi^2f^2}$ and duality, find the transform of $\dfrac1{1+t^2}$. Check your answer at $f=0$ against a direct integral, and find the signal's energy using Parseval.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps">
+<li>Duality: if $s(t)\leftrightarrow S(f)$ then $S(t)\leftrightarrow s(-f)$. Take $s=e^{-a|t|}$, so $\dfrac{2a}{a^2+4\pi^2t^2}\leftrightarrow e^{-a|f|}$ (even).</li>
+<li>Choose $a=2\pi$: $\dfrac{4\pi}{4\pi^2+4\pi^2t^2}=\dfrac{1}{\pi(1+t^2)}\leftrightarrow e^{-2\pi|f|}$. Multiply both sides by $\pi$:
+$$\frac1{1+t^2}\ \leftrightarrow\ \pi\,e^{-2\pi|f|}$$</li>
+<li><b>Check at $f=0$:</b> $\pi$ must equal $\int\frac{dt}{1+t^2}=[\arctan t]_{-\infty}^{\infty}=\pi$ ✓ (primitive of $\frac1{a^2+x^2}$, Lesson 00).</li>
+<li><b>Energy.</b> Frequency side: $\int\pi^2e^{-4\pi|f|}df=2\pi^2\int_0^\infty e^{-4\pi f}df=2\pi^2\cdot\frac1{4\pi}=\frac\pi2$. Time side: $\int\frac{dt}{(1+t^2)^2}=\frac\pi2$ (standard integral; with $t=\tan\theta$, $\int\cos^2\theta\,d\theta$ over $(-\frac\pi2,\frac\pi2)$ is $\frac\pi2$) ✓.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">The signal $s(t)=\mathrm{sinc}^2(t)\cos(2\pi\cdot20\,t)$ is transmitted (times in ms, frequencies in kHz). Sketch its spectrum, find its total bandwidth, and its value $S(20)$.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps">
+<li>$\mathrm{sinc}^2(t)\leftrightarrow\mathrm{tri}(f)$ (duality of the triangle pair, with $T=1$): a triangle of height 1 on $-1\lt f\lt1$ kHz.</li>
+<li>Modulation by $\cos(2\pi f_0t)$ with $f_0=20$: $S(f)=\frac12\big[\mathrm{tri}(f-20)+\mathrm{tri}(f+20)\big]$, two triangles of height $\frac12$ centred at $\pm20$ kHz, each of half-width 1 kHz.</li>
+<li>Occupied band for $f\gt0$: $19$ to $21$ kHz, bandwidth $2$ kHz: <b>twice</b> the baseband bandwidth of $1$ kHz (double-sideband modulation).</li>
+<li>$S(20)=\frac12\big[\mathrm{tri}(0)+\mathrm{tri}(40)\big]=\frac12[1+0]=\frac12$.</li></ol></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="2"><p class="qq">A signal is delayed by 2 ms. What happens to its Fourier transform?</p><div class="opts"><button class="o">The magnitude is divided by 2</button><button class="o">The spectrum shifts by 2 kHz</button><button class="o">Only the phase changes, by $-2\pi f\cdot0.002$</button><button class="o">Nothing changes</button></div><p class="why">Time shift multiplies $S(f)$ by $e^{-j2\pi ft_0}$, which has modulus 1: the magnitude is untouched, the phase gains $-2\pi ft_0$.</p></div>
+ <div class="qz" data-a="0"><p class="qq">Which signal has the constant spectrum $S(f)=1$?</p><div class="opts"><button class="o">$\delta(t)$</button><button class="o">$u(t)$</button><button class="o">$\mathrm{rect}(t)$</button><button class="o">$1$</button></div><p class="why">$\int\delta(t)e^{-j2\pi ft}dt=1$ by sifting. A constant signal has the impulse $\delta(f)$ as its transform instead.</p></div>
+ <div class="qz" data-a="3"><p class="qq">A rectangular pulse is made twice as long. Its spectrum's main lobe becomes…</p><div class="opts"><button class="o">twice as wide and twice as high</button><button class="o">twice as wide and half as high</button><button class="o">unchanged in width and twice as high</button><button class="o">half as wide and twice as high</button></div><p class="why">$T\,\mathrm{sinc}(fT)$: the zeros are at $\pm\frac1T$ (half as wide) and the peak $AT$ equals the area (twice as high).</p></div>
+ <div class="qz" data-a="1"><p class="qq">Which expression is the transform of $e^{-3t}u(t)$?</p><div class="opts"><button class="o">$\dfrac1{3-j2\pi f}$</button><button class="o">$\dfrac1{3+j2\pi f}$</button><button class="o">$\dfrac3{9+4\pi^2f^2}$</button><button class="o">It does not exist</button></div><p class="why">$\int_0^\infty e^{-(3+j2\pi f)t}dt=\frac1{3+j2\pi f}$; it exists because $e^{-3t}$ decays.</p></div>
+ <div class="qz" data-a="2"><p class="qq">What is the Fourier transform of $\cos(2\pi\cdot50\,t)$?</p><div class="opts"><button class="o">One impulse of weight 1 at $50$ Hz</button><button class="o">A rectangle between $-50$ and $50$ Hz</button><button class="o">Two impulses of weight $\frac12$ at $\pm50$ Hz</button><button class="o">Two impulses of weight 1 at $\pm50$ Hz</button></div><p class="why">$\cos=\frac12e^{j2\pi50t}+\frac12e^{-j2\pi50t}$, and each complex exponential becomes a Dirac impulse.</p></div>
+ <div class="qz" data-a="1"><p class="qq">For a real signal, the phase spectrum $\Phi(f)$ is…</p><div class="opts"><button class="o">even</button><button class="o">odd</button><button class="o">always zero</button><button class="o">constant</button></div><p class="why">$S(-f)=S^*(f)$ gives $|S|$ even and $\Phi(-f)=-\Phi(f)$ odd.</p></div>
+ <div class="qz" data-a="0"><p class="qq">Multiplying a signal by $\cos(2\pi f_0t)$ in time does what to its spectrum?</p><div class="opts"><button class="o">Copies it to $\pm f_0$ with half the height</button><button class="o">Convolves it with a rectangle</button><button class="o">Multiplies it by $f_0$</button><button class="o">Compresses it by $f_0$</button></div><p class="why">Frequency-shift property: $s\cos(2\pi f_0t)\leftrightarrow\frac12[S(f-f_0)+S(f+f_0)]$.</p></div>
+ <div class="qz" data-a="3"><p class="qq">A signal has $S(0)=5$ V·s. What does this tell you?</p><div class="opts"><button class="o">Its maximum value is 5 V</button><button class="o">Its energy is 5 J</button><button class="o">Its duration is 5 s</button><button class="o">Its area $\int s\,dt$ equals 5 V·s</button></div><p class="why">Setting $f=0$ gives $e^0=1$, so $S(0)=\int s(t)\,dt$.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>$S(f)=\int s(t)e^{-j2\pi ft}dt$ and $s(t)=\int S(f)e^{j2\pi ft}df$: the limit of the Fourier series when $T\to\infty$, with $S_n=\frac1TS(n/T)$.</li>
+<li>$S$ is complex: amplitude $|S|$ (even for real signals) and phase $\Phi$ (odd). $S(0)$ = area; Parseval: $\int|s|^2=\int|S|^2$.</li>
+<li>Delay changes only the phase; scaling trades time against frequency; derivative multiplies by $j2\pi f$; duality swaps $t$ and $f$; convolution becomes product.</li>
+<li>Key pairs: $\mathrm{rect}\leftrightarrow\mathrm{sinc}$, $\delta\leftrightarrow1$, $e^{-at}u\leftrightarrow\frac1{a+j2\pi f}$, $\cos\leftrightarrow$ two impulses, comb $\leftrightarrow$ comb, Gaussian $\leftrightarrow$ Gaussian.</li>
+<li>Duration $\times$ bandwidth $\approx1$: a short signal is wide in frequency.</li>
+</ul>
+
+<h2 id="videos">Watch</h2>
+<a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY"><span class="tag">3B1B</span><b>But what is the Fourier Transform? A visual introduction</b><span>Winding a signal around a circle: the integral $\int s(t)e^{-j2\pi ft}dt$ made visible.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=aPnBZG2y_UM"><span class="tag p">Parth G</span><b>The impossible function that's essential to theoretical physics: Dirac delta explained</b><span>The impulse behind $\delta(t)\leftrightarrow1$ and the sifting property.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=-j8PzkZ70Lg"><span class="tag">3B1B</span><b>Why complex exponents matter | Laplace Transform Prelude</b><span>Why $e^{j2\pi ft}$ is the natural building block, ahead of Lesson 06.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=KuXjwB4LzSA"><span class="tag">3B1B</span><b>But what is a convolution?</b><span>Preview of Lesson 05, and why convolution becomes multiplication in the frequency domain.</span></a>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://en.wikipedia.org/wiki/Fourier_transform"><span class="tag r">Read</span><b>Fourier transform · Wikipedia</b><span>Definitions, all the properties in one table, and a long list of pairs.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Parseval%27s_theorem"><span class="tag r">Read</span><b>Parseval's theorem · Wikipedia</b><span>Energy conservation between time and frequency in several settings.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Sinc_function"><span class="tag r">Read</span><b>Sinc function · Wikipedia</b><span>Normalised and unnormalised sinc, zeros and integrals.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Dirac_comb"><span class="tag r">Read</span><b>Dirac comb · Wikipedia</b><span>The comb and its Fourier transform, the tool behind sampling.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch10.htm"><span class="tag r">Read</span><b>Fourier transform properties · The Scientist and Engineer's Guide to DSP, ch. 10</b><span>Linearity, shift, scaling and more, explained with signals and pictures.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch11.htm"><span class="tag r">Read</span><b>Fourier transform pairs · The Scientist and Engineer's Guide to DSP, ch. 11</b><span>A gallery of pairs: rectangle, sinc, Gaussian, exponential.</span></a>
+<a class="vid" href="https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/"><span class="tag r">Course</span><b>MIT 6.003 Signals and Systems · MIT OpenCourseWare</b><span>Free lecture notes, videos and problem sets for the whole of this course.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PI = Math.PI;
+
+/* Demo 1: rect <-> sinc */
+function drawRect(){
+ const T = +$('tw').value; $('two').textContent = T.toFixed(2);
+ const ts = [];
+ ts.push([-4, 0], [-T/2, 0], [-T/2, 1], [T/2, 1], [T/2, 0], [4, 0]);
+ SP.plot($('rcT'), [{pts: ts, c: '#ff2e7e', w: 3}], {box: [-4, 4, -0.2, 1.3], xt: [[-T/2, '−T/2'], [T/2, 'T/2'], [-2, '−2', 1], [2, '2', 1]], yt: [[1, '1']], xlab: 't (s)'});
+ const fs = SP.range(-5, 5, 800), pts = fs.map(f => [f, T * SP.sinc(f * T)]);
+ const zeros = []; for (let k = 1; k * 1 / T <= 5; k++) { zeros.push([k / T, 0], [-k / T, 0]); }
+ const xt = [[0, '0']]; [1, 2, 3].forEach(k => { if (k / T <= 5) { xt.push([k / T, k + '/T', k > 1]); xt.push([-k / T, '−' + k + '/T', 1]); } });
+ SP.plot($('rcF'), [{pts, c: SP.css('--sky'), w: 2.4}, {dots: zeros, c: '#ff2e7e', r: 4}], {box: [-5, 5, -1, 3.2], xt, yt: [[T, T.toFixed(2)]], xlab: 'f (Hz)', ylab: 'S(f)'});
+ $('rcTxt').textContent = `T = ${T.toFixed(2)} s: peak S(0) = T = ${T.toFixed(2)} (the area), first zeros at ±1/T = ±${(1 / T).toFixed(2)} Hz, main lobe width 2/T = ${(2 / T).toFixed(2)} Hz. Duration × bandwidth stays near 1.`;
+}
+SP.live([$('rcT'), $('rcF')], drawRect, [$('tw')]);
+
+/* Demo 2: shift changes phase only */
+function drawShift(){
+ const t0 = +$('t0').value, a = +$('aa').value;
+ $('t0o').textContent = t0.toFixed(1); $('aao').textContent = a.toFixed(1);
+ const ts = SP.range(-1.5, 6, 500);
+ const sig = ts.map(t => [t, t >= t0 ? Math.exp(-a * (t - t0)) : 0]);
+ const ref = ts.map(t => [t, t >= 0 ? Math.exp(-a * t) : 0]);
+ SP.plot($('shT'), [{pts: ref, c: SP.css('--line'), w: 2.4}, {pts: sig, c: '#ff2e7e', w: 2.6}], {box: [-1.5, 6, -0.15, 1.2], xt: [[0, '0'], [2, '2'], [4, '4']], yt: [[1, '1']], xlab: 't (s)'});
+ const fs = SP.range(-2, 2, 400);
+ const mag = fs.map(f => [f, 1 / Math.hypot(a, 2 * PI * f)]);
+ const mx = 1 / 0.5;
+ SP.plot($('shM'), [{pts: mag, c: SP.css('--sky'), w: 2.4}], {box: [-2, 2, 0, mx * 1.1], xt: [[-2, '−2'], [-1, '−1'], [0, '0'], [1, '1'], [2, '2']], ylab: '|X(f)|', xlab: 'f (Hz)'});
+ const ph = fs.map(f => [f, -2 * PI * f * t0 - Math.atan(2 * PI * f / a)]);
+ const ph0 = fs.map(f => [f, -Math.atan(2 * PI * f / a)]);
+ const lim = Math.max(3, 4 * PI * Math.abs(t0) + 2);
+ SP.plot($('shP'), [{pts: ph0, c: SP.css('--line'), w: 2.2}, {pts: ph, c: SP.css('--sky'), w: 2.6}], {box: [-2, 2, -lim, lim], xt: [[-2, '−2'], [0, '0'], [2, '2']], ylab: 'Φ(f) rad', xlab: 'f (Hz)'});
+ $('shTxt').textContent = `Delay ${t0.toFixed(1)} s: |X(0)| = 1/a = ${(1 / a).toFixed(2)} and the magnitude curve is identical to the undelayed one. The phase has an added slope of −2π·t₀ = ${(-2 * PI * t0).toFixed(2)} rad per Hz.`;
+}
+SP.live([$('shT'), $('shM'), $('shP')], drawShift, [$('t0'), $('aa')]);
+}
+</script>
+</body>
+</html>

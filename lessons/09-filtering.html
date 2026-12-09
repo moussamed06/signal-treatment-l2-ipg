@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>09 · Filtering and the RC filter · Signal Processing, Explained</title>
+<meta name="description" content="Filtering explained in English: what a filter does, ideal low-pass, high-pass, band-pass and band-stop filters and why they cannot exist, the RC low-pass derived completely (differential equation, transfer function, impulse and step response, gain in dB, phase, cutoff frequency, Bode plot), the CR high-pass, the RLC band-pass, and a square wave through a filter. Practice problems, demos and quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="09" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter II · Lesson 09 · Slides 53–56</p>
+ <h1>Filtering and the RC filter</h1>
+ <p class="lede">A filter keeps some frequencies and weakens others. This lesson defines what a filter is, derives the behaviour of the simplest real one (a resistor and a capacitor) in complete detail, and uses it to see what filtering does to a square wave.</p>
+ <div class="facts"><span><b>You need</b> Lesson 03 (Fourier series), Lessons 05–07 (convolution, Laplace, ODEs)</span><span><b>Time</b> about 100 min</span><span><b>Next</b> modulation</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<h2 id="why">What is filtering? (slide 53)</h2>
+<p>Filtering is a form of signal processing that modifies the frequency content and/or the phase of a signal, and so changes its shape in time. It is used to:</p>
+<ul>
+ <li><b>remove or weaken unwanted frequencies</b>: hum at 50 Hz, hiss, interference, frequencies that would alias before sampling;</li>
+ <li><b>isolate the useful band</b> inside a complicated signal: tuning a radio station, extracting the bass from music, recovering a message after demodulation.</li>
+</ul>
+<p>Filters are of two families:</p>
+<table class="stack"><thead><tr><th></th><th>Analog filters</th><th>Digital filters</th></tr></thead><tbody>
+<tr><td>Built from</td><td>passive parts (resistors R, inductors L, capacitors C) or active ones (operational amplifiers)</td><td>programmable chips (DSP, microcontrollers, FPGA) running an algorithm on samples</td></tr>
+<tr><td>Signal</td><td>continuous in time and amplitude</td><td>numbers, after sampling and quantization (Chapter III)</td></tr>
+<tr><td>Strengths</td><td>no conversion, very fast, works at radio frequencies</td><td>exactly reproducible, no ageing or tolerance, easy to change, can be linear-phase</td></tr>
+<tr><td>Limits</td><td>component tolerances and drift, size of L and C</td><td>needs ADC/DAC, limited by sampling frequency and word length</td></tr>
+<tr><td>Described by</td><td>$h(t)$, $H(p)$ (Laplace, this lesson)</td><td>$h(k)$, $H(z)$ (Lessons 08 and 15)</td></tr></tbody></table>
+<p>The behaviour of a filter is defined by studying its transfer function between output voltage and input voltage. A filter is characterised by the <b>amplification</b> (gain) and the <b>phase shift</b> it gives to each harmonic of the input. This lesson shows exactly how.</p>
+<div class="card intuition"><span class="t">The one idea</span>A filter does not "cut" frequencies with scissors. It multiplies each frequency component of the input by a complex number $H(f)$: the modulus $|H|$ scales the amplitude and the argument $\arg H$ shifts the phase. Everything else follows from that single multiplication.</div>
+
+<h2 id="lti">Excitation, response and the analog filter (slide 54)</h2>
+<p>The input of a system is called the <b>excitation</b>, the output its <b>response</b>. A system that is linear and time-invariant (LTI, Lesson 05) is fully described by one function $h(t)$:
+$$y(t)=(h*x)(t)=\int_{-\infty}^{+\infty}h(\tau)\,x(t-\tau)\,d\tau$$
+This is what the slides call an <b>analog filter</b> with impulse response $h$.</p>
+<div class="card deriv"><span class="t">Why $h$ is the impulse response</span>
+Excite the system with a Dirac impulse, $x=\delta$. By the sifting property, $\int h(\tau)\delta(t-\tau)\,d\tau=h(t)$. So the output is $h(t)$ itself: <b>$h(t)$ is the response to the unit impulse</b>. Kick the system once, record what it does, and you know its response to every input.</div>
+
+<h2 id="tf">Transfer function and frequency response (slide 55)</h2>
+<p>For a filter with impulse response $h(t)$, the <b>transfer function</b> is its Laplace transform, written $H(p)$ in the slides ($p$ is the Laplace variable, $s$ in English books):
+$$H(p)=\mathcal L[h(t)]=\int_0^\infty h(t)\,e^{-pt}\,dt$$
+By the convolution theorem (Lessons 05 and 06), $Y(p)=H(p)\,X(p)$: the transform of the output is the transform of the input multiplied by $H$.</p>
+<div class="card deriv"><span class="t">Frequency response: what a sinusoid does to a filter</span>
+Feed the complex exponential $x(t)=e^{j\omega t}$ into $y=h*x$:
+$$y(t)=\int h(\tau)\,e^{j\omega(t-\tau)}\,d\tau=e^{j\omega t}\int h(\tau)\,e^{-j\omega\tau}\,d\tau=H(j\omega)\,e^{j\omega t}$$
+<p class="because">The factor $e^{j\omega t}$ does not depend on $\tau$, so it comes out of the integral. What remains is the Fourier transform of $h$, i.e. the transfer function evaluated at $p=j\omega$.</p>
+So $e^{j\omega t}$ comes out as <b>the same exponential multiplied by a complex constant</b> $H(j\omega)$ (it is an "eigenfunction" of every LTI system). For a real input $A\cos(\omega t+\theta)=\frac A2\big(e^{j(\omega t+\theta)}+e^{-j(\omega t+\theta)}\big)$ and a real $h$, we have $H(-j\omega)=H(j\omega)^*$, so the output is
+$$y(t)=\frac A2\Big[H(j\omega)e^{j(\omega t+\theta)}+H(j\omega)^*e^{-j(\omega t+\theta)}\Big]=A\,|H(j\omega)|\cos\big(\omega t+\theta+\varphi(\omega)\big)$$
+with $\varphi=\arg H(j\omega)$. The filter changes <b>amplitude by $|H|$</b> and <b>phase by $\varphi$</b>, at the same frequency.</div>
+<div class="card key"><span class="t">Frequency response (slide 55)</span>
+$$Y(f)=H(f)\,X(f),\qquad H(f)=H(p)\Big|_{p=j2\pi f}$$
+$$\text{gain }G(f)=|H(f)|,\qquad\text{phase }\varphi(f)=\arg H(f)$$
+The Fourier transform of $y=h*x$ is the product of the transforms (convolution theorem, Lesson 04). The substitution $p=j2\pi f$ is legitimate when the filter is stable (poles in the left half-plane), because then the imaginary axis lies inside the region of convergence.</div>
+
+<h3 id="db">Gain in decibels</h3>
+<p>Gains span many orders of magnitude, so we use a logarithmic unit. For two <i>powers</i>, the ratio in decibels is $10\log_{10}(P_2/P_1)$. Power in a given resistance is proportional to the square of the voltage, so for <i>voltages</i> $P\propto V^2$:
+$$G_{\mathrm{dB}}=10\log_{10}\frac{P_2}{P_1}=10\log_{10}\Big(\frac{V_2}{V_1}\Big)^2=20\log_{10}\frac{V_2}{V_1}=20\log_{10}|H|$$
+<table class="stack"><thead><tr><th>Amplitude ratio</th><th>Gain in dB</th></tr></thead><tbody>
+<tr><td>$1$</td><td>$0$ dB</td></tr>
+<tr><td>$1/\sqrt2\approx0.707$</td><td>$-3.01$ dB (half power)</td></tr>
+<tr><td>$0.5$</td><td>$-6.02$ dB</td></tr>
+<tr><td>$0.1$</td><td>$-20$ dB</td></tr>
+<tr><td>$0.01$</td><td>$-40$ dB</td></tr>
+<tr><td>$2$</td><td>$+6.02$ dB</td></tr></tbody></table>
+<p>Remember: <b>$-3$ dB means half the power, amplitude $\times0.707$</b>; $-20$ dB means one tenth of the amplitude. Multiplying gains is adding decibels, which makes cascaded stages easy.</p>
+
+<h2 id="ideal">Ideal filters and why they cannot exist</h2>
+<p>Filters are classified by which band they let through. The <b>ideal</b> version has gain exactly 1 in the <b>passband</b>, exactly 0 in the <b>stopband</b> and a perfect vertical edge at the cutoff frequency.</p>
+<table class="stack"><thead><tr><th>Type</th><th>Passband</th><th>Typical use</th></tr></thead><tbody>
+<tr><td>Low-pass (LP)</td><td>$|f|\lt f_c$</td><td>anti-aliasing, smoothing, removing noise, recovering the message after AM demodulation</td></tr>
+<tr><td>High-pass (HP)</td><td>$|f|\gt f_c$</td><td>blocking DC and slow drift, AC coupling</td></tr>
+<tr><td>Band-pass (BP)</td><td>$f_1\lt|f|\lt f_2$</td><td>tuning a radio channel, isolating one tone</td></tr>
+<tr><td>Band-stop / notch (BS)</td><td>everything except $f_1\lt|f|\lt f_2$</td><td>removing 50 Hz mains hum</td></tr></tbody></table>
+<div class="card deriv"><span class="t">The ideal low-pass filter: its impulse response</span>
+Take $H(f)=1$ for $|f|\lt f_c$ and $0$ otherwise, with zero phase. The inverse Fourier transform gives $h$:
+$$h(t)=\int_{-f_c}^{f_c}e^{j2\pi ft}\,df=\left[\frac{e^{j2\pi ft}}{j2\pi t}\right]_{-f_c}^{f_c}=\frac{e^{j2\pi f_ct}-e^{-j2\pi f_ct}}{j2\pi t}=\frac{\sin(2\pi f_ct)}{\pi t}$$
+<p class="because">Primitive (Lesson 00): $\int e^{af}df=\frac{e^{af}}a$ with $a=j2\pi t$, since the integration variable is $f$ and $t$ is a constant. Then Euler: $e^{jx}-e^{-jx}=2j\sin x$.</p>
+$$h(t)=2f_c\,\operatorname{sinc}(2f_ct),\qquad\operatorname{sinc}x=\frac{\sin\pi x}{\pi x}$$
+</div>
+<div class="card warn"><span class="t">Why an ideal filter is impossible</span>This $h(t)$ is non-zero for $t\lt0$ (the sinc has tails on both sides). A filter whose output begins <i>before</i> its input arrives would have to know the future: it is <b>non-causal</b> and cannot be built in real time. It also extends to $t=\pm\infty$ and decays only like $1/t$. More generally, a causal filter cannot have gain exactly $0$ over a whole band. Real filters therefore have a <b>transition band</b> between passband and stopband, some <b>ripple</b> in the passband, and finite <b>attenuation</b> in the stopband. A filter with more poles (higher <b>order</b> $n$) has a steeper edge: $20n$ dB per decade. Digital filters can approximate a delayed, truncated ideal $h$, at the price of a delay.</div>
+
+<h2 id="rc">The RC low-pass filter, from scratch (slide 56)</h2>
+<p>The simplest real filter: a resistor $R$ in series with the input, then a capacitor $C$ to ground. The input is the source voltage $u(t)$, the output is the voltage $v(t)$ across the capacitor.</p>
+<div class="card deriv"><span class="t">Step 1 · The differential equation</span>
+The same current $i(t)$ flows through $R$ and into $C$. Ohm's law: $i=\dfrac{u-v}{R}$. Capacitor: $i=C\dfrac{dv}{dt}$. Equate:
+$$C\frac{dv}{dt}=\frac{u-v}{R}\quad\Longrightarrow\quad RC\,v'(t)+v(t)=u(t)$$
+Define the <b>time constant</b> $\tau=RC$ (seconds: ohm times farad). The equation is $\tau v'+v=u$.</div>
+<div class="card deriv"><span class="t">Step 2 · Transfer function</span>
+Laplace transform with zero initial conditions ($v(0)=0$), using $\mathcal L[v']=pV-v(0)$ (Lesson 07):
+$$RC\,pV+V=U\quad\Rightarrow\quad H(p)=\frac{V(p)}{U(p)}=\frac1{1+RCp}=\frac{1/RC}{p+1/RC}$$
+One real pole at $p=-1/RC$: negative, so the filter is stable. DC gain $H(0)=1$.</div>
+<div class="card deriv"><span class="t">Step 3 · Impulse response</span>
+$H(p)=\dfrac{1/\tau}{p+1/\tau}$, and the table entry $\frac1{p+a}\leftrightarrow e^{-at}$ gives
+$$h(t)=\frac1{RC}\,e^{-t/RC}\,u(t)$$
+(slide 56, where "$\epsilon$" is the unit step $u$). It jumps to $1/\tau$ at $t=0$ and decays with time constant $\tau$. Check: $\int_0^\infty h\,dt=\left[-e^{-t/\tau}\right]_0^\infty=1=H(0)$ ✓. Causal, decaying: stable.</div>
+<div class="card deriv"><span class="t">Step 4 · Step response</span>
+Input $u(t)\to U=\frac1p$. Then $V=\dfrac{1}{p(1+\tau p)}=\dfrac1p-\dfrac1{p+1/\tau}$ (partial fractions: cover-up gives $1$ at $p=0$ and $\frac{1}{(-1/\tau)\tau}=-1$ at $p=-1/\tau$). So
+$$v_{\text{step}}(t)=\big(1-e^{-t/RC}\big)\,u(t)$$
+the familiar charging curve. Useful numbers: after $\tau$: $63.2\%$; after $3\tau$: $95.0\%$; after $5\tau$: $99.3\%$. The <b>10 %–90 % rise time</b> follows from $1-e^{-t/\tau}=0.1\Rightarrow t_{10}=\tau\ln\frac1{0.9}=0.105\tau$ and $=0.9\Rightarrow t_{90}=\tau\ln10=2.303\tau$:
+$$t_r=t_{90}-t_{10}=2.197\,\tau\approx2.2\,RC$$</div>
+<div class="card deriv"><span class="t">Step 5 · Frequency response: gain, phase and cutoff</span>
+Put $p=j\omega$ (that is $f=\omega/2\pi$) and multiply top and bottom by the conjugate $1-j\omega\tau$ to separate real and imaginary parts:
+$$H(j\omega)=\frac1{1+j\omega RC}=\frac{1-j\omega RC}{1+(\omega RC)^2}$$
+<ol class="steps">
+<li><b>Gain.</b> $|H|=\dfrac{\sqrt{1+(\omega RC)^2}}{1+(\omega RC)^2}=\dfrac1{\sqrt{1+(\omega RC)^2}}$. Low frequencies ($\omega RC\ll1$): $|H|\approx1$, they pass. High frequencies ($\omega RC\gg1$): $|H|\approx\frac1{\omega RC}\to0$.</li>
+<li><b>Phase.</b> $\varphi=\arg H=-\arctan(\omega RC)$. It runs from $0$ at DC towards $-90^\circ$ at high frequency: the output lags the input.</li>
+<li><b>Cutoff frequency.</b> By convention the passband edge is where the power is halved, $|H|^2=\frac12$, i.e. $|H|=\frac1{\sqrt2}$ ($-3$ dB). That happens exactly when $\omega RC=1$:
+$$\omega_c=\frac1{RC},\qquad f_c=\frac1{2\pi RC}$$
+At $f=f_c$: $|H|=\frac1{\sqrt2}=0.707$, $G=-3.01$ dB, $\varphi=-\arctan1=-45^\circ$.</li>
+<li><b>Normalised form.</b> With $x=f/f_c$: $H=\dfrac1{1+jx}$, $|H|=\dfrac1{\sqrt{1+x^2}}$, $\varphi=-\arctan x$.</li>
+</ol></div>
+<div class="card deriv"><span class="t">Step 6 · Bode plot and the asymptotes</span>
+A Bode plot draws $G_\mathrm{dB}=20\log_{10}|H|$ and $\varphi$ against $\log_{10}f$. For the RC, $G_\mathrm{dB}=-10\log_{10}(1+x^2)$.
+<ol class="steps">
+<li><b>Low-frequency asymptote</b> ($x\ll1$): $G_\mathrm{dB}\approx-10\log_{10}1=0$ dB, a horizontal line.</li>
+<li><b>High-frequency asymptote</b> ($x\gg1$): $G_\mathrm{dB}\approx-10\log_{10}x^2=-20\log_{10}x$. This is a straight line on the log axis of slope $-20$ dB per decade (each factor $10$ in frequency subtracts $20$ dB), or $-6$ dB per octave (a factor of $2$: $20\log_{10}2=6.02$).</li>
+<li>The two lines meet where $-20\log_{10}x=0$, i.e. $x=1$: at $f_c$. The real curve passes $3$ dB below the corner. At $0.1f_c$ the error is only $-0.04$ dB and at $10f_c$ the gain is $-20.04$ dB.</li>
+<li><b>Phase</b> is $0^\circ$ for $x\ll1$, $-45^\circ$ at $x=1$, $-90^\circ$ for $x\gg1$. At $0.1f_c$: $-5.7^\circ$; at $10f_c$: $-84.3^\circ$.</li>
+</ol></div>
+<div class="card key"><span class="t">RC low-pass: summary of results</span>
+<table class="stack"><thead><tr><th>Quantity</th><th>Result</th></tr></thead><tbody>
+<tr><td>Equation</td><td>$RC\,v'+v=u$</td></tr>
+<tr><td>Transfer function</td><td>$H(p)=\dfrac1{1+RCp}$, pole at $-1/RC$</td></tr>
+<tr><td>Impulse response</td><td>$h(t)=\frac1{RC}e^{-t/RC}u(t)$</td></tr>
+<tr><td>Step response</td><td>$1-e^{-t/RC}$, rise time $2.2\,RC$</td></tr>
+<tr><td>Gain, phase</td><td>$\dfrac1{\sqrt{1+(\omega RC)^2}}$, $-\arctan(\omega RC)$</td></tr>
+<tr><td>Cutoff</td><td>$f_c=\dfrac1{2\pi RC}$, gain $-3$ dB, phase $-45^\circ$</td></tr>
+<tr><td>Rolloff</td><td>$-20$ dB/decade above $f_c$</td></tr></tbody></table>
+Rise time and bandwidth are linked: $t_r\cdot f_c=\frac{2.197}{2\pi}\approx0.35$. A faster edge needs a wider bandwidth. That is the time-domain meaning of "a sharper signal contains higher frequencies".</div>
+<div class="card ex"><span class="t">Numerical example</span>
+$R=10\ \mathrm{k\Omega}$, $C=10$ nF: $\tau=10^4\cdot10^{-8}=10^{-4}$ s $=100\ \mu$s; $f_c=\dfrac1{2\pi\cdot10^{-4}}=1592$ Hz. A $5$ kHz sine: $x=5000/1592=3.14$, $|H|=\frac1{\sqrt{1+9.87}}=0.303$ ($-10.4$ dB), phase $-\arctan3.14=-72.3^\circ$. A $1$ V amplitude input comes out as $0.303$ V, lagging by $72.3^\circ$ (a delay of $\frac{72.3}{360}\cdot200\ \mu\mathrm{s}=40\ \mu$s).</div>
+
+<h2 id="demo">Demo: the Bode plot of an RC filter</h2>
+<p>Choose $R$ and $C$ (logarithmic sliders). The pink curve is the exact gain and phase; the dashed lines are the asymptotes. Notice that changing $R$ or $C$ only slides the whole picture sideways, because only the product $RC$ matters, and that the shape never changes.</p>
+<div class="demo">
+ <p class="dt">Bode plot of the RC low-pass</p>
+ <div class="ctl"><label for="rr">Resistance R <input id="rr" type="range" min="1" max="6" step="0.02" value="3.2"><output id="rro"></output></label>
+ <label for="rcc">Capacitance C <input id="rcc" type="range" min="-10" max="-5" step="0.02" value="-7"><output id="rcco"></output></label></div>
+ <div class="fig"><svg id="bgS" role="img" aria-label="Gain in dB against frequency"></svg></div>
+ <div class="legend"><span><i style="background:#ff2e7e"></i>exact gain (dB)</span><span><i style="background:var(--line)"></i>asymptotes</span></div>
+ <div class="fig short"><svg id="bpS" role="img" aria-label="Phase in degrees against frequency"></svg></div>
+ <p class="small" id="bTxt"></p>
+</div>
+
+<h2 id="hp">The CR high-pass filter</h2>
+<p>Swap the two components: the capacitor is now in series with the input and the output is the voltage across the resistor.</p>
+<div class="card deriv"><span class="t">Transfer function, impulse and step response</span>
+<ol class="steps">
+<li>Voltage divider with impedances (Laplace domain): the capacitor has impedance $\frac1{Cp}$, the resistor $R$. $H(p)=\dfrac{R}{R+\frac1{Cp}}=\dfrac{RCp}{1+RCp}$.</li>
+<li>Link with the low-pass: $H_{HP}=\dfrac{\tau p}{1+\tau p}=1-\dfrac1{1+\tau p}=1-H_{LP}$. What the low-pass keeps, the high-pass removes, and the sum is the input itself.</li>
+<li>Impulse response: $h(t)=\delta(t)-\dfrac1{RC}e^{-t/RC}u(t)$. The $\delta$ is the high frequencies passing instantly, the negative exponential is the capacitor "pulling" the output back to zero.</li>
+<li>Step response: $\dfrac{\tau p}{1+\tau p}\cdot\dfrac1p=\dfrac{\tau}{1+\tau p}=\dfrac1{p+1/\tau}\ \Rightarrow\ e^{-t/RC}u(t)$. The output jumps to the full step and then decays to $0$: a DC input is blocked.</li>
+<li>Frequency response: $H(j\omega)=\dfrac{j\omega\tau}{1+j\omega\tau}$, $|H|=\dfrac{\omega\tau}{\sqrt{1+(\omega\tau)^2}}$, $\varphi=90^\circ-\arctan(\omega\tau)$.</li>
+</ol>
+Same cutoff $f_c=\frac1{2\pi RC}$ ($|H|=0.707$, $\varphi=+45^\circ$). Bode: slope $+20$ dB/decade below $f_c$ (where $H\approx j\omega\tau$ acts as a <b>differentiator</b>), flat at 0 dB above. The phase leads: $+90^\circ$ at low frequency, $0^\circ$ at high frequency.</div>
+<div class="card intuition"><span class="t">Same two parts, opposite jobs</span>In the RC low-pass, the capacitor shorts high frequencies to ground. In the CR high-pass, the capacitor blocks DC and slow signals in series. A capacitor in series is how audio equipment "AC-couples" a stage: it removes the DC level and keeps the music.</div>
+
+<h2 id="rlc">The RLC band-pass filter (sketch)</h2>
+<p>A series circuit $R$, $L$, $C$, with the output taken across $R$, passes a band around one frequency.</p>
+<div class="card deriv"><span class="t">Transfer function, centre frequency, quality factor, bandwidth</span>
+<ol class="steps">
+<li>Divider with impedances $R$, $Lp$, $\frac1{Cp}$: 
+$$H(p)=\frac{R}{R+Lp+\frac1{Cp}}=\frac{(R/L)\,p}{p^2+(R/L)\,p+\frac1{LC}}$$</li>
+<li>Define $\omega_0=\dfrac1{\sqrt{LC}}$ and the quality factor $Q=\dfrac{\omega_0L}R=\dfrac1{\omega_0RC}$. Then with $p=j\omega$ and $R+j\omega L+\frac1{j\omega C}=R\Big[1+j\Big(\frac{\omega L}R-\frac1{\omega RC}\Big)\Big]$, and $\frac{\omega L}{R}=Q\frac\omega{\omega_0}$, $\frac1{\omega RC}=Q\frac{\omega_0}\omega$:
+$$H(j\omega)=\frac1{1+jQ\Big(\dfrac\omega{\omega_0}-\dfrac{\omega_0}\omega\Big)}$$</li>
+<li><b>Peak</b> at $\omega=\omega_0$, where the bracket vanishes: $|H|=1$, phase $0$. Far below, the capacitor blocks ($|H|\to0$, phase $+90^\circ$); far above, the inductor blocks (phase $-90^\circ$).</li>
+<li><b>$-3$ dB points</b>: $Q\big|x-\frac1x\big|=1$ with $x=\omega/\omega_0$. Solve $x^2\mp\frac xQ-1=0$ and keep the positive roots: $x_{1,2}=\sqrt{1+\frac1{4Q^2}}\mp\frac1{2Q}$.</li>
+<li><b>Bandwidth</b>: $x_2-x_1=\dfrac1Q$, so $B=f_2-f_1=\dfrac{f_0}Q=\dfrac{R}{2\pi L}$. Also $x_1x_2=1$: the centre frequency is the geometric mean, $f_0=\sqrt{f_1f_2}$.</li>
+</ol>
+High $Q$ means a narrow, selective band (a radio tuner); low $Q$ a wide, gentle one. Taking the output across $L$ and $C$ together instead gives $H_{BS}=1-H_{BP}$, a <b>band-stop</b> (notch) filter that removes the frequency $f_0$.</div>
+
+<h2 id="square">Filtering a square wave (link to Lesson 03)</h2>
+<p>A periodic signal is a sum of harmonics, and a filter multiplies each harmonic by its own $H$. That is the whole method. Take the $\pm A$ square wave of period $T$, $f_0=1/T$. Lesson 03 gave
+$$x(t)=\frac{4A}{\pi}\sum_{n\ \mathrm{odd}}\frac{\sin(n\omega_0t)}{n}$$
+Through any LTI filter with transfer function $H$, each term gets the gain and phase of its own frequency:
+$$y(t)=\frac{4A}{\pi}\sum_{n\ \mathrm{odd}}\frac{|H(jn\omega_0)|}{n}\,\sin\big(n\omega_0t+\varphi(n\omega_0)\big)$$
+For the RC low-pass, $|H(jn\omega_0)|=\dfrac1{\sqrt{1+(nf_0/f_c)^2}}$ and $\varphi=-\arctan(nf_0/f_c)$.</p>
+<ul>
+<li><b>$f_c\gg f_0$</b> (many harmonics pass): the output is almost the square wave, but the high harmonics that build the sharp edge are attenuated, so the edges become rounded.</li>
+<li><b>$f_c\approx f_0$</b>: the fundamental passes, the 3rd harmonic is already only a third of the fundamental in the input, and the filter weakens it further: the output looks like a slightly distorted sine.</li>
+<li><b>$f_c\ll f_0$</b>: every harmonic is on the $-20$ dB/decade slope; the output is almost a triangle wave of small amplitude (the filter acts as an <b>integrator</b>).</li>
+</ul>
+<div class="card deriv"><span class="t">Exact time-domain steady state of a square wave through an RC</span>
+Instead of summing harmonics, solve the circuit directly. In steady state the output goes from $-V$ to $+V$ during the half-period where the input is $+A$ (and mirror-symmetrically during the other half). Let $x=\dfrac{T}{2\tau}$ be the half-period in units of $\tau$.
+<ol class="steps">
+<li>During $0\lt t\lt T/2$ (input $+A$) the solution of $\tau v'+v=A$ with $v(0)=-V$ is $v(t)=A-(A+V)e^{-t/\tau}$.</li>
+<li>Periodicity requires $v(T/2)=+V$: $V=A-(A+V)e^{-x}$.</li>
+<li>Solve for $V$: $V(1+e^{-x})=A(1-e^{-x})$, so
+$$V=A\,\frac{1-e^{-x}}{1+e^{-x}}=A\tanh\frac x2=A\tanh\frac{T}{4\tau}$$
+<p class="because">$\frac{1-e^{-x}}{1+e^{-x}}=\frac{e^{x/2}-e^{-x/2}}{e^{x/2}+e^{-x/2}}=\tanh\frac x2$ (multiply top and bottom by $e^{x/2}$).</p></li>
+<li><b>Limits.</b> $\tau\ll T$: $\tanh\to1$, the output reaches $\pm A$ (almost no filtering). $\tau\gg T$: $\tanh u\approx u$, so $V\approx\dfrac{AT}{4\tau}$: a small triangle, which agrees with the integrator estimate: the capacitor integrates the current $\approx A/R$ for $T/2$, giving a swing of $2V=\frac{A}{RC}\cdot\frac T2$.</li>
+</ol></div>
+
+<h2 id="demo2">Demo: a square wave through an RC filter</h2>
+<p>Set the square wave frequency $f_0$ and the filter cutoff $f_c$. The plot shows the input (grey) and the exact steady-state output (pink), using the formula derived above. Try $f_c\gg f_0$, then $f_c\approx f_0$, then $f_c\ll f_0$ and compare with the three regimes.</p>
+<div class="demo">
+ <p class="dt">Square wave $\pm1$ through an RC low-pass</p>
+ <div class="ctl"><label for="sf">Square frequency f₀ <input id="sf" type="range" min="1" max="4" step="0.02" value="3"><output id="sfo"></output></label>
+ <label for="sc">Cutoff f<sub>c</sub> <input id="sc" type="range" min="1" max="5" step="0.02" value="3.3"><output id="sco"></output></label></div>
+ <div class="fig"><svg id="sqS" role="img" aria-label="Square wave and its filtered output"></svg></div>
+ <div class="legend"><span><i style="background:var(--line)"></i>input ±1</span><span><i style="background:#ff2e7e"></i>output</span></div>
+ <p class="small" id="sqTxt"></p>
+</div>
+
+<h2 id="mistakes">Common mistakes</h2>
+<ul>
+<li>Writing $f_c=\frac1{RC}$: that is $\omega_c$ in rad/s. In hertz, $f_c=\frac1{2\pi RC}$.</li>
+<li>Using $10\log$ for voltage ratios (it is $20\log$).</li>
+<li>Forgetting that the $-3$ dB point is where <i>power</i> is halved, not amplitude.</li>
+<li>Believing that the filter "cuts" at $f_c$. At $f_c$ the signal is still at $70\%$; at $2f_c$ it is still at $45\%$ ($-7$ dB).</li>
+<li>Cascading two identical RC stages without a buffer and multiplying their transfer functions: the second stage loads the first (see the last challenge problem).</li>
+<li>Mixing up which component is in series with the input in LP and HP.</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">An RC low-pass has $R=1.6\ \mathrm{k\Omega}$ and $C=100$ nF. Compute $\tau$ and $f_c$. What are the gain (in dB) and phase at $5$ kHz?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$\tau=RC=1600\cdot10^{-7}=1.6\times10^{-4}$ s $=160\ \mu$s.</li>
+<li>$f_c=\dfrac1{2\pi\tau}=\dfrac1{2\pi\cdot1.6\times10^{-4}}=994.7$ Hz.</li>
+<li>$x=5000/994.7=5.03$. $|H|=\dfrac1{\sqrt{1+25.27}}=0.195$, so $G=20\log_{10}0.195=-14.2$ dB.</li>
+<li>$\varphi=-\arctan5.03=-78.7^\circ$.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">Design an RC low-pass with $f_c=3.4$ kHz (telephone band) using $C=10$ nF. What $R$? What is the real $f_c$ with the standard value $4.7\ \mathrm{k\Omega}$?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$R=\dfrac1{2\pi f_cC}=\dfrac1{2\pi\cdot3400\cdot10^{-8}}=4681\ \Omega$.</li>
+<li>With $4.7\ \mathrm{k\Omega}$: $f_c=\dfrac1{2\pi\cdot4700\cdot10^{-8}}=3386$ Hz, within $0.4\%$ of the target.</li>
+<li>Note that the attenuation at the band edge is only $3$ dB, so a single RC is a mediocre anti-aliasing filter: a higher-order filter would be used in practice.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">A sinusoid of amplitude $1$ V at exactly $f=f_c$ enters an RC low-pass. Give the output amplitude, phase and time delay. Then find the time the step response takes to reach $99\%$.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>At $f_c$: $|H|=\frac1{\sqrt2}$, so the amplitude is $0.707$ V, and $\varphi=-45^\circ$.</li>
+<li>A phase of $-45^\circ$ is $\frac{45}{360}=\frac18$ of a period: delay $=\dfrac T8=\dfrac1{8f_c}$. (For $f_c=1$ kHz: $125\ \mu$s.)</li>
+<li>$1-e^{-t/\tau}=0.99\Rightarrow e^{-t/\tau}=0.01\Rightarrow t=\tau\ln100=4.6\tau$.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">A CR high-pass has $R=10\ \mathrm{k\Omega}$ and $C=1\ \mu$F. Find $f_c$ and the gain (dB) and phase at $5$ Hz and at $1$ kHz.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$f_c=\dfrac1{2\pi\cdot10^4\cdot10^{-6}}=15.9$ Hz.</li>
+<li>At $5$ Hz: $x=\frac5{15.9}=0.314$. $|H|=\dfrac x{\sqrt{1+x^2}}=\dfrac{0.314}{1.048}=0.300$, i.e. $-10.5$ dB. $\varphi=90^\circ-\arctan0.314=90^\circ-17.4^\circ=+72.6^\circ$.</li>
+<li>At $1$ kHz: $x=62.8$: $|H|=\frac{62.8}{\sqrt{1+3944}}=0.99987\approx0$ dB, phase $90^\circ-89.1^\circ=0.9^\circ$. Audio passes untouched, slow drift is removed.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">For $R=10\ \mathrm{k\Omega}$ and $C=1$ nF find the rise time of the step response, the cutoff frequency, and check $t_r\cdot f_c\approx0.35$.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$\tau=10^4\cdot10^{-9}=10\ \mu$s. $t_r=2.197\tau=22\ \mu$s.</li>
+<li>$f_c=\dfrac1{2\pi\cdot10^{-5}}=15.9$ kHz.</li>
+<li>$t_r\cdot f_c=22\times10^{-6}\cdot15.9\times10^3=0.35$ ✓. This is the rule of thumb for the bandwidth needed to reproduce an edge of a given rise time.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">A $\pm5$ V square wave at $1$ kHz passes through an RC low-pass with $R=1\ \mathrm{k\Omega}$, $C=100$ nF. Find the amplitude and phase of the fundamental and the 3rd harmonic at the output.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$f_c=\dfrac1{2\pi\cdot10^3\cdot10^{-7}}=1591.5$ Hz.</li>
+<li>Input harmonics (Lesson 03): $\dfrac{4\cdot5}{n\pi}$: $n=1$: $6.366$ V; $n=3$: $2.122$ V.</li>
+<li>$n=1$: $x=\frac{1000}{1591.5}=0.628$, $|H|=\frac1{\sqrt{1.3948}}=0.8467$, $\varphi=-\arctan0.628=-32.1^\circ$. Output: $6.366\cdot0.8467=5.39$ V at $-32.1^\circ$.</li>
+<li>$n=3$: $x=1.885$, $|H|=\frac1{\sqrt{4.553}}=0.4686$, $\varphi=-62.1^\circ$. Output: $2.122\cdot0.4686=0.995$ V at $-62.1^\circ$.</li>
+<li>The ratio 3rd/1st fell from $1/3=0.333$ to $0.995/5.39=0.185$: the output is smoother, closer to a sine. The two harmonics are also delayed by different amounts ($-32^\circ$ of 1 kHz is $89\ \mu$s; $-62^\circ$ of 3 kHz is $57\ \mu$s), which distorts the wave shape slightly.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">The same square wave ($\pm5$ V, $1$ kHz) is applied to the same RC ($\tau=100\ \mu$s). Using the exact steady-state formula, find the output peak value. Why is the integrator approximation $AT/4\tau$ not usable here?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$T=1$ ms, $\tau=0.1$ ms, so $\frac T{4\tau}=2.5$.</li>
+<li>$V=A\tanh\frac T{4\tau}=5\tanh2.5=5\cdot0.9866=4.93$ V.</li>
+<li>The integrator formula would give $5\cdot2.5=12.5$ V, which is absurd (more than the input). It requires $\tau\gg T$, here $\tau=T/10$.</li>
+<li>The output swings almost fully to $\pm5$ V: the filter's cutoff ($1.59$ kHz) is above the fundamental, so the shape is nearly preserved, with rounded edges.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">A series RLC band-pass has $L=10$ mH, $C=100$ nF, $R=100\ \Omega$ (output across $R$). Find $f_0$, $Q$, the bandwidth and the two $-3$ dB frequencies.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$\omega_0=\dfrac1{\sqrt{LC}}=\dfrac1{\sqrt{10^{-2}\cdot10^{-7}}}=\dfrac1{\sqrt{10^{-9}}}=31\,623$ rad/s, so $f_0=\dfrac{\omega_0}{2\pi}=5033$ Hz.</li>
+<li>$Q=\dfrac{\omega_0L}R=\dfrac{31623\cdot0.01}{100}=3.16$.</li>
+<li>$B=\dfrac{f_0}Q=\dfrac R{2\pi L}=\dfrac{100}{2\pi\cdot0.01}=1592$ Hz.</li>
+<li>$x_{1,2}=\sqrt{1+\frac1{4Q^2}}\mp\frac1{2Q}=\sqrt{1.025}\mp0.1581=1.0124\mp0.1581$, so $x_1=0.8543$, $x_2=1.1705$. $f_1=4300$ Hz, $f_2=5891$ Hz. Check: $f_2-f_1=1591$ Hz ✓ and $\sqrt{f_1f_2}=5033$ Hz ✓.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">Two identical RC low-pass stages are separated by an ideal buffer (so they do not load each other). What is the cutoff frequency of the cascade, in terms of the single-stage $f_c$? What is the slope far above cutoff?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$H=H_1^2=\dfrac1{(1+jx)^2}$, so $|H|^2=\dfrac1{(1+x^2)^2}$.</li>
+<li>Set it to $\frac12$: $(1+x^2)^2=2\Rightarrow1+x^2=\sqrt2\Rightarrow x=\sqrt{\sqrt2-1}=0.6436$.</li>
+<li>The cascade's $-3$ dB frequency is $0.644f_c$: two stages are individually at $-3$ dB at $f_c$, and together lose $6$ dB there, so the $-3$ dB point moves down.</li>
+<li>Far above: slope $-40$ dB/decade (two poles); phase tends to $-180^\circ$.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">Now remove the buffer: connect the second RC directly to the first (same $R$, same $C$). Find $H(p)$ and the $-3$ dB frequency. Why is it not $H_1^2$?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>Let $v_1$ be the middle node, $v$ the output, $\tau=RC$. Second stage: the output is a divider of $v_1$: $V=\dfrac{V_1}{1+\tau p}$.</li>
+<li>First stage: $R$ feeds $C$ in parallel with the second branch. Current balance at the middle node (Laplace): $\dfrac{U-V_1}R=CpV_1+\dfrac{V_1-V}R$.</li>
+<li>Multiply the node equation by $R$: $U-V_1=\tau pV_1+V_1-V$, i.e. $U=(2+\tau p)V_1-V$. Substitute $V_1=(1+\tau p)V$: $U=\big[(2+\tau p)(1+\tau p)-1\big]V=\big[1+3\tau p+(\tau p)^2\big]V$, hence
+$$H(p)=\frac1{1+3\tau p+(\tau p)^2}$$</li>
+<li>With $p=j\omega$ and $x=\omega\tau$: $|H|^2=\dfrac1{(1-x^2)^2+9x^2}=\dfrac1{x^4+7x^2+1}$. Set it to $\frac12$: $x^4+7x^2-1=0\Rightarrow x^2=\dfrac{-7+\sqrt{53}}2=0.140$, $x=0.374$.</li>
+<li>So $f_{-3\mathrm{dB}}=0.374f_c$, even lower than the buffered case ($0.644f_c$). The second stage draws current from the first and changes its response, so the product $H_1H_2=\frac1{(1+\tau p)^2}=\frac1{1+2\tau p+\tau^2p^2}$ is wrong; the middle term is $3\tau p$ instead of $2\tau p$. The extra $\tau p$ is the loading. Both poles are real: $p=\frac{-3\pm\sqrt5}{2\tau}$, i.e. $-0.38/\tau$ and $-2.62/\tau$.</li></ol></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="2"><p class="qq">What is the cutoff frequency of an RC low-pass with $R=1\ \mathrm{k\Omega}$ and $C=1\ \mu$F?</p><div class="opts"><button class="o">1 kHz</button><button class="o">1 Hz</button><button class="o">159 Hz</button><button class="o">6.28 kHz</button></div><p class="why">$f_c=\frac1{2\pi RC}=\frac1{2\pi\cdot10^{-3}}=159$ Hz. 1 kHz would be $\omega_c/1000$, the radian mistake.</p></div>
+ <div class="qz" data-a="0"><p class="qq">At the cutoff frequency, the RC low-pass has gain and phase of…</p><div class="opts"><button class="o">$-3$ dB and $-45^\circ$</button><button class="o">$-3$ dB and $-90^\circ$</button><button class="o">$0$ dB and $-45^\circ$</button><button class="o">$-6$ dB and $-45^\circ$</button></div><p class="why">$|H|=1/\sqrt2$ means $-3.01$ dB, and $\arg\frac1{1+j}=-\arctan1=-45^\circ$.</p></div>
+ <div class="qz" data-a="3"><p class="qq">An RC low-pass attenuates a tone at $10f_c$ by about…</p><div class="opts"><button class="o">3 dB</button><button class="o">10 dB</button><button class="o">40 dB</button><button class="o">20 dB</button></div><p class="why">Slope $-20$ dB per decade: $|H|=\frac1{\sqrt{1+100}}\approx0.1$, i.e. $-20.04$ dB.</p></div>
+ <div class="qz" data-a="1"><p class="qq">Why is an ideal low-pass filter impossible to build in real time?</p><div class="opts"><button class="o">Its gain would exceed 1</button><button class="o">Its impulse response (a sinc) is non-zero for negative time, so it is non-causal</button><button class="o">It would need negative resistors</button><button class="o">Its phase is always $-90^\circ$</button></div><p class="why">The inverse transform of a rectangle is a sinc, extending to $t\lt0$: the output would depend on future input.</p></div>
+ <div class="qz" data-a="2"><p class="qq">What is the impulse response of the RC low-pass?</p><div class="opts"><button class="o">$1-e^{-t/RC}$</button><button class="o">$e^{-t/RC}u(t)$</button><button class="o">$\frac1{RC}e^{-t/RC}u(t)$</button><button class="o">$\delta(t)-\frac1{RC}e^{-t/RC}u(t)$</button></div><p class="why">$H=\frac{1/RC}{p+1/RC}$. Option A is the step response; D is the impulse response of the high-pass.</p></div>
+ <div class="qz" data-a="3"><p class="qq">A CR high-pass is fed a DC voltage (a step). The output…</p><div class="opts"><button class="o">rises slowly to the DC value</button><button class="o">stays at 0</button><button class="o">oscillates</button><button class="o">jumps to the step and decays to 0 as $e^{-t/RC}$</button></div><p class="why">The step response is $e^{-t/RC}u(t)$: the capacitor blocks DC in the long run.</p></div>
+ <div class="qz" data-a="0"><p class="qq">A series RLC band-pass has $f_0=10$ kHz and $Q=20$. What is its bandwidth?</p><div class="opts"><button class="o">500 Hz</button><button class="o">200 Hz</button><button class="o">2 kHz</button><button class="o">20 kHz</button></div><p class="why">$B=f_0/Q=10000/20=500$ Hz.</p></div>
+ <div class="qz" data-a="1"><p class="qq">A square wave at $f_0$ goes through an RC low-pass with $f_c\ll f_0$. The output is approximately…</p><div class="opts"><button class="o">an identical square wave</button><button class="o">a small triangle wave (integrated square)</button><button class="o">a constant zero</button><button class="o">a sinusoid at $f_c$</button></div><p class="why">For $\omega\gg\omega_c$, $H\approx\frac1{j\omega\tau}$: an integrator, and the integral of a square wave is a triangle of amplitude $AT/(4\tau)$.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>A filter multiplies each frequency component by $H(f)$: gain $|H|$, phase $\arg H$. $Y=HX$, $h$ is the impulse response, $H(p)=\mathcal L[h]$, $H(f)=H(p)|_{p=j2\pi f}$.</li>
+<li>Decibels: $20\log_{10}|H|$. The cutoff is the $-3$ dB point (half power, amplitude $0.707$).</li>
+<li>Ideal filters (rectangular $H$) have a sinc impulse response, non-causal, hence unrealisable. Real filters have a transition band.</li>
+<li>RC low-pass: $H=\frac1{1+RCp}$, $h=\frac1{RC}e^{-t/RC}u$, step $1-e^{-t/RC}$, $f_c=\frac1{2\pi RC}$, $-20$ dB/dec, phase $0\to-90^\circ$, $t_r=2.2RC$.</li>
+<li>CR high-pass: $H=\frac{RCp}{1+RCp}=1-H_{LP}$; blocks DC, $+20$ dB/dec below $f_c$.</li>
+<li>RLC band-pass: $f_0=\frac1{2\pi\sqrt{LC}}$, $Q=\frac{\omega_0L}R$, $B=f_0/Q$.</li>
+<li>A filtered periodic signal is a sum of its harmonics, each scaled and shifted by $H(jn\omega_0)$.</li>
+</ul>
+
+<h2 id="videos">Watch</h2>
+<p class="small">There is no 3Blue1Brown or Parth G video dedicated to RC filters. These are the closest matches on the ideas used here (complex exponentials as eigenfunctions, the Laplace transform, and the Dirac impulse).</p>
+<a class="vid" href="https://www.youtube.com/watch?v=-j8PzkZ70Lg"><span class="tag">3B1B</span><b>Why complex exponents matter | Laplace Transform Prelude</b><span>Why $e^{j\omega t}$ passes through a linear system as itself, only scaled: the key step of the frequency-response derivation.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=FE-hM1kRK4Y"><span class="tag">3B1B</span><b>Why Laplace transforms are so useful</b><span>The transfer function and poles of a driven system.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=aPnBZG2y_UM"><span class="tag p">Parth G</span><b>The impossible function that's essential to theoretical physics: Dirac delta explained</b><span>The impulse that defines $h(t)$.</span></a>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://en.wikipedia.org/wiki/Low-pass_filter"><span class="tag r">Read</span><b>Low-pass filter · Wikipedia</b><span>The RC filter, the ideal sinc filter and other low-pass designs.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/RC_circuit"><span class="tag r">Read</span><b>RC circuit · Wikipedia</b><span>Step response, time constant, frequency response of the circuit analysed here.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Bode_plot"><span class="tag r">Read</span><b>Bode plot · Wikipedia</b><span>Asymptotes, decades and phase plots.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Transfer_function"><span class="tag r">Read</span><b>Transfer function · Wikipedia</b><span>Poles, zeros and frequency response.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Impulse_response"><span class="tag r">Read</span><b>Impulse response · Wikipedia</b><span>Why one response determines every response.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch14.htm"><span class="tag r">Read</span><b>Introduction to digital filters · The Scientist and Engineer's Guide to DSP, chapter 14</b><span>Filters in the time domain and the frequency domain, step and impulse responses.</span></a>
+<a class="vid" href="https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/"><span class="tag r">Course</span><b>MIT 6.003 Signals and Systems · MIT OpenCourseWare</b><span>Frequency response and filtering lectures.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PI = Math.PI;
+const fmt = (v, u) => { // engineering format
+ const pre = [[1e-9,'n'],[1e-6,'µ'],[1e-3,'m'],[1,''],[1e3,'k'],[1e6,'M']];
+ let best = pre[0]; for (const p of pre) if (v >= p[0] * 0.9999) best = p;
+ const x = v / best[0]; return (x >= 100 ? x.toFixed(0) : x >= 10 ? x.toFixed(1) : x.toFixed(2)) + ' ' + best[1] + u;
+};
+const fHz = f => f >= 1e6 ? (f/1e6).toFixed(2) + ' MHz' : f >= 1e3 ? (f/1e3).toFixed(f >= 1e4 ? 1 : 2) + ' kHz' : f.toFixed(f >= 100 ? 0 : 1) + ' Hz';
+const LX = [[0,'1',0],[1,'10',0],[2,'100',0],[3,'1k',0],[4,'10k',0],[5,'100k',1],[6,'1M',0]];
+function drawBode(){
+ const R = Math.pow(10, +$('rr').value), C = Math.pow(10, +$('rcc').value);
+ $('rro').textContent = fmt(R, 'Ω'); $('rcco').textContent = fmt(C, 'F');
+ const fc = 1 / (2*PI*R*C), lfc = Math.log10(fc);
+ const lf = SP.range(0, 6, 360);
+ const gain = lf.map(l => [l, -10*Math.log10(1 + Math.pow(Math.pow(10, l) / fc, 2))]);
+ const ph = lf.map(l => [l, -Math.atan(Math.pow(10, l) / fc) * 180 / PI]);
+ const asyPts = lfc <= 0 ? [[0, 20*lfc], [6, -20*(6 - lfc)]] : lfc >= 6 ? [[0, 0], [6, 0]] : [[0, 0], [lfc, 0], [6, -20*(6 - lfc)]];
+ const cl = [[lfc, -60], [lfc, 3]];
+ SP.plot($('bgS'), [{pts: asyPts, c: SP.css('--line'), w: 2.4, dash: true}, {pts: cl, c: SP.css('--sky'), w: 1.4, dash: true}, {pts: gain, c: '#ff2e7e', w: 2.6}],
+  {box: [0, 6, -62, 6], xt: LX, yt: [[0,'0 dB'],[-20,'−20'],[-40,'−40'],[-60,'−60']], xlab: 'f (Hz)'});
+ SP.plot($('bpS'), [{pts: [[lfc, -100], [lfc, 10]], c: SP.css('--sky'), w: 1.4, dash: true}, {pts: ph, c: '#ff2e7e', w: 2.6}],
+  {box: [0, 6, -100, 10], xt: LX, yt: [[0,'0°'],[-45,'−45°'],[-90,'−90°']]});
+ $('bTxt').textContent = `RC = ${fmt(R*C, 's')}, f_c = ${fHz(fc)}. Gain −3 dB and phase −45° at f_c (vertical blue line); −20 dB per decade above it.`;
+}
+SP.live([$('bgS'), $('bpS')], drawBode, [$('rr'), $('rcc')]);
+
+function drawSq(){
+ const f0 = Math.pow(10, +$('sf').value), fc = Math.pow(10, +$('sc').value);
+ $('sfo').textContent = fHz(f0); $('sco').textContent = fHz(fc);
+ const T = 1 / f0, tau = 1 / (2*PI*fc), x = T / (2*tau);
+ const V = Math.tanh(x / 2);
+ const periods = 2.5, ts = SP.range(0, periods * T, 900);
+ const inp = [], out = [];
+ for (const t of ts) {
+  const u = t / T, ph = u - Math.floor(u), tt = (ph % 0.5) * T;
+  const sgn = ph < 0.5 ? 1 : -1;
+  const sv = sgn * (1 - (1 + V) * Math.exp(-tt / tau));
+  inp.push([u, sgn]); out.push([u, sv]);
+ }
+ SP.plot($('sqS'), [{pts: inp, c: SP.css('--line'), w: 3}, {pts: out, c: '#ff2e7e', w: 2.6}],
+  {box: [0, periods, -1.3, 1.3], xt: [[0,'0'],[1,'T'],[2,'2T']], yt: [[1,'1'],[-1,'−1']]});
+ const ratio = fc / f0;
+ let txt = `f_c / f₀ = ${ratio.toFixed(2)}. Peak output = tanh(T/4τ) = ${V.toFixed(3)} of the input amplitude. `;
+ txt += ratio > 8 ? 'Almost no filtering: edges only slightly rounded.' : ratio > 1.5 ? 'Moderate filtering: rounded edges, the 3rd and higher harmonics reduced.' : ratio > 0.4 ? 'Strong filtering: close to a distorted sine at the fundamental.' : 'f_c ≪ f₀: the filter integrates, the output is a small triangle wave.';
+ $('sqTxt').textContent = txt;
+}
+SP.live($('sqS'), drawSq, [$('sf'), $('sc')]);
+}
+</script>
+</body>
+</html>

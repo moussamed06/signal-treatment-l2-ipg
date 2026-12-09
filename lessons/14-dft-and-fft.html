@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14 · The DFT and the FFT · Signal Processing, Explained</title>
+<meta name="description" content="The discrete Fourier transform and the fast Fourier transform explained in English: derivation from the DTFT, hand computation for N=4, properties, leakage and windows, radix-2 FFT derivation, operation counts, practice problems and quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="../assets/css/site.css">
+</head>
+<body data-page="14" data-root="..">
+<header class="lhead"><div class="wrap">
+ <p class="kicker">Chapter IV · Lesson 14 · Beyond the slides</p>
+ <h1>The DFT and the FFT</h1>
+ <p class="lede">A computer cannot integrate over all time, and it cannot hold a continuous spectrum. The discrete Fourier transform keeps N samples and returns N spectrum values. The FFT computes the very same numbers in a tiny fraction of the time.</p>
+ <div class="facts"><span><b>You need</b> Lessons 08 (Z transform), 11 (sampling) and 03 (orthogonality)</span><span><b>Time</b> about 90 min</span><span><b>Next</b> digital filters</span></div>
+</div></header>
+<main class="wrap">
+<div id="toc"></div>
+
+<div class="card beyond"><span class="t">Why this lesson exists</span>The course plan lists Chapter IV, "Digital signal processing", but the slides contain no content for it. The only mention is on slide 44, which calls $\sum x(k)e^{-j2\pi kf/f_e}$ the "discrete Fourier transform"; strictly that is the <i>discrete-time</i> Fourier transform (DTFT), and the true DFT is what you meet here. This lesson and the next are written for completeness: they describe what a computer really does with the sampled signals of Chapter III. Ask your lecturer whether this material is examined; either way, every step is built from tools you already have.</div>
+
+<h2 id="why">Why a computer needs a new transform</h2>
+<p>The Fourier transform of Lesson 04 integrates over all time and returns a spectrum at every real frequency. Neither is possible on a computer. What a computer has is <b>$N$ numbers</b>: the samples $x_0,x_1,\dots,x_{N-1}$ of a signal recorded for a finite time $T_{obs}=NT_e$. It can also store only <b>$N$ numbers</b> of spectrum. The discrete Fourier transform (DFT) is the transform that maps $N$ numbers to $N$ numbers, with no integral and no limit, so it can be computed exactly.</p>
+<p>It is the workhorse behind spectrum analysers, audio equalisers, MP3 and JPEG compression, radar, Wi-Fi and 4G/5G modems, and the fast way to compute convolutions. Chapter III told you how a signal becomes samples; this lesson tells you how to read the spectrum of those samples.</p>
+<div class="card intuition"><span class="t">The one-sentence version</span>The DFT is the complex Fourier series (Lesson 03) of the $N$ samples, pretending they are exactly one period of a periodic signal. Everything surprising about the DFT, from the symmetric spectrum to leakage, follows from that single pretence.</div>
+
+<h2 id="dtft">From the DTFT to the DFT</h2>
+<p>We start from something you know from Lessons 08 and 11: the spectrum of a sampled signal. We then make two finite choices, one in time and one in frequency.</p>
+<div class="card deriv"><span class="t">Definition of the DFT</span>
+<ol class="steps">
+<li><b>The spectrum of the samples.</b> For samples $x_k=x(kT_e)$, the spectrum (the DTFT) is
+$$X(f)=\sum_{k}x_k\,e^{-j2\pi fkT_e}$$
+<p class="because">This is the Z transform of Lesson 08 on the unit circle $z=e^{j2\pi fT_e}$, and it is the sampling formula of Lesson 11 written with $x(kT_e)$ in place of the Dirac comb.</p></li>
+<li><b>It is periodic in $f$.</b> Replace $f$ by $f+f_e$: the exponential gets an extra factor $e^{-j2\pi kf_eT_e}=e^{-j2\pi k}=1$, because $f_eT_e=1$. So $X(f+f_e)=X(f)$: the spectrum repeats every $f_e$, which is the "copies" picture of Lesson 11. One period, $0\le f\lt f_e$, contains everything.</li>
+<li><b>Finite time.</b> We only have $N$ samples, so the sum runs over $k=0,\dots,N-1$.</li>
+<li><b>Finite frequency grid.</b> Evaluate $X(f)$ only at $N$ equally spaced frequencies in one period, $f_m=m\,f_e/N$ with $m=0,1,\dots,N-1$. Then $f_mkT_e=\dfrac{mf_e}{N}\cdot\dfrac{k}{f_e}=\dfrac{mk}{N}$ and the sampling period disappears:
+$$X_m=X(f_m)=\sum_{k=0}^{N-1}x_k\,e^{-j2\pi mk/N}$$</li>
+</ol>
+$X_m$ is the <b>DFT</b> of $(x_k)$. Note the link with Lesson 08: $X_m$ is the Z transform of the finite sequence evaluated at $N$ equally spaced points of the unit circle, $z=e^{j2\pi m/N}$.</div>
+<p>A DFT is only useful if it can be undone. The inverse comes from the same orthogonality idea as in Lesson 03, now with a sum instead of an integral.</p>
+<div class="card deriv"><span class="t">The inverse DFT</span>
+<b>Orthogonality of the exponentials.</b> For integers $k,l$ in $0\dots N-1$, consider $S=\sum_{m=0}^{N-1}e^{j2\pi m(k-l)/N}$. It is a geometric series with ratio $q=e^{j2\pi(k-l)/N}$ (Lesson 00: $\sum_{m=0}^{N-1}q^m=\frac{1-q^N}{1-q}$ for $q\neq1$).
+<ul>
+<li>If $k=l$, then $q=1$ and every term is $1$: $S=N$.</li>
+<li>If $k\neq l$, then $q\neq1$ (because $0\lt|k-l|\lt N$), but $q^N=e^{j2\pi(k-l)}=1$, so $S=\frac{1-1}{1-q}=0$.</li>
+</ul>
+$$\sum_{m=0}^{N-1}e^{j2\pi m(k-l)/N}=\begin{cases}N&k=l\\0&k\neq l\end{cases}$$
+Now multiply $X_m=\sum_lx_le^{-j2\pi ml/N}$ by $e^{j2\pi mk/N}$ and sum over $m$:
+$$\sum_{m=0}^{N-1}X_me^{j2\pi mk/N}=\sum_{l=0}^{N-1}x_l\sum_{m=0}^{N-1}e^{j2\pi m(k-l)/N}=N\,x_k$$
+<p class="because">Only the term $l=k$ of the outer sum survives, exactly as only $n=m$ survived in the Fourier-series derivation.</p>
+Dividing by $N$ gives the inverse transform below.</div>
+<div class="card key"><span class="t">DFT and inverse DFT (N samples)</span>
+$$X_m=\sum_{k=0}^{N-1}x_k\,e^{-j2\pi mk/N}\qquad m=0,\dots,N-1$$
+$$x_k=\frac1N\sum_{m=0}^{N-1}X_m\,e^{+j2\pi mk/N}\qquad k=0,\dots,N-1$$
+$$f_m=m\,\frac{f_e}{N},\qquad\Delta f=\frac{f_e}{N}=\frac1{NT_e}=\frac1{T_{obs}}$$
+Shorthand: the <b>twiddle factor</b> $W_N=e^{-j2\pi/N}$ gives $X_m=\sum_kx_kW_N^{mk}$. Here $k$ is the time index and $m$ the frequency index (the "bin"). Warning: some books put the factor $\frac1N$ on the forward transform, or $\frac1{\sqrt N}$ on both; always check which convention a library uses (NumPy and MATLAB use the one above).</div>
+<p>Written as a matrix, $\mathbf X=F\mathbf x$ with $F_{mk}=W_N^{mk}$. Computing it directly takes $N^2$ complex multiplications: 1 million for $N=1000$. The FFT below brings that down to a few thousand.</p>
+
+<h2 id="axis">Reading the frequency axis</h2>
+<ul>
+<li><b>Bin $m$ is the frequency $f_m=mf_e/N$.</b> Bin 0 is DC. The bin spacing $\Delta f=f_e/N=1/T_{obs}$ is the <b>frequency resolution</b>: the longer you observe, the finer the grid.</li>
+<li><b>Bin $N/2$ is the Nyquist frequency $f_e/2$</b> (for even $N$).</li>
+<li><b>Bins above $N/2$ are negative frequencies.</b> By periodicity $X_{m}=X_{m-N}$, so bin $N-1$ is the frequency $-\Delta f$. For a real signal the upper half mirrors the lower half (see symmetry below) and you only look at $m=0,\dots,N/2$.</li>
+</ul>
+<div class="card deriv"><span class="t">Amplitude of a bin-centred sinusoid</span>
+Take $x_k=A\cos\!\big(2\pi m_0k/N\big)$ with an integer $m_0$ and $0\lt m_0\lt N/2$, i.e. exactly $m_0$ whole periods in the record. Euler gives $x_k=\frac A2e^{j2\pi m_0k/N}+\frac A2e^{-j2\pi m_0k/N}$. Insert into the DFT and use orthogonality:
+$$X_m=\frac A2\sum_{k=0}^{N-1}e^{j2\pi(m_0-m)k/N}+\frac A2\sum_{k=0}^{N-1}e^{-j2\pi(m_0+m)k/N}$$
+<p class="because">Each sum is the orthogonality sum above. The first equals $N$ if $m=m_0$ and $0$ otherwise; the second equals $N$ if $m+m_0=N$, i.e. $m=N-m_0$.</p>
+$$X_{m_0}=X_{N-m_0}=\frac{NA}{2}\qquad\text{all other bins }0$$
+So a sinusoid of amplitude $A$ appears as $A=2|X_m|/N$ (for DC and the Nyquist bin there is no mirror, so $A=|X_m|/N$). This is the factor to remember when you want to read amplitudes off an FFT plot.</div>
+
+<h2 id="n4">Hand computation with $N=4$</h2>
+<p>For $N=4$ the twiddle factors are $W_4^0=1$, $W_4^1=e^{-j\pi/2}=-j$, $W_4^2=-1$, $W_4^3=j$, and $W_4^{mk}$ only depends on $mk\bmod4$. The DFT matrix is
+$$F=\begin{pmatrix}1&1&1&1\\1&-j&-1&j\\1&-1&1&-1\\1&j&-1&-j\end{pmatrix}$$
+<div class="card ex"><span class="t">Example 1: $x=(1,\,2,\,3,\,4)$</span>
+<ol class="steps">
+<li>$X_0=1+2+3+4=10$ (the sum of the samples).</li>
+<li>$X_1=1+2(-j)+3(-1)+4(j)=(1-3)+(-2j+4j)=-2+2j$.</li>
+<li>$X_2=1+2(-1)+3(1)+4(-1)=1-2+3-4=-2$.</li>
+<li>$X_3=1+2(j)+3(-1)+4(-j)=-2-2j$.</li>
+<li><b>Check by inversion</b> (first sample): $x_0=\frac14(10+(-2+2j)+(-2)+(-2-2j))=\frac14\cdot4=1$ ✓.</li>
+<li><b>Check by symmetry:</b> $x$ is real, so $X_3=X_1^*$ ✓ and $X_0,X_2$ are real ✓.</li>
+</ol>
+Magnitudes: $|X|=(10,\;2\sqrt2,\;2,\;2\sqrt2)$. Parseval (below): $\sum|x_k|^2=30$ and $\frac14\sum|X_m|^2=\frac14(100+8+4+8)=30$ ✓.</div>
+<div class="card ex"><span class="t">Example 2: a cosine, $x=(1,\,0,\,-1,\,0)$</span>
+This is $\cos(2\pi k/4)$, one whole period in the record ($m_0=1$). $X_0=1+0-1+0=0$; $X_1=1+0+(-1)(-1)+0=2$; $X_2=1+0+(-1)(1)+0=0$; $X_3=1+0+(-1)(-1)+0=2$ (using $W_4^{2m}=(-1)^m$). So $X=(0,2,0,2)$, and the amplitude rule agrees: $NA/2=4\cdot1/2=2$ at $m=1$ and $m=N-1=3$ ✓.</div>
+
+<h2 id="props">Properties, each derived</h2>
+<table class="stack"><thead><tr><th>Property</th><th>Time domain</th><th>DFT</th></tr></thead><tbody>
+<tr><td>Linearity</td><td>$\alpha x_k+\beta y_k$</td><td>$\alpha X_m+\beta Y_m$</td></tr>
+<tr><td>Periodicity</td><td>$x_{k+N}=x_k$ (implicit)</td><td>$X_{m+N}=X_m$</td></tr>
+<tr><td>Real signal</td><td>$x_k\in\mathbb R$</td><td>$X_{N-m}=X_m^{*}$</td></tr>
+<tr><td>DC bin</td><td>mean $\bar x$</td><td>$X_0=\sum_kx_k=N\bar x$</td></tr>
+<tr><td>Circular shift</td><td>$x_{(k-d)\bmod N}$</td><td>$e^{-j2\pi md/N}X_m$</td></tr>
+<tr><td>Modulation</td><td>$e^{j2\pi m_0k/N}x_k$</td><td>$X_{(m-m_0)\bmod N}$</td></tr>
+<tr><td>Parseval</td><td>$\sum_k|x_k|^2$</td><td>$\frac1N\sum_m|X_m|^2$</td></tr>
+<tr><td>Circular convolution</td><td>$\sum_ix_ih_{(k-i)\bmod N}$</td><td>$X_mH_m$</td></tr></tbody></table>
+<div class="card deriv"><span class="t">Periodicity and conjugate symmetry</span>
+<b>Periodicity.</b> $e^{-j2\pi(m+N)k/N}=e^{-j2\pi mk/N}e^{-j2\pi k}=e^{-j2\pi mk/N}$, so $X_{m+N}=X_m$. The same argument with the inverse formula shows $x_k$ is periodic with period $N$ too: that is the "pretence" of the DFT.<br>
+<b>Real signals.</b> If every $x_k$ is real, then
+$$X_{N-m}=\sum_kx_ke^{-j2\pi(N-m)k/N}=\sum_kx_ke^{j2\pi mk/N}=\Big(\sum_kx_ke^{-j2\pi mk/N}\Big)^{*}=X_m^{*}$$
+<p class="because">The first step uses $e^{-j2\pi k}=1$; the last step uses that the $x_k$ are real, so conjugating the sum conjugates only the exponential.</p>
+Hence $|X_{N-m}|=|X_m|$ and the phase flips sign: half of the spectrum is redundant, exactly as $S_{-n}=S_n^*$ in Lesson 03.</div>
+<div class="card deriv"><span class="t">Circular shift</span>
+Let $y_k=x_{(k-d)\bmod N}$. Substitute $i=k-d$ in the DFT sum; because both $x$ and the exponential are $N$-periodic, the range of $i$ is still one full period:
+$$Y_m=\sum_kx_{k-d}e^{-j2\pi mk/N}=\sum_ix_ie^{-j2\pi m(i+d)/N}=e^{-j2\pi md/N}X_m$$
+<p class="because">A delay multiplies each bin by a unit-modulus phase factor $e^{-j2\pi md/N}$, so $|Y_m|=|X_m|$. As in Lesson 04, a delay changes phases, never magnitudes. The shift is <i>circular</i>: samples that leave at the end re-enter at the start.</p>
+</div>
+<div class="card deriv"><span class="t">Parseval's identity for the DFT</span>
+$$\sum_{m=0}^{N-1}|X_m|^2=\sum_m\Big(\sum_kx_ke^{-j2\pi mk/N}\Big)\Big(\sum_lx_l^{*}e^{+j2\pi ml/N}\Big)=\sum_k\sum_lx_kx_l^{*}\sum_me^{-j2\pi m(k-l)/N}$$
+By orthogonality the inner sum is $N$ when $k=l$ and $0$ otherwise, so the double sum collapses to $N\sum_k|x_k|^2$. Therefore
+$$\sum_{k=0}^{N-1}|x_k|^2=\frac1N\sum_{m=0}^{N-1}|X_m|^2$$
+Energy is the same in both domains; with the $\frac1N$ in front, the DFT is "$\sqrt N$ times too big" compared with an energy-preserving transform.</div>
+<div class="card deriv"><span class="t">Circular convolution theorem</span>
+Define $(x\circledast h)_k=\sum_{i=0}^{N-1}x_i\,h_{(k-i)\bmod N}$. Its DFT is, using the shift property for the sequence $h$ delayed by $i$:
+$$\sum_k\Big(\sum_ix_ih_{(k-i)\bmod N}\Big)e^{-j2\pi mk/N}=\sum_ix_i\,e^{-j2\pi mi/N}H_m=X_mH_m$$
+<p class="because">For fixed $i$, the inner sum over $k$ is the DFT of $h$ delayed by $i$, which is $e^{-j2\pi mi/N}H_m$ by the shift property; then the remaining sum over $i$ is $X_m$.</p>
+So a product of DFTs is a <i>circular</i> convolution in time, the discrete twin of Lesson 04's convolution theorem.</div>
+<div class="card warn"><span class="t">Circular is not linear</span>Filtering with $Y_m=H_mX_m$ gives circular convolution, which wraps the tail of the output around to the start. The linear convolution of a length-$L$ signal with a length-$M$ impulse response has length $L+M-1$. To get it with DFTs, <b>zero-pad both to a length $N\ge L+M-1$</b> first. This "fast convolution" is how long filters are implemented in practice: two FFTs, one product, one inverse FFT.</div>
+
+<h2 id="zeropad">Zero padding: a finer grid, not better resolution</h2>
+<p>Append zeros to a record of $N_0$ samples to reach $N\gt N_0$ and take the $N$-point DFT. The sum $\sum_{k=0}^{N_0-1}x_ke^{-j2\pi mk/N}$ is unchanged by the extra zeros, so you are simply evaluating the <b>same</b> DTFT of the $N_0$ samples at more frequencies, $f_m=mf_e/N$. The spectrum is <i>interpolated</i>; no new information appears.</p>
+<div class="card ex"><span class="t">Example: four ones</span>
+$x=(1,1,1,1)$ has $N=4$ DFT $(4,0,0,0)$: only the DC bin is non-zero, and it looks as if the signal has "no other frequencies". Pad with four zeros to $N=8$:
+$$X_m=\sum_{k=0}^{3}e^{-j\pi mk/4}=\frac{1-e^{-j\pi m}}{1-e^{-j\pi m/4}}\ \Rightarrow\ |X_m|=\begin{cases}4&m=0\\0&m=2,4,6\\1/\sin(\pi m/8)&m=1,3,5,7\end{cases}$$
+which is $(4,\,2.613,\,0,\,1.082,\,0,\,1.082,\,0,\,2.613)$. The extra points reveal the full sinc-like shape of a short pulse's spectrum; the four-point DFT happened to sample it only at its zeros.</div>
+<ul>
+<li><b>Does help:</b> smooth plots, locating a peak between bins, reaching a power of two for the FFT, linear convolution via DFT.</li>
+<li><b>Does not help:</b> separating two tones closer than about $f_e/N_0=1/T_{obs}$. Only <i>longer observation</i> sharpens the resolution.</li>
+</ul>
+
+<h2 id="leakage">Spectral leakage and windows</h2>
+<p>The bin-centred example above was a lucky special case. In practice the signal frequency is rarely an exact multiple of $\Delta f$. Then its energy spreads over many bins: <b>spectral leakage</b>.</p>
+<div class="card deriv"><span class="t">Leakage of a sinusoid that is not bin-centred</span>
+Let $x_k=A\cos(2\pi\nu k/N)$ where $\nu=f/\Delta f$ is the frequency measured in bins, not necessarily an integer. Keep the positive-frequency half $\frac A2e^{j2\pi\nu k/N}$ (the mirror image contributes little away from bins $0$ and $N/2$). With $\delta=\nu-m$:
+$$X_m\approx\frac A2\sum_{k=0}^{N-1}e^{j2\pi\delta k/N}=\frac A2\cdot\frac{1-e^{j2\pi\delta}}{1-e^{j2\pi\delta/N}}$$
+<p class="because">Geometric series with ratio $q=e^{j2\pi\delta/N}$ and $q^N=e^{j2\pi\delta}$, which is $\neq1$ unless $\delta$ is an integer.</p>
+Factor $e^{j\pi\delta}$ from the numerator and $e^{j\pi\delta/N}$ from the denominator, and use $e^{jx}-e^{-jx}=2j\sin x$:
+$$|X_m|\approx\frac A2\left|\frac{\sin(\pi\delta)}{\sin(\pi\delta/N)}\right|\qquad\delta=\nu-m$$
+For $\delta\to0$ this tends to $\frac A2\cdot N$ (since $\sin x\approx x$), which matches the bin-centred result $NA/2$. For $\delta$ a non-zero integer it is exactly $0$. For other $\delta$ it is a <b>sinc-like kernel</b> (the Dirichlet kernel) with slowly decaying sidelobes, about $-13$ dB for the first one.</div>
+<p>Where does it come from? The DFT silently repeats your $N$ samples forever. If the record does not contain a whole number of periods, the repeated signal has a <b>jump</b> where the end meets the start, and a jump has a broad spectrum (Lesson 03: coefficients falling only like $1/n$). Leakage is that jump.</p>
+<p><b>Windowing</b> tapers the record to zero at both ends, removing the jump. You multiply the samples by a window $w_k$ before the DFT. The price: a wider main lobe, so slightly worse resolution.</p>
+<table class="stack"><thead><tr><th>Window</th><th>Definition (0 ≤ k &lt; N)</th><th>Main lobe (to first null)</th><th>Highest sidelobe</th><th>Amplitude factor</th></tr></thead><tbody>
+<tr><td>Rectangular (none)</td><td>$w_k=1$</td><td>$\pm1$ bin</td><td>about $-13$ dB</td><td>$\sum w/N=1$</td></tr>
+<tr><td>Hann</td><td>$w_k=\tfrac12\big(1-\cos\frac{2\pi k}{N}\big)$</td><td>$\pm2$ bins</td><td>about $-31$ dB</td><td>$\sum w/N=\tfrac12$</td></tr></tbody></table>
+<p>With a window, divide by $\sum_kw_k$ (not $N$) when converting bins to amplitudes. The worst-case amplitude error for a tone half-way between two bins (the "scalloping loss") is $20\log_{10}\frac{2}{\pi}\approx-3.9$ dB for the rectangular window and about $-1.4$ dB for Hann.</p>
+<div class="card deriv"><span class="t">Why the Hann window is a three-point smoothing in frequency</span>
+Write the window with Euler: $w_k=\frac12-\frac14e^{j2\pi k/N}-\frac14e^{-j2\pi k/N}$. Multiplying $x_k$ by $e^{\pm j2\pi k/N}$ shifts the DFT by one bin (the modulation property in the table). So
+$$X^{(w)}_m=\tfrac12X_m-\tfrac14X_{m-1}-\tfrac14X_{m+1}$$
+<p class="because">The weights $-\tfrac14,\tfrac12,-\tfrac14$ sum to zero, so smooth, slowly varying leakage in neighbouring bins largely cancels. The price is that each bin now mixes three neighbours, which is exactly the wider main lobe.</p>
+This is a handy trick: you can apply the Hann window <i>after</i> the DFT of the unwindowed record, using only three multiplications per bin.</div>
+
+<h2 id="demo">Demo: leakage and windows</h2>
+<p>A cosine of frequency $\nu$ bins is sampled $N=32$ times and its DFT is computed live. At whole numbers of bins (try 8) there is a single clean line. Slide to $8.5$ and the energy smears. Then switch the window to Hann and compare.</p>
+<div class="demo">
+ <p class="dt">DFT of a cosine: bin-centred or not</p>
+ <div class="ctl"><label for="lkf">Frequency <input id="lkf" type="range" min="2" max="14" step="0.05" value="8.5"><output id="lkfo">8.50 bins</output></label>
+ <label for="lkw">Window <select id="lkw"><option value="rect">Rectangular (none)</option><option value="hann">Hann</option></select></label></div>
+ <div class="fig short"><svg id="lkT" role="img" aria-label="The 32 samples of the windowed cosine"></svg></div>
+ <div class="legend"><span><i style="background:var(--line)"></i>underlying windowed cosine</span><span><i style="background:var(--sky)"></i>the 32 samples</span></div>
+ <div class="fig"><svg id="lkS" role="img" aria-label="DFT amplitude of each bin"></svg></div>
+ <div class="legend"><span><i style="background:var(--sky)"></i>amplitude of each bin (1 = true amplitude)</span><span><i style="background:#ff2e7e"></i>true line</span></div>
+ <p class="small" id="lkTxt"></p>
+</div>
+
+<h2 id="fft">The FFT: the same numbers, far fewer operations</h2>
+<p>The DFT matrix has a hidden structure. The fast Fourier transform (FFT) exploits it. It is not a different transform: it returns <i>exactly</i> the same $X_m$ (up to rounding), only faster. Cooley and Tukey published the modern algorithm in 1965; the idea had been used by Gauss around 1805. We derive the simplest version, <b>radix-2 decimation in time</b>, for $N=2^n$.</p>
+<div class="card deriv"><span class="t">Radix-2 decimation in time</span>
+<ol class="steps">
+<li><b>Split into even and odd samples.</b> Write $k=2r$ and $k=2r+1$ with $r=0,\dots,N/2-1$:
+$$X_m=\sum_{r=0}^{N/2-1}x_{2r}W_N^{2rm}+\sum_{r=0}^{N/2-1}x_{2r+1}W_N^{(2r+1)m}$$</li>
+<li><b>Recognise smaller DFTs.</b> Since $W_N^{2}=e^{-j2\pi\cdot2/N}=e^{-j2\pi/(N/2)}=W_{N/2}$, and $W_N^{(2r+1)m}=W_N^mW_N^{2rm}$:
+$$X_m=\underbrace{\sum_rx_{2r}W_{N/2}^{rm}}_{E_m}+W_N^m\underbrace{\sum_rx_{2r+1}W_{N/2}^{rm}}_{O_m}$$
+$E_m$ is the $N/2$-point DFT of the even samples and $O_m$ that of the odd samples.</li>
+<li><b>Only half of the $m$ values are needed.</b> $E_m$ and $O_m$ have period $N/2$ in $m$ (periodicity of an $N/2$-point DFT): $E_{m+N/2}=E_m$, $O_{m+N/2}=O_m$.</li>
+<li><b>The twiddle flips sign.</b> $W_N^{m+N/2}=W_N^m\cdot W_N^{N/2}=W_N^m\,e^{-j\pi}=-W_N^m$.</li>
+<li><b>The butterfly.</b> For $m=0,\dots,N/2-1$, both outputs use the same two quantities:
+$$X_m=E_m+W_N^mO_m\qquad X_{m+N/2}=E_m-W_N^mO_m$$</li>
+<li><b>Recurse.</b> Each $N/2$-point DFT is split the same way, down to $1$-point DFTs, which are just the samples ($X_0=x_0$). That takes $n=\log_2N$ stages.</li>
+</ol></div>
+<p>The picture below shows one butterfly. One complex multiplication ($W_N^m\times O_m$) and two complex additions produce two outputs.</p>
+<div class="fig short" style="height:180px"><svg viewBox="0 0 360 180" role="img" aria-label="Butterfly diagram: E sub m and W times O sub m both feed both outputs; X sub m is their sum and X sub m plus N over 2 is their difference" style="color:var(--ink)" font-family="Inter,sans-serif" font-size="15">
+ <g fill="none" stroke="currentColor" stroke-width="2"><path d="M60 45H200"/><path d="M60 125H100"/><path d="M160 125H200"/><path d="M200 45H300"/><path d="M200 125H300"/><path d="M200 45L300 125"/><path d="M200 125L300 45"/></g>
+ <rect x="100" y="106" width="60" height="38" rx="8" fill="var(--paper)" stroke="#ff2e7e" stroke-width="2"/>
+ <g fill="currentColor"><circle cx="200" cy="45" r="4"/><circle cx="200" cy="125" r="4"/><text x="8" y="50">Eₘ</text><text x="8" y="130">Oₘ</text><text x="108" y="130">× Wᵐ</text><text x="306" y="50">Xₘ</text><text x="306" y="130">Xₘ₊N/2</text><text x="228" y="160" fill="#ff2e7e" font-weight="700">the lower branch carries a −1</text></g>
+</svg></div>
+<div class="card deriv"><span class="t">Counting the work</span>
+Let $C(N)$ be the number of complex multiplications. Splitting costs two half-size transforms plus $N/2$ butterflies (one multiplication each):
+$$C(N)=2\,C(N/2)+\frac N2,\qquad C(1)=0$$
+Divide by $N$: $\dfrac{C(N)}{N}=\dfrac{C(N/2)}{N/2}+\dfrac12$. Each halving adds $\tfrac12$, and there are $\log_2N$ halvings from $N$ down to $1$, so $C(N)/N=\tfrac12\log_2N$:
+$$C_{FFT}(N)=\frac N2\log_2N\qquad\text{versus}\qquad C_{DFT}(N)=N^2$$
+The number of complex additions is $N\log_2N$ (two per butterfly, $N/2$ butterflies per stage, $\log_2N$ stages).
+<p class="because">Some multiplications are by $W^0=1$ or $W^{N/4}=-j$ and cost nothing, so real implementations do slightly better still.</p></div>
+<table class="stack"><thead><tr><th>Size N</th><th>DFT: N² multiplications</th><th>FFT: (N/2)·log₂N multiplications</th><th>Speed-up</th></tr></thead><tbody>
+<tr><td>8</td><td>64</td><td>12</td><td>5.3</td></tr>
+<tr><td>256</td><td>65,536</td><td>1,024</td><td>64</td></tr>
+<tr><td>1,024</td><td>1,048,576</td><td>5,120</td><td>205</td></tr>
+<tr><td>$2^{20}\approx10^6$</td><td>$1.1\times10^{12}$</td><td>$1.05\times10^{7}$</td><td>$10^5$</td></tr></tbody></table>
+<p>At a million points the DFT would take days; the FFT takes a fraction of a second. That gap is why digital signal processing is practical at all.</p>
+
+<div class="card ex"><span class="t">Example: the FFT of $(1,2,3,4)$ in two stages</span>
+<ol class="steps">
+<li>Even samples $(x_0,x_2)=(1,3)$: their 2-point DFT is $E=(1+3,\;1-3)=(4,-2)$. Odd samples $(x_1,x_3)=(2,4)$: $O=(6,-2)$. (A 2-point DFT is itself one butterfly with $W_2^0=1$.)</li>
+<li>Twiddles for $N=4$: $W_4^0=1$, $W_4^1=-j$.</li>
+<li>$m=0$: $X_0=E_0+O_0=10$ and $X_2=E_0-O_0=4-6=-2$.</li>
+<li>$m=1$: $W_4^1O_1=(-j)(-2)=2j$, so $X_1=E_1+2j=-2+2j$ and $X_3=E_1-2j=-2-2j$.</li>
+</ol>
+Same result as the direct DFT: $(10,\,-2+2j,\,-2,\,-2-2j)$ ✓. Only 2 non-trivial multiplications (here by $-j$, a free swap of real and imaginary parts) instead of 16.</div>
+<div class="card intuition"><span class="t">Bit reversal and the inverse FFT</span>Because the even/odd split is repeated at every stage, the original samples end up in "bit-reversed" order. For $N=8$ the input order is $0,4,2,6,1,5,3,7$: write each index in binary and read the bits backwards ($1=001_2\to100_2=4$). Hardware and libraries handle this for you. For the inverse transform you do not need new code: since $x_k^{*}=\frac1N\sum X_m^{*}e^{-j2\pi mk/N}$, we get $x=\frac1N\big(\mathrm{FFT}(X^{*})\big)^{*}$: conjugate, FFT, conjugate, divide by $N$.</div>
+
+<h2 id="cost">Demo: how big is the saving?</h2>
+<div class="demo">
+ <p class="dt">Operation counts for the DFT and the FFT</p>
+ <div class="ctl"><label for="ln">Size $N=2^n$, $n=$ <input id="ln" type="range" min="3" max="20" value="10"><output id="lno">1024</output></label></div>
+ <div class="fig"><svg id="lcS" role="img" aria-label="Logarithm of the number of complex multiplications versus log2 of N for the DFT and the FFT"></svg></div>
+ <div class="legend"><span><i style="background:var(--line)"></i>DFT, $N^2$</span><span><i style="background:#ff2e7e"></i>FFT, $\frac N2\log_2N$</span></div>
+ <p class="small" id="lcTxt"></p>
+</div>
+
+<h2 id="example">A complete worked example and a recipe</h2>
+<div class="card ex"><span class="t">Reading a spectrum, $N=8$</span>
+A sensor is sampled at $f_e=800$ Hz and $N=8$ samples are taken: $x_k=1+2\cos(2\pi k/8)+\sin(2\pi\cdot3k/8)$. Resolution: $\Delta f=800/8=100$ Hz, so the components sit at bins $0$, $1$ and $3$, i.e. $0$, $100$ and $300$ Hz. All are bin-centred, so by linearity and the amplitude rule:
+<ol class="steps">
+<li>DC term $1$: $X_0=N\cdot1=8$.</li>
+<li>$2\cos$ at bin 1: $X_1=X_7=N\cdot2/2=8$.</li>
+<li>$\sin$ at bin 3 is $\frac{1}{2j}(e^{j\cdot}-e^{-j\cdot})$: $X_3=\frac{N}{2j}=-4j$ and $X_5=+4j$.</li>
+<li>All other bins vanish: $X=(8,\,8,\,0,\,-4j,\,0,\,4j,\,0,\,8)$. The conjugate symmetry $X_{8-m}=X_m^*$ holds ✓ (for example $X_5=X_3^*$ and $X_7=X_1^*$).</li>
+</ol>
+Reading back: DC $=|X_0|/N=1$, amplitude at 100 Hz $=2\cdot8/8=2$, amplitude at 300 Hz $=2\cdot4/8=1$, with a sine phase ($X_3$ is purely imaginary) ✓.</div>
+<div class="card key"><span class="t">Recipe for analysing a recorded signal</span>
+<ol class="steps">
+<li>Choose $f_e\gt2f_{max}$ and use an anti-aliasing filter (Lesson 11).</li>
+<li>Choose the record length from the resolution you need: $N\ge f_e/\Delta f$, preferably a power of two.</li>
+<li>Multiply by a window (Hann is a safe default).</li>
+<li>Take the FFT. Use only bins $0\dots N/2$ for a real signal.</li>
+<li>Convert: frequency $f_m=mf_e/N$; amplitude $2|X_m|/\sum w_k$ (and $|X_0|/\sum w_k$ for DC).</li>
+<li>Optionally zero-pad for a smoother plot.</li>
+</ol>
+Example: audio at $f_e=8$ kHz with $N=1024$ gives $\Delta f=7.8125$ Hz. A 1000 Hz tone is at bin $128$ exactly (clean line), whereas a 440 Hz tone is at bin $56.32$ and leaks unless windowed.</div>
+
+<h2 id="mistakes">Common mistakes</h2>
+<ul>
+<li>Reading the upper half of the spectrum ($m\gt N/2$) as high frequencies. It is the negative-frequency mirror.</li>
+<li>Forgetting the $\frac{2}{N}$ when converting bins to amplitudes (and forgetting that DC has no factor 2).</li>
+<li>Expecting zero padding to separate close tones.</li>
+<li>Using circular convolution where linear convolution is needed.</li>
+<li>Applying a window and then reading amplitudes without the coherent-gain correction.</li>
+<li>Mixing conventions: a library that puts $\frac1N$ in the forward transform gives amplitudes $N$ times smaller.</li>
+</ul>
+
+<h2 id="practice">Practice problems</h2>
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">For $N=4$, compute the DFT of $(1,0,0,0)$, of $(1,1,1,1)$ and of $(0,1,0,0)$. What does the third tell you about delays?</span><span class="show"></span></summary><div class="sol">
+<p>With $X_m=\sum_kx_k(-j)^{mk}$:</p>
+<ol class="steps"><li>$(1,0,0,0)$: only $k=0$ contributes, with $(-j)^0=1$, so $X_m=1$ for every $m$: a unit impulse has a flat spectrum.</li>
+<li>$(1,1,1,1)$: $X_0=4$. For $m\neq0$ the sum is a geometric series with ratio $(-j)^m\neq1$ and $((-j)^m)^4=1$, so it is $0$. Result $(4,0,0,0)$: a constant has only a DC bin.</li>
+<li>$(0,1,0,0)$: only $k=1$ contributes: $X_m=(-j)^m=(1,\,-j,\,-1,\,j)$. This is the impulse delayed by $d=1$, so the shift property says each bin is multiplied by $W_4^{m}=(-j)^m$ ✓. All magnitudes are still $1$: a delay changes phase only.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Warm-up</span><span class="q">CD audio is sampled at $f_e=44.1$ kHz. A record has $N=4096$ samples. Find the bin spacing, the duration of the record, and the bin nearest to 1 kHz. How large must $N$ be to get $\Delta f\le1$ Hz?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$\Delta f=f_e/N=44100/4096\approx10.77$ Hz.</li>
+<li>$T_{obs}=N/f_e=4096/44100\approx92.9$ ms $=1/\Delta f$ ✓.</li>
+<li>$1000/10.77\approx92.88$, so the nearest bin is $m=93$, and 1 kHz is off-centre by about $0.12$ bin (a little leakage).</li>
+<li>$\Delta f\le1$ Hz needs $N\ge44100$. The next power of two is $N=65536$ ($\Delta f\approx0.67$ Hz, $T_{obs}\approx1.49$ s). A mixed-radix FFT also handles $N=44100=2^2\cdot3^2\cdot5^2\cdot7^2$ directly, which gives exactly $\Delta f=1$ Hz.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Compute the 4-point DFT of $x=(1,2,0,-1)$, then check it with Parseval and with the inverse formula for $x_0$.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$X_0=1+2+0-1=2$.</li>
+<li>$X_1=1+2(-j)+0+(-1)(j)=1-3j$. (Here $(-j)^{3}=j$.)</li>
+<li>$X_2=1+2(-1)+0+(-1)(-1)=1-2+1=0$.</li>
+<li>$X_3=X_1^{*}=1+3j$ (real input). Direct check: $1+2(j)+0+(-1)(-j)=1+3j$ ✓.</li></ol>
+<p>Parseval: $\sum|x_k|^2=1+4+0+1=6$; $\frac14\big(|2|^2+|1-3j|^2+0+|1+3j|^2\big)=\frac14(4+10+0+10)=6$ ✓.</p>
+<p>Inverse: $x_0=\frac14(X_0+X_1+X_2+X_3)=\frac14(2+1-3j+0+1+3j)=1$ ✓.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">A real signal is sampled at 8 kHz, $N=64$ samples. Its DFT has non-zero values only at $m=8$ and $m=56$, with $X_8=-32j$ and $X_{56}=+32j$. Find the signal.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>Frequency: $f=mf_e/N=8\cdot8000/64=1000$ Hz. Bin 56 is its mirror ($N-8$), consistent with $X_{56}=X_8^{*}$ ✓.</li>
+<li>Amplitude: $A=2|X_8|/N=2\cdot32/64=1$.</li>
+<li>Phase: a sine $A\sin(2\pi m_0k/N)=\frac{A}{2j}\big(e^{j\cdot}-e^{-j\cdot}\big)$ has $X_{m_0}=\frac{NA}{2j}=-j\frac{NA}{2}=-32j$ ✓.</li></ol>
+<p>So $x_k=\sin(2\pi\cdot1000\,kT_e)=\sin(2\pi\cdot8k/64)=\sin(\pi k/4)$, exactly 8 periods in the record. (A cosine would give $X_8=X_{56}=+32$, real.)</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Core</span><span class="q">Pad $(1,1,1,1)$ with zeros to $N=8$ and compute $|X_m|$. Why does the 4-point DFT show only DC while the padded one does not contradict it?</span><span class="show"></span></summary><div class="sol">
+<p>$X_m=\sum_{k=0}^{3}e^{-j\pi mk/4}=\dfrac{1-e^{-j\pi m}}{1-e^{-j\pi m/4}}$ for $m\neq0$, and $X_0=4$.</p>
+<ol class="steps"><li>Numerator: $1-e^{-j\pi m}=0$ for even $m$ and $2$ for odd $m$.</li>
+<li>Denominator magnitude: $|1-e^{-j\theta}|=2\sin(\theta/2)$ with $\theta=\pi m/4$.</li>
+<li>So $|X_m|=\dfrac{2}{2\sin(\pi m/8)}=\dfrac1{\sin(\pi m/8)}$ for odd $m$: $m=1,7$ give $2.613$; $m=3,5$ give $1.082$. Even $m\neq0$ give $0$.</li></ol>
+<p>The 4-point DFT sampled the same continuous spectrum at $f=0,\,f_e/4,\,f_e/2,\,3f_e/4$, which are exactly the zeros of the pulse's sinc-like spectrum (apart from $f=0$). Padding samples between those zeros. Both are right: they are the same DTFT on different grids.</p></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">A signal of 125 Hz is sampled at $f_e=1000$ Hz and $N=100$ samples are recorded. (a) At which bin is it? (b) What amplitude does the DFT show in the nearest bins, relative to the true amplitude? (c) Which values of $N$ give a perfectly clean line? (d) How much does a Hann window reduce the worst-case amplitude error?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$\Delta f=1000/100=10$ Hz, so $\nu=125/10=12.5$ bins: exactly half-way between bins 12 and 13, the worst case.</li>
+<li>Kernel with $\delta=\pm0.5$: $\left|\frac{\sin(\pi/2)}{N\sin(\pi/(2N))}\right|=\frac{1}{100\sin(0.0157)}\approx0.637=\frac2\pi$. So each of bins 12 and 13 shows about $64\%$ of the true amplitude, i.e. $-3.9$ dB. (The exact DFT gives $0.627$ and $0.647$: the small asymmetry is the mirror-image term we neglected.) The rest of the energy leaks into bins 11, 14, 10, 15, … with slowly decaying sidelobes.</li>
+<li>The line is clean when $\nu=N f/f_e=N/8$ is an integer: $N$ must be a multiple of 8, for example $N=80$ (bin 10, $\Delta f=12.5$ Hz) or $N=96$.</li>
+<li>With a Hann window the worst-case loss drops from $3.9$ dB to about $1.4$ dB, and the sidelobes fall from $-13$ dB to $-31$ dB, at the cost of a main lobe twice as wide.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Exam</span><span class="q">For $N=1024$: how many stages, butterflies per stage, complex multiplications and complex additions does a radix-2 FFT need? Compare with the direct DFT, and estimate times if one complex multiplication takes 10 ns (ignore additions). By what factor does the FFT time grow if $N$ doubles?</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>$n=\log_21024=10$ stages, each with $N/2=512$ butterflies.</li>
+<li>Multiplications: $512\cdot10=5120$. Additions: $2\cdot5120=10240$.</li>
+<li>Direct DFT: $N^2=1\,048\,576$ multiplications. Ratio $1048576/5120=204.8$.</li>
+<li>Times: $1\,048\,576\cdot10$ ns $\approx10.5$ ms against $5120\cdot10$ ns $\approx51$ µs.</li>
+<li>Doubling $N$: the DFT cost is multiplied by $4$; the FFT cost goes from $\frac N2n$ to $N(n+1)$, a factor $2(n+1)/n=2.2$ for $n=10$: a little more than double.</li></ol></div></details>
+
+<details class="prob"><summary><span class="lvl">Challenge</span><span class="q">Two real sequences $x$ and $y$ are combined as $z_k=x_k+jy_k$ and one DFT $Z$ is computed. Show how to recover $X$ and $Y$ from $Z$, so that one FFT does the work of two.</span><span class="show"></span></summary><div class="sol">
+<ol class="steps"><li>By linearity $Z_m=X_m+jY_m$.</li>
+<li>$x$ and $y$ are real, so $X_{N-m}=X_m^{*}$ and $Y_{N-m}=Y_m^{*}$. Hence $Z_{N-m}=X_m^{*}+jY_m^{*}$ and, conjugating, $Z_{N-m}^{*}=X_m-jY_m$.</li>
+<li>Add and subtract: $Z_m+Z_{N-m}^{*}=2X_m$ and $Z_m-Z_{N-m}^{*}=2jY_m$.</li></ol>
+$$X_m=\frac{Z_m+Z_{N-m}^{*}}{2}\qquad Y_m=\frac{Z_m-Z_{N-m}^{*}}{2j}$$
+<p>(Indices are taken modulo $N$, so for $m=0$ use $Z_0^{*}$.) Checked numerically on random data. This is a standard trick for stereo audio.</p></div></details>
+
+<h2 id="quiz">Self-check quiz</h2>
+<div class="quiz">
+ <div class="qz" data-a="2"><p class="qq">A signal sampled at $f_e=10$ kHz is analysed with an $N=2000$ point DFT. What is the bin spacing?</p><div class="opts"><button class="o">0.2 Hz</button><button class="o">2 Hz</button><button class="o">5 Hz</button><button class="o">20 Hz</button></div><p class="why">$\Delta f=f_e/N=10000/2000=5$ Hz. Equivalently $T_{obs}=0.2$ s and $\Delta f=1/T_{obs}$.</p></div>
+ <div class="qz" data-a="0"><p class="qq">For a real input signal, how are $X_{N-m}$ and $X_m$ related?</p><div class="opts"><button class="o">$X_{N-m}=X_m^{*}$</button><button class="o">$X_{N-m}=-X_m$</button><button class="o">$X_{N-m}=X_m$ always</button><button class="o">They are unrelated</button></div><p class="why">Because the $x_k$ are real, conjugating the DFT sum conjugates only the exponential, which is what replacing $m$ by $N-m$ does.</p></div>
+ <div class="qz" data-a="3"><p class="qq">What does zero padding a record to twice its length do?</p><div class="opts"><button class="o">Halves the bin spacing and doubles the resolution</button><button class="o">Removes leakage</button><button class="o">Adds new frequency information</button><button class="o">Interpolates the same spectrum on a finer grid</button></div><p class="why">The DTFT of the original samples is unchanged; you just evaluate it at more points. Resolution is set by the observation time $NT_e$ of the real data.</p></div>
+ <div class="qz" data-a="1"><p class="qq">Roughly how many complex multiplications does a radix-2 FFT of size $N=1024$ need (one per butterfly)?</p><div class="opts"><button class="o">1,048,576</button><button class="o">5,120</button><button class="o">10,240</button><button class="o">1,024</button></div><p class="why">$\frac N2\log_2N=512\cdot10=5120$. The direct DFT needs $N^2=1\,048\,576$.</p></div>
+ <div class="qz" data-a="2"><p class="qq">A sinusoid at 2.5 bins is analysed with no window. What do you see?</p><div class="opts"><button class="o">One clean line at bin 2 or 3</button><button class="o">One clean line at bin 2.5</button><button class="o">Energy spread over many bins (leakage)</button><button class="o">Nothing: the frequency is below the resolution</button></div><p class="why">Only integer bin frequencies give a single line. Otherwise the record's repeated copy has a jump and the energy leaks across the spectrum.</p></div>
+ <div class="qz" data-a="0"><p class="qq">Compared with the rectangular window, the Hann window has…</p><div class="opts"><button class="o">much lower sidelobes but a wider main lobe</button><button class="o">lower sidelobes and a narrower main lobe</button><button class="o">the same sidelobes but is easier to compute</button><button class="o">higher sidelobes but a narrower main lobe</button></div><p class="why">Tapering the ends removes the jump (sidelobes about $-31$ dB instead of $-13$ dB) but widens the main lobe from $\pm1$ to $\pm2$ bins.</p></div>
+ <div class="qz" data-a="3"><p class="qq">What is $X_0$, the DFT value at bin 0?</p><div class="opts"><button class="o">The first sample $x_0$</button><button class="o">The largest sample</button><button class="o">The average of the samples</button><button class="o">The sum of the samples, $N$ times the average</button></div><p class="why">With $m=0$ every exponential equals 1, so $X_0=\sum_kx_k=N\bar x$.</p></div>
+ <div class="qz" data-a="1"><p class="qq">Which bin corresponds to the Nyquist frequency $f_e/2$ (for even $N$)?</p><div class="opts"><button class="o">$m=N$</button><button class="o">$m=N/2$</button><button class="o">$m=N/4$</button><button class="o">$m=1$</button></div><p class="why">$f_m=mf_e/N=f_e/2$ gives $m=N/2$. Bins above it are the negative frequencies.</p></div>
+</div>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li>The DFT maps $N$ samples to $N$ values: $X_m=\sum_kx_ke^{-j2\pi mk/N}$, with inverse $x_k=\frac1N\sum_mX_me^{j2\pi mk/N}$ (from the orthogonality sum).</li>
+<li>Bin $m$ is the frequency $mf_e/N$; resolution $\Delta f=f_e/N=1/T_{obs}$; bins above $N/2$ are negative frequencies; real signals give $X_{N-m}=X_m^{*}$.</li>
+<li>A bin-centred sinusoid of amplitude $A$ gives $|X|=NA/2$ in two bins.</li>
+<li>Properties: periodic, circular shift (phase only), Parseval $\sum|x|^2=\frac1N\sum|X|^2$, product of DFTs = circular convolution.</li>
+<li>Off-bin frequencies leak (Dirichlet kernel). Windows trade sidelobe level against main-lobe width. Zero padding interpolates but does not improve resolution.</li>
+<li>Radix-2 FFT: $X_m=E_m+W_N^mO_m$, $X_{m+N/2}=E_m-W_N^mO_m$; cost $\frac N2\log_2N$ instead of $N^2$.</li>
+</ul>
+
+<h2 id="videos">Watch</h2>
+<a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY"><span class="tag">3B1B</span><b>But what is the Fourier Transform? A visual introduction</b><span>The winding-around-a-circle picture behind every term $x_ke^{-j2\pi mk/N}$ of the DFT.</span></a>
+<a class="vid" href="https://www.youtube.com/watch?v=-j8PzkZ70Lg"><span class="tag">3B1B</span><b>Why complex exponents matter</b><span>Euler's formula and rotating exponentials, the twiddle factors of this lesson.</span></a>
+<p class="small">Neither channel has a video on the FFT algorithm itself; the reading below covers it.</p>
+
+<h2 id="reading">Further reading</h2>
+<a class="vid" href="https://www.dspguide.com/ch8.htm"><span class="tag r">Read</span><b>The Discrete Fourier Transform · The Scientist and Engineer's Guide to DSP</b><span>Chapter 8: a gentle, practical treatment of the DFT and its properties.</span></a>
+<a class="vid" href="https://www.dspguide.com/ch12.htm"><span class="tag r">Read</span><b>The Fast Fourier Transform · The Scientist and Engineer's Guide to DSP</b><span>Chapter 12: how the FFT works, with the bit-reversal and butterfly diagrams.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Discrete_Fourier_transform"><span class="tag r">Read</span><b>Discrete Fourier transform · Wikipedia</b><span>Definitions, properties, conventions and applications.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Fast_Fourier_transform"><span class="tag r">Read</span><b>Fast Fourier transform · Wikipedia</b><span>History, algorithms and complexity.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Cooley%E2%80%93Tukey_FFT_algorithm"><span class="tag r">Read</span><b>Cooley–Tukey FFT algorithm · Wikipedia</b><span>The radix-2 derivation of this lesson, generalised to any composite $N$.</span></a>
+<a class="vid" href="https://en.wikipedia.org/wiki/Parseval%27s_theorem"><span class="tag r">Read</span><b>Parseval's theorem · Wikipedia</b><span>Energy conservation across all the Fourier transforms.</span></a>
+<a class="vid" href="https://ocw.mit.edu/courses/6-003-signals-and-systems-fall-2011/"><span class="tag r">Course</span><b>MIT 6.003 Signals and Systems · MIT OpenCourseWare</b><span>Free lecture notes, videos and problem sets, including the DFT.</span></a>
+
+<div id="pager"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../assets/js/site.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const PI = Math.PI;
+const N = 32;
+function dftMag(x) {
+ const X = [];
+ for (let m = 0; m < N; m++) { let re = 0, im = 0; for (let k = 0; k < N; k++) { const a = -2 * PI * m * k / N; re += x[k] * Math.cos(a); im += x[k] * Math.sin(a); } X.push(Math.hypot(re, im)); }
+ return X;
+}
+function drawLeak() {
+ const nu = +$('lkf').value, hann = $('lkw').value === 'hann';
+ $('lkfo').textContent = nu.toFixed(2) + ' bins';
+ const wf = t => hann ? 0.5 * (1 - Math.cos(2 * PI * t / N)) : 1;
+ const w = [], x = []; let sw = 0;
+ for (let k = 0; k < N; k++) { w.push(wf(k)); sw += w[k]; x.push(Math.cos(2 * PI * nu * k / N) * w[k]); }
+ const cont = SP.range(0, N, 400).map(t => [t, Math.cos(2 * PI * nu * t / N) * wf(t)]);
+ SP.plot($('lkT'), [{pts: cont, c: SP.css('--line'), w: 2.4}, {stems: x.map((v, k) => [k, v]), c: SP.css('--sky'), w: 1.6, r: 3}], {box: [-0.5, N + 0.5, -1.25, 1.25], xt: [[0, '0'], [N, 'N']], yt: [[1, '1', 1], [-1, '−1', 1]]});
+ const X = dftMag(x).map(v => 2 * v / sw);
+ const half = N / 2, bars = []; let mx = 0, mi = 0, cnt = 0;
+ for (let m = 0; m <= half; m++) { bars.push([m, X[m]]); if (X[m] > mx) { mx = X[m]; mi = m; } if (X[m] > 0.05) cnt++; }
+ const xt = []; for (let m = 0; m <= half; m += 2) xt.push([m, String(m), m % 4]);
+ SP.plot($('lkS'), [{stems: bars, c: SP.css('--sky')}, {dots: [[nu, 1]], c: '#ff2e7e', r: 5}], {box: [-0.6, half + 0.6, 0, 1.15], xt, yt: [[1, '1'], [0.5, '0.5', 1]], ylab: 'amplitude'});
+ $('lkTxt').textContent = `Largest bin: m = ${mi}, amplitude ${mx.toFixed(3)} (true amplitude 1, error ${(20 * Math.log10(mx)).toFixed(1)} dB). Bins above 5 % of the true amplitude: ${cnt}.` + (Math.abs(nu - Math.round(nu)) < 0.026 && !hann ? ' Whole number of periods: a single clean line.' : '');
+}
+SP.live([$('lkT'), $('lkS')], drawLeak, [$('lkf'), $('lkw')]);
+$('lkw').addEventListener('change', drawLeak);
+
+function drawCost() {
+ const n = +$('ln').value, Nn = 2 ** n;
+ $('lno').textContent = Nn.toLocaleString('en');
+ const lg = Math.log10, d = [], f = [];
+ for (let i = 3; i <= 20; i++) { d.push([i, lg(2 ** (2 * i))]); f.push([i, lg((2 ** i) / 2 * i)]); }
+ const yt = [[0, '1'], [3, '10³'], [6, '10⁶'], [9, '10⁹'], [12, '10¹²']];
+ const xt = [[3, '8'], [6, '64', 1], [10, '1k'], [15, '32k', 1], [20, '1M']];
+ SP.plot($('lcS'), [{pts: d, c: SP.css('--line'), w: 3}, {pts: f, c: '#ff2e7e', w: 2.6}, {dots: [[n, lg(Nn * Nn)]], c: SP.css('--ink')}, {dots: [[n, lg(Nn / 2 * n)]], c: SP.css('--ink')}], {box: [2.5, 20.5, -0.2, 12.8], xt, yt, xlab: 'N (log scale)'});
+ const dm = Nn * Nn, fm = Nn / 2 * n;
+ $('lcTxt').textContent = `N = ${Nn.toLocaleString('en')}: DFT ${dm.toLocaleString('en')} multiplications; FFT ${fm.toLocaleString('en')}; the FFT is ${(dm / fm).toLocaleString('en', {maximumFractionDigits: 1})} times cheaper. At 10 ns per multiplication: ${fmt(dm * 1e-8)} versus ${fmt(fm * 1e-8)}.`;
+}
+function fmt(s) { return s < 1e-3 ? (s * 1e6).toFixed(1) + ' µs' : s < 1 ? (s * 1e3).toFixed(1) + ' ms' : s < 3600 ? s.toFixed(1) + ' s' : (s / 3600).toFixed(1) + ' h'; }
+SP.live([$('lcS')], drawCost, [$('ln')]);
+}
+</script>
+</body>
+</html>
