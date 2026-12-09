@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal Processing, Explained</title>
+<meta name="claude:search" content="A complete English study guide to a university course on mathematics and signal processing: signal classes, Fourier series and transform, Laplace and Z transforms, filtering, amplitude modulation, sampling, quantization and coding. Each topic has plain explanations, formulas, fully worked exercises, two small interactive demos and linked YouTube lessons from 3Blue1Brown and Parth G. It reads like an annotated lecture notebook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* VOICE: a patient tutor's annotated notebook, precise and calm.
+   IDEA: an oscilloscope trace that becomes samples, steps and bits, the course's own pipeline.
+   PICTURE: hero SVG of one signal walking through sampling, quantizing and coding.
+   COLOUR and TYPE: Ice and ink. Ice ground, deep ink, one hot pink accent; Space Grotesk + Inter.
+   LAYOUT: full-width title band, sticky chapter links, single reading column with wide figures. */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--paper:light-dark(#ffffff,#0b2f3d);--ink:light-dark(#06222e,#e3f3f8);--mute:light-dark(#3d5c68,#9fc2cf);--line:light-dark(#b9dbe6,#1d4a5a);--pink:#ff2e7e;--sky:light-dark(#0a6e93,#7fd0f0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,4vw,40px);margin:0 0 6px}h3{font-size:23px;margin:34px 0 10px}h4{font-size:17px;margin:22px 0 6px}
+p{margin:0 0 12px}a{color:var(--sky)}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,16px)}
+.band{padding:clamp(28px,4vw,56px) 0}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:64px}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:#06222e;color:#e3f3f8;padding:clamp(28px,5vw,60px) 0 0}
+.hero h1{font-size:clamp(34px,6vw,52px);max-width:16ch}
+.hero .sub{color:#9fc2cf;max-width:60ch;margin:14px 0 0}
+.hero .meta{font-size:14px;color:#7fb3c4;margin-top:10px}
+.heroart{display:block;width:100%;height:auto;margin-top:26px}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-size:13px;color:#9fc2cf;padding:6px 0 26px}
+.stages b{display:block;color:#fff;font-size:15px}
+@media(max-width:600px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header class="hero">
+ <div class="wrap">
+  <h1>Mathematics &amp; Signal Processing, explained in English</h1>
+  <p class="sub">A complete, slide-by-slide breakdown of the course <i>Mathématique et Traitement du signal</i> (Faculty of Science &amp; Technology, Physics Department, 2023–2024, Dr. Rabia Yahya): every definition, formula and exercise, explained and worked in full, with video lessons from 3Blue1Brown and Parth G.</p>
+  <p class="meta">Covers all 77 slides · Chapters I–III · Built December 2026</p>
+  <svg class="heroart" viewBox="0 0 1000 260" role="img" aria-label="One signal shown as a continuous wave, then samples, then quantized steps, then binary code">
+   <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#ff2e7e"/></linearGradient></defs>
+   <g stroke="#1d4a5a" stroke-width="1">
+    <line x1="0" y1="220" x2="1000" y2="220"/><line x1="250" y1="20" x2="250" y2="236"/><line x1="500" y1="20" x2="500" y2="236"/><line x1="750" y1="20" x2="750" y2="236"/>
+   </g>
+   <path id="hw" fill="none" stroke="url(#g)" stroke-width="4" stroke-linecap="round"/>
+   <g id="hs"></g><g id="hq"></g><g id="hb" font-family="Space Grotesk,monospace" font-size="15" fill="#e3f3f8"></g>
+  </svg>
+  <div class="stages"><span><b>Analog</b>continuous time &amp; amplitude</span><span><b>Sampled</b>discrete time, every T<sub>e</sub></span><span><b>Quantized</b>finite levels, step p</span><span><b>Coded</b>each level becomes bits</span></div>
+ </div>
+</header>
+
+<style>
+nav.toc{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+nav.toc .scroll{display:flex;gap:4px;padding:6px max(4vw,16px);max-width:1100px;margin:0 auto;white-space:nowrap}
+nav.toc a{flex:none;padding:10px 12px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:14px;font-weight:600}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--bg);outline:2px solid var(--pink)}
+@media(max-width:900px){nav.toc{position:static}}
+</style>
+<nav class="toc"><div class="scroll">
+ <a href="#map">Course map</a><a href="#ch1">I · Signals</a><a href="#fs">Fourier series</a><a href="#ft">Fourier transform</a><a href="#lap">Laplace</a><a href="#z">Z transform</a><a href="#filt">Filtering</a><a href="#mod">Modulation</a><a href="#ch3">III · Digitization</a><a href="#ex">Final exercise</a><a href="#notes">Slide errata</a><a href="#videos">All videos</a>
+</div></nav>
+
+<style>
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:16px 0}
+.key{border-left:4px solid var(--pink)}
+.key>b:first-child,.ex>b:first-child{display:block;font-family:"Space Grotesk",sans-serif;margin-bottom:6px}
+.ex{background:transparent;border:1.5px dashed var(--sky)}
+.vid{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;text-decoration:none;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;min-height:44px}
+.vid:hover,.vid:focus-visible{border-color:var(--pink);outline:none}
+.vid .tag{grid-row:span 2;font:700 12px "Space Grotesk",sans-serif;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 7px}
+.vid .tag.p{background:var(--pink);color:#fff}
+.vid b{font-size:15px}.vid span{font-size:14px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-family:"Space Grotesk",sans-serif}
+.chap{background:var(--ink);color:var(--bg);padding:clamp(24px,4vw,44px) 0}
+.chap h2{margin-bottom:4px}.chap p{margin:0;opacity:.85}
+ul,ol{padding-left:22px;margin:0 0 12px}li{margin:3px 0}
+.small{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style>
+
+<section class="band" id="map"><div class="wrap">
+ <h2>Course map</h2>
+ <p>The course has one goal: give you the mathematical tools to <b>describe</b> a signal, <b>change viewpoint</b> between time and frequency, <b>predict</b> what a system (filter, modulator) does to it, and finally <b>turn it into numbers</b> a computer can process. The slides' stated objectives are to introduce signal-analysis tools, deepen the mathematical methods of representation, prepare you for automatic control and sampled systems, and lay the foundations of digital signal processing.</p>
+ <table class="stack"><thead><tr><th>Chapter</th><th>Slides</th><th>What it gives you</th></tr></thead><tbody>
+  <tr><td>I · Introduction &amp; generalities</td><td>4–14</td><td>Vocabulary (signal, noise, system), four ways to classify signals, the standard "building block" signals, the idea of a spectrum.</td></tr>
+  <tr><td>II · Signal analysis</td><td>15–61</td><td>Fourier series, Fourier transform, Laplace transform, Z transform, filtering, amplitude modulation.</td></tr>
+  <tr><td>III · Digitization</td><td>62–77</td><td>Sampling (Shannon), quantization, binary coding, one complete ADC/DAC exercise.</td></tr>
+ </tbody></table>
+ <p class="small">The plan slide also lists a Chapter IV, "Digital signal processing", but it is greyed out and has no slides in this file, so it is not covered here.</p>
+ <div class="card key"><b>The one idea that ties everything together</b>Every transform in this course asks the same question: <i>"how much of each pure oscillation (or growing/decaying oscillation) is inside my signal?"</i> Fourier uses pure rotations $e^{j2\pi ft}$; Laplace uses $e^{st}$ with $s=\sigma+j\omega$, which can also grow or decay; the Z transform is the same thing for a list of samples, with $z=e^{sT_e}$. Once you see this, the property tables of all three look almost identical, because they are.</div>
+ <a class="vid" href="https://www.youtube.com/watch?v=-j8PzkZ70Lg"><span class="tag">3B1B</span><b>Why complex exponents matter (Laplace Transform prelude)</b><span>Best starting point: why $e^{st}$ is the natural "atom" for signals and systems.</span></a>
+ <a class="vid" href="https://www.youtube.com/watch?v=Ms2Y9g0VC-c"><span class="tag p">Parth G</span><b>How imaginary numbers make real physics easier to understand</b><span>Refresher on complex numbers, the Argand diagram, and writing oscillations with them.</span></a>
+</div></section>
+
+<section class="chap" id="ch1"><div class="wrap"><h2>Chapter I · Introduction and generalities</h2><p>Slides 4–14: what a signal is, how we sort signals, and the special signals used everywhere afterwards.</p></div></section>
+<section class="band"><div class="wrap">
+ <h3>1. Definitions (slide 5)</h3>
+ <ul>
+  <li><b>Signal processing</b> designs or interprets signals that carry information. Its aim is to pull out as much useful information as possible from a signal corrupted by noise, using electronics and computing.</li>
+  <li><b>Signal</b>: the physical representation of information, carried from a source to a receiver. <b>Signal theory</b> is its mathematical description; it lets us analyse, design and characterise information-processing systems.</li>
+  <li><b>Noise</b>: any disturbance that hinders transmission or interpretation of a signal.</li>
+  <li><b>System</b>: a device described by an input/output mathematical model that changes the signal (examples: a modulator, a filter).</li>
+ </ul>
+ <h3>2. Four ways to classify signals (slides 6–10)</h3>
+ <h4>2.1 Phenomenological: can we predict it?</h4>
+ <ul><li><b>Deterministic</b>: the time evolution is perfectly described by a mathematical function (periodic, transient, pseudo-random signals).</li>
+ <li><b>Random</b>: unpredictable; described only by statistics (mean, variance…). If those statistics do not change with time the signal is <b>stationary</b>.</li></ul>
+ <h4>2.2 Energetic: finite energy or finite power?</h4>
+ $$W_x=\int_{-\infty}^{+\infty}|x(t)|^2\,dt \qquad P_x=\lim_{T\to\infty}\frac1T\int_{-T/2}^{T/2}|x(t)|^2\,dt$$
+ <ul><li><b>Finite-energy signals</b> ($W_x\lt\infty$, so $P_x=0$): transients such as a rectangular or Gaussian pulse.</li>
+ <li><b>Finite average power signals</b> ($0\lt P_x\lt\infty$, so $W_x=\infty$): permanent signals such as a sine wave or stationary noise. They are mathematical idealisations: an infinitely long signal would need infinite energy.</li></ul>
+ <div class="card ex"><b>Quick check</b>$x(t)=A\cos(\omega t)$: over one period the mean of $\cos^2$ is $1/2$, so $P_x=A^2/2$ (finite) while $W_x=\infty$. It is a power signal. A rectangle of height $A$ and width $T$ has $W_x=A^2T$: an energy signal.</div>
+ <h4>2.3 Morphological: is time continuous? is amplitude continuous?</h4>
+ <table class="stack"><thead><tr><th></th><th>Continuous amplitude</th><th>Discrete amplitude</th></tr></thead><tbody>
+ <tr><td>Continuous time</td><td><b>Analog</b> signal</td><td><b>Quantized</b> signal</td></tr>
+ <tr><td>Discrete time ($t_k=kT$)</td><td><b>Sampled</b> signal</td><td><b>Digital</b> signal</td></tr></tbody></table>
+ <p>Going right is <i>quantization</i>; going down is <i>sampling</i>. Doing both gives the digital signal of Chapter III.</p>
+ <h4>2.4 Spectral: where is its energy in frequency?</h4>
+ <p>Low-frequency vs high-frequency signals; narrow-band (energy packed around one frequency, like a radio carrier) vs wide-band (spread out, like speech or a pulse).</p>
+ <h3>3. Special signals (slides 10–13)</h3>
+ <p>A signal is a function of one, two or three variables: $x(t)$ (sound), $x(i,j)$ (image), $x(i,j,t)$ (video). These building blocks appear in every later chapter, so learn their formulas and shapes.</p>
+ <table class="stack"><thead><tr><th>Name</th><th>Definition</th><th>Why it matters</th></tr></thead><tbody>
+ <tr><td>Sign</td><td>$\operatorname{sgn}(t)=-1$ for $t\lt0$, $+1$ for $t\gt0$, $0$ at $t=0$</td><td>Models an abrupt polarity change.</td></tr>
+ <tr><td>Unit step (Heaviside) $u(t)$</td><td>$0$ for $t\lt0$, $1$ for $t\gt0$; by convention $u(0)=1/2$ (sometimes $1$)</td><td>"Switch on at $t=0$". Makes a signal causal: $f(t)u(t)$.</td></tr>
+ <tr><td>Ramp</td><td>$r(t)=t\,u(t)=\int_{-\infty}^{t}u(\tau)\,d\tau$</td><td>Integral of the step.</td></tr>
+ <tr><td>Rectangle (gate)</td><td>$\operatorname{rect}(t/T)=1$ if $|t/T|\lt\tfrac12$, else $0$</td><td>Basic window: cuts out a piece of a signal.</td></tr>
+ <tr><td>Dirac impulse $\delta(t)$</td><td>Zero for $t\neq0$, "infinite" at 0, with $\int\delta(t)\,dt=1$</td><td>Limit of a gate of width $T\to0$ and area 1. Also $\delta=\dfrac{du}{dt}$.</td></tr>
+ <tr><td>Dirac comb</td><td>$\delta_T(t)=\sum_{k=-\infty}^{+\infty}\delta(t-kT)$</td><td>Impulse train; the mathematical model of sampling.</td></tr>
+ <tr><td>Cardinal sine</td><td>$\operatorname{sinc}(t)=\dfrac{\sin(\pi t)}{\pi t}$, $\int\operatorname{sinc}=\int\operatorname{sinc}^2=1$</td><td>Fourier transform of a rectangle; zeros at every non-zero integer.</td></tr></tbody></table>
+ <div class="card key"><b>Two Dirac properties you will use constantly</b>Sifting: $\int f(t)\,\delta(t-t_0)\,dt=f(t_0)$. Neutral element of convolution: $f*\delta=f$, and $f*\delta(t-t_0)=f(t-t_0)$ (convolving with a shifted impulse shifts the signal). This is why a comb "copies" a spectrum in Chapter III.</div>
+ <a class="vid" href="https://www.youtube.com/watch?v=aPnBZG2y_UM"><span class="tag p">Parth G</span><b>The impossible function that's essential to theoretical physics: Dirac delta explained</b><span>Exactly slide 12: the delta as a shrinking pulse of area 1, and the sifting property.</span></a>
+ <h3>4. Frequency representation (slide 14)</h3>
+ <p>We naturally describe signals against time, but in electronics the <b>spectrum</b> (content versus frequency) is often more useful: it tells you which bandwidth a cable needs, which interference a filter must remove, how fast you must sample. The tools of Chapter II convert between the two views.</p>
+</div></section>
+
+<section class="chap"><div class="wrap"><h2>Chapter II · Signal analysis</h2><p>Slides 15–61: Fourier series → Fourier transform → Laplace → Z, then filtering and modulation.</p></div></section>
+
+<section class="band" id="fs"><div class="wrap">
+ <h3 style="margin-top:0">1. Fourier series (slides 16–22)</h3>
+ <p>Any periodic signal with bounded variation (Dirichlet conditions) can be written as a sum of sinusoids at multiples of its fundamental frequency. That moves us from the time domain to the frequency domain: the list of coefficients <i>is</i> the spectrum (a line spectrum, since only multiples of $f_0$ appear).</p>
+ <div class="card key"><b>Trigonometric form</b>
+ $$f(t)=a_v+\sum_{n=1}^{\infty}\big[a_n\cos(n\omega_0t)+b_n\sin(n\omega_0t)\big],\qquad \omega_0=\frac{2\pi}{T}$$
+ $$a_v=\frac1T\int_T f(t)\,dt\ \ \text{(mean value)}$$
+ $$a_n=\frac2T\int_T f(t)\cos(n\omega_0t)\,dt\qquad b_n=\frac2T\int_T f(t)\sin(n\omega_0t)\,dt$$</div>
+ <p>$n\omega_0$ is the $n$-th <b>harmonic</b> ($2\omega_0$ second harmonic, $5\omega_0$ fifth…). Why do these integrals work? Sines and cosines of different harmonics are <i>orthogonal</i>: the integral over a period of the product of two different ones is zero. Multiplying by $\cos(n\omega_0t)$ and integrating "filters out" every term except $a_n$.</p>
+ <h4>Worked example: the sawtooth (slides 18–19)</h4>
+ <p>$v(t)=\dfrac{V_m}{T}t$ on $[0,T)$, repeated.</p>
+ <ol>
+ <li><b>Mean:</b> $a_v=\dfrac1T\displaystyle\int_0^T\frac{V_m}{T}t\,dt=\frac{V_m}{T^2}\cdot\frac{T^2}{2}=\frac{V_m}{2}$.</li>
+ <li><b>Cosine terms:</b> integrate by parts: $\int t\cos(n\omega_0t)dt=\dfrac{\cos(n\omega_0t)}{n^2\omega_0^2}+\dfrac{t\sin(n\omega_0t)}{n\omega_0}$. Between 0 and $T$: $\sin(2\pi n)=0$ and $\cos(2\pi n)-1=0$, so $a_n=0$ for every $n$.</li>
+ <li><b>Sine terms:</b> $\int t\sin(n\omega_0t)dt=\dfrac{\sin(n\omega_0t)}{n^2\omega_0^2}-\dfrac{t\cos(n\omega_0t)}{n\omega_0}$. Between 0 and $T$ this equals $-\dfrac{T}{n\omega_0}$. So $b_n=\dfrac{2V_m}{T^2}\cdot\left(-\dfrac{T}{n\omega_0}\right)=-\dfrac{2V_m}{n\omega_0T}=-\dfrac{V_m}{n\pi}$.</li>
+ </ol>
+ $$v(t)=\frac{V_m}{2}-\frac{V_m}{\pi}\sum_{n=1}^{\infty}\frac{1}{n}\sin(n\omega_0t)$$
+ <p>Harmonic amplitudes fall as $1/n$, slowly, because the signal has a jump. Drag the slider to watch the partial sum converge; notice the overshoot at the jump that never disappears (the Gibbs phenomenon).</p>
+<style>.demo{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px}.demo .fig{position:relative;height:240px}.demo svg{position:absolute;inset:0;width:100%;height:100%}.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:15px;margin-top:8px}input[type=range]{flex:1 1 200px;height:44px;accent-color:#ff2e7e}.ctl output{font:700 18px "Space Grotesk",sans-serif;min-width:5ch}</style>
+ <div class="demo"><div class="fig"><svg id="fsv" aria-label="Sawtooth and its Fourier partial sum"></svg></div>
+ <div class="ctl"><label for="fsn">Harmonics used</label><input id="fsn" type="range" min="1" max="40" value="5"><output id="fso">5</output></div></div>
+ <h4>Symmetry shortcuts (slide 20)</h4>
+ <ul><li><b>Even</b> $f(-t)=f(t)$: $b_n=0$, $a_v=\frac2T\int_{T/2}f$, $a_n=\frac4T\int_{T/2}f\cos(n\omega_0t)dt$ (integrate over half a period, double it).</li>
+ <li><b>Odd</b> $f(-t)=-f(t)$: $a_v=a_n=0$, $b_n=\frac4T\int_{T/2}f\sin(n\omega_0t)dt$.</li></ul>
+ <p>Always check symmetry first; it halves the work. (Shift the sawtooth down by $V_m/2$ and it becomes odd, which is why only sines survived.)</p>
+ <h4>Polar (amplitude–phase) form (slide 21)</h4>
+ <p>Set $a_n=C_n\sin\Phi_n$, $b_n=C_n\cos\Phi_n$. Then each harmonic is one sinusoid:</p>
+ $$f(t)=a_0+\sum_{n\ge1}C_n\sin(n\omega_0t+\Phi_n),\qquad C_n=\sqrt{a_n^2+b_n^2},\quad \Phi_n=\arctan\frac{a_n}{b_n}$$
+ <p>Plotting $C_n$ against $n\omega_0$ gives the <b>amplitude spectrum</b>; $\Phi_n$ gives the phase spectrum.</p>
+ <h4>Complex form (slide 22)</h4>
+ <p>Using Euler, $\cos x=\frac{e^{jx}+e^{-jx}}2$ and $\sin x=\frac{e^{jx}-e^{-jx}}{2j}$:</p>
+ $$f(t)=\sum_{n=-\infty}^{+\infty}S_n e^{jn\omega_0t},\qquad S_n=\frac1T\int_{-T/2}^{T/2}f(t)e^{-jn\omega_0t}dt$$
+ $$S_n=\frac{a_n-jb_n}{2},\qquad S_{-n}=\frac{a_n+jb_n}{2}\quad(n\gt0)$$
+ <p>Negative frequencies appear: they are bookkeeping, the pair $S_n$, $S_{-n}$ together builds one real cosine. This form leads straight to the Fourier transform.</p>
+ <a class="vid" href="https://www.youtube.com/watch?v=r6sGWTCMz2k"><span class="tag">3B1B</span><b>But what is a Fourier series? From heat flow to drawing with circles</b><span>The complex form $\sum S_ne^{jn\omega_0t}$ as rotating vectors, and why the coefficient integral extracts $S_n$.</span></a>
+ <a class="vid" href="https://www.youtube.com/watch?v=x2bD2QhOxd0"><span class="tag p">Parth G</span><b>How this equation describes all waves around us (the wave equation)</b><span>Physical context: why sinusoidal solutions, and sums of them, describe waves.</span></a>
+</div></section>
+
+<section class="band" id="ft" style="padding-top:0"><div class="wrap">
+ <h3 style="margin-top:0">2. Fourier transform (slides 23–29)</h3>
+ <p>Let the period $T\to\infty$: the harmonics $n/T$ get infinitely close and the line spectrum becomes a continuous one. The result works for non-periodic deterministic signals and shows how amplitude, phase and energy are spread over frequency.</p>
+ <div class="card key"><b>Definition and inverse</b>
+ $$S(f)=\mathrm{TF}[s(t)]=\int_{-\infty}^{+\infty}s(t)e^{-j2\pi ft}dt\qquad s(t)=\int_{-\infty}^{+\infty}S(f)e^{j2\pi ft}df$$
+ $S(f)$ and $s(t)$ are two equivalent descriptions of the same signal. $|S(f)|$ is the amplitude spectrum, $\arg S(f)$ the phase spectrum.</div>
+ <h4>Properties (slides 24–26)</h4>
+ <table class="stack"><thead><tr><th>Property</th><th>Time $s(t)$</th><th>Frequency $S(f)$</th><th>In words</th></tr></thead><tbody>
+ <tr><td>Linearity</td><td>$\alpha s+\beta r$</td><td>$\alpha S+\beta R$</td><td>Transform of a sum = sum of transforms.</td></tr>
+ <tr><td>Time shift</td><td>$s(t-t_0)$</td><td>$e^{-j2\pi ft_0}S(f)$</td><td>A delay changes only the phase, never $|S|$.</td></tr>
+ <tr><td>Frequency shift</td><td>$e^{j2\pi f_0t}s(t)$</td><td>$S(f-f_0)$</td><td>Basis of modulation.</td></tr>
+ <tr><td>Conjugation</td><td>$s^*(t)$</td><td>$S^*(-f)$</td><td></td></tr>
+ <tr><td>Derivative</td><td>$\dfrac{d^ns}{dt^n}$</td><td>$(j2\pi f)^nS(f)$</td><td>Differentiating boosts high frequencies.</td></tr>
+ <tr><td>Scaling</td><td>$s(at)$</td><td>$\dfrac1{|a|}S\!\left(\dfrac fa\right)$</td><td>Squeeze in time ⇒ stretch in frequency.</td></tr>
+ <tr><td>Convolution</td><td>$s*r$</td><td>$S\cdot R$</td><td>The key filtering result.</td></tr>
+ <tr><td>Product</td><td>$s\cdot r$</td><td>$S*R$</td><td>Key sampling/modulation result.</td></tr>
+ <tr><td>Duality</td><td>$S(t)$</td><td>$s(-f)$</td><td>Swap roles of time and frequency.</td></tr></tbody></table>
+ <p><b>Parity:</b> a real, even signal has a real, even transform; a real, odd signal has a purely imaginary, odd transform.</p>
+ <p><b>Duality:</b> writing the inverse transform at $-t$ gives $s(-t)=\int S(f)e^{-j2\pi ft}df$; swapping the names $t\leftrightarrow f$ gives $\mathrm{TF}[S(t)]=s(-f)$. So if rect ↦ sinc, then sinc ↦ rect.</p>
+ <p><b>Parseval:</b> for finite-energy signals the energy is the same in both domains: $\int|s(t)|^2dt=\int|S(f)|^2df$. $|S(f)|^2$ is the <i>energy spectral density</i>.</p>
+ <h4>Convolution and its transform (slide 26)</h4>
+ $$s(t)*h(t)=\int_{-\infty}^{+\infty}s(k)\,h(t-k)\,dk$$
+ <p>Read it as: flip $h$, slide it to position $t$, multiply with $s$, take the area. Proof that it becomes a product: $\mathrm{TF}[a*b]=\int\!\!\int a(k)b(t-k)e^{-j2\pi ft}dk\,dt$. Substitute $u=t-k$ ($t=u+k$): the exponential splits into $e^{-j2\pi fk}e^{-j2\pi fu}$, the double integral separates, and you get $A(f)\cdot B(f)$.</p>
+ <h4>Standard pairs (slide 27)</h4>
+ <table class="stack"><thead><tr><th>$s(t)$</th><th>$S(f)$</th></tr></thead><tbody>
+ <tr><td>$\operatorname{rect}(at)$</td><td>$\frac1{|a|}\operatorname{sinc}(f/a)$</td></tr>
+ <tr><td>$\operatorname{sinc}(at)$</td><td>$\frac1{|a|}\operatorname{rect}(f/a)$</td></tr>
+ <tr><td>$\operatorname{tri}(at)$ / $\operatorname{sinc}^2(at)$</td><td>$\frac1{|a|}\operatorname{sinc}^2(f/a)$ / $\frac1{|a|}\operatorname{tri}(f/a)$</td></tr>
+ <tr><td>$e^{-\alpha t^2}$</td><td>$\sqrt{\pi/\alpha}\;e^{-(\pi f)^2/\alpha}$ (a Gaussian stays Gaussian)</td></tr>
+ <tr><td>$\delta(t)$ / $\delta(t-\tau)$</td><td>$1$ / $e^{-j2\pi f\tau}$</td></tr>
+ <tr><td>$1$ / $e^{j2\pi f_0t}$</td><td>$\delta(f)$ / $\delta(f-f_0)$</td></tr>
+ <tr><td>$\cos(2\pi f_0t)$</td><td>$\tfrac12[\delta(f-f_0)+\delta(f+f_0)]$</td></tr></tbody></table>
+ <div class="card ex"><b>Worked example: transform of $A\,\operatorname{rect}(t/T)$ (slides 28–29)</b>
+ The gate is $A$ between $-T/2$ and $T/2$:
+ $$X(f)=A\int_{-T/2}^{T/2}e^{-j2\pi ft}dt=\frac{A}{-j2\pi f}\left[e^{-j\pi fT}-e^{j\pi fT}\right]=\frac{A}{\pi f}\sin(\pi fT)=AT\,\operatorname{sinc}(fT)$$
+ Peak $AT$ at $f=0$ (= area of the pulse), zeros at $f=\pm1/T,\pm2/T,\dots$ A shorter pulse ⇒ a wider spectrum. This time–bandwidth trade-off is everywhere in signal processing (and is the uncertainty principle in physics).</div>
+ <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY"><span class="tag">3B1B</span><b>But what is the Fourier Transform? A visual introduction</b><span>Winding a signal around a circle: the integral $\int s(t)e^{-j2\pi ft}dt$ made visible.</span></a>
+ <a class="vid" href="https://www.youtube.com/watch?v=KuXjwB4LzSA"><span class="tag">3B1B</span><b>But what is a convolution?</b><span>Flip-slide-multiply, and why convolution becomes multiplication in the frequency domain.</span></a>
+ <a class="vid" href="https://www.youtube.com/watch?v=IaSGqQa5O-M"><span class="tag">3B1B</span><b>Convolutions: why X+Y in probability is a beautiful mess</b><span>The continuous-time convolution integral of slide 26.</span></a>
+</div></section>
+
+<section class="band" id="lap" style="padding-top:0"><div class="wrap">
+ <h3 style="margin-top:0">3. Laplace transform (slides 30–41)</h3>
+ <p>The Fourier integral does not always converge: a constant on $(-\infty,+\infty)$, a growing exponential, or the impulse response of an unstable system. The Laplace transform fixes this by multiplying by a decaying factor $e^{-\sigma t}$, and so can also study <b>stability</b>.</p>
+ <div class="card key"><b>Definition</b>
+ $$X(s)=\int x(t)e^{-st}dt,\qquad s=\sigma+j\omega\in\mathbb C\qquad\quad x(t)=\frac1{2\pi j}\int_{\sigma-j\infty}^{\sigma+j\infty}X(s)e^{st}ds$$
+ The pure imaginary $j\omega$ of Fourier is replaced by the complex $s$. With $\sigma=0$ you are back to Fourier. In practice (and in all the exercises) signals are causal, the integral runs from $0$, and the slides write the variable $p$ instead of $s$.</div>
+ <h4>Properties (slide 31)</h4>
+ <table class="stack"><thead><tr><th>Property</th><th>Time</th><th>Laplace</th></tr></thead><tbody>
+ <tr><td>Linearity</td><td>$ax_1+bx_2$</td><td>$aX_1+bX_2$</td></tr>
+ <tr><td>Delay</td><td>$x(t-T)u(t-T)$</td><td>$e^{-sT}X(s)$</td></tr>
+ <tr><td>Exponential shift</td><td>$e^{-at}x(t)$</td><td>$X(s+a)$</td></tr>
+ <tr><td>Convolution</td><td>$x_1*x_2$</td><td>$X_1X_2$</td></tr>
+ <tr><td>Derivative</td><td>$x'(t)$</td><td>$sX(s)-x(0^-)$ (slides: $sX$, zero initial conditions)</td></tr>
+ <tr><td>Integral</td><td>$\int_0^tx$</td><td>$X(s)/s$</td></tr>
+ <tr><td>Scaling</td><td>$x(at)$</td><td>$\frac1{|a|}X(s/a)$</td></tr></tbody></table>
+ <p>The derivative rule is the reason Laplace exists in engineering: a differential equation becomes an algebraic equation in $s$.</p>
+ <h4>Pairs to memorise (slides 32–33, all multiplied by $u(t)$)</h4>
+ <table class="stack"><thead><tr><th>$f(t)$</th><th>$F(p)$</th><th>$f(t)$</th><th>$F(p)$</th></tr></thead><tbody>
+ <tr><td>$\delta(t)$</td><td>$1$</td><td>$e^{-at}$</td><td>$\dfrac1{p+a}$</td></tr>
+ <tr><td>$1$</td><td>$\dfrac1p$</td><td>$t^ne^{-at}$</td><td>$\dfrac{n!}{(p+a)^{n+1}}$</td></tr>
+ <tr><td>$t$</td><td>$\dfrac1{p^2}$</td><td>$\sin\omega t$</td><td>$\dfrac{\omega}{p^2+\omega^2}$</td></tr>
+ <tr><td>$t^n$</td><td>$\dfrac{n!}{p^{n+1}}$</td><td>$\cos\omega t$</td><td>$\dfrac{p}{p^2+\omega^2}$</td></tr>
+ <tr><td>$e^{-at}\sin\omega t$</td><td>$\dfrac{\omega}{(p+a)^2+\omega^2}$</td><td>$e^{-at}\cos\omega t$</td><td>$\dfrac{p+a}{(p+a)^2+\omega^2}$</td></tr></tbody></table>
+ <h4>Worked exercises (slides 34–41)</h4>
+ <div class="card ex"><b>(a) $\mathcal L[(t^2+t-e^{-3t})u(t)]$</b>Split by linearity: $\mathcal L[t^2]=\frac2{p^3}$, $\mathcal L[t]=\frac1{p^2}$, $\mathcal L[e^{-3t}]=\frac1{p+3}$.
+ $$F(p)=\frac2{p^3}+\frac1{p^2}-\frac1{p+3}$$</div>
+ <div class="card ex"><b>(b) $\mathcal L[(t+2)u(t)+(t+3)u(t-2)]$</b>The second term switches on at $t=2$, so rewrite it as a function of $(t-2)$: $t+3=(t-2)+5$. Then use the delay rule:
+ $$\mathcal L[(t+2)u(t)]=\frac1{p^2}+\frac2p=\frac{2p+1}{p^2},\qquad \mathcal L[((t-2)+5)u(t-2)]=\left(\frac1{p^2}+\frac5p\right)e^{-2p}$$
+ $$F(p)=\frac{2p+1}{p^2}+\left(\frac1{p^2}+\frac5p\right)e^{-2p}$$
+ Trap to avoid: $\mathcal L[(t+3)u(t-2)]\neq e^{-2p}\mathcal L[t+3]$. You must express the function in the delayed variable first.</div>
+ <div class="card ex"><b>(c) $\mathcal L[(t^2+t+1)e^{-2t}u(t)]$</b>First without the exponential: $\frac2{p^3}+\frac1{p^2}+\frac1p=\frac{p^2+p+2}{p^3}$. Multiplying by $e^{-2t}$ replaces $p$ by $p+2$:
+ $$F(p)=\frac{(p+2)^2+(p+2)+2}{(p+2)^3}=\frac{p^2+5p+8}{(p+2)^3}$$</div>
+ <div class="card ex"><b>Inverse (a): $\mathcal L^{-1}\!\left[\dfrac{p+2}{(p+3)(p+4)}\right]$</b>Partial fractions $\frac A{p+3}+\frac B{p+4}$. Cover-up rule: $A=\frac{-3+2}{-3+4}=-1$, $B=\frac{-4+2}{-4+3}=2$.
+ $$f(t)=\left(2e^{-4t}-e^{-3t}\right)u(t)$$</div>
+ <div class="card ex"><b>Inverse (b): $\mathcal L^{-1}\!\left[\dfrac{3}{(p+5)^2}\right]$</b>$\mathcal L^{-1}[3/p^2]=3t$; the shift $p\to p+5$ multiplies by $e^{-5t}$: $f(t)=3t\,e^{-5t}u(t)$.</div>
+ <div class="card ex"><b>Inverse (c): $\mathcal L^{-1}\!\left[\dfrac{p-1}{p^2+2p+5}\right]$</b>Complete the square: $p^2+2p+5=(p+1)^2+2^2$. Make $p+1$ appear on top: $p-1=(p+1)-2$.
+ $$F(p)=\frac{p+1}{(p+1)^2+2^2}-\frac{2}{(p+1)^2+2^2}\ \Rightarrow\ f(t)=\big(\cos2t-\sin2t\big)e^{-t}u(t)$$
+ Method: complex poles ⇒ complete the square ⇒ damped cosine and sine.</div>
+ <div class="card key"><b>Poles and stability</b>The roots of the denominator (poles) decide behaviour: a pole at $p=-a$ gives $e^{-at}$. Poles with negative real part ⇒ decays ⇒ stable. Positive real part ⇒ grows ⇒ unstable. Complex pair $-a\pm j\omega$ ⇒ damped oscillation, as in inverse (c).</div>
+ <a class="vid" href="https://www.youtube.com/watch?v=j0wJBEZdwLs"><span class="tag">3B1B</span><b>But what is a Laplace Transform?</b><span>The $s$-plane, poles, and how the Laplace transform extends Fourier.</span></a>
+ <a class="vid" href="https://www.youtube.com/watch?v=FE-hM1kRK4Y"><span class="tag">3B1B</span><b>Why Laplace transforms are so useful</b><span>The derivative rule in action on a forced oscillator, and reading behaviour from poles.</span></a>
+</div></section>
+
+<section class="band" id="z" style="padding-top:0"><div class="wrap">
+ <h3 style="margin-top:0">4. Z transform (slides 42–52)</h3>
+ <p>A computer only handles digital signals (sampled and quantized), and it cannot sum infinitely many samples. The Z transform is the tool for discrete-time signals $x(k)$: the discrete equivalent of the Laplace transform.</p>
+ <h4>Basic discrete signals (slide 43)</h4>
+ <p>Kronecker impulse $\delta(k)=1$ if $k=0$, else $0$. Unit step $\Gamma(k)=1$ for $k\ge0$, else $0$. Unit ramp $r(k)=k$ for $k\ge0$, else $0$.</p>
+ <div class="card key"><b>Definition (slide 44)</b>
+ $$X(z)=\sum_{k=-\infty}^{+\infty}x(k)z^{-k}\ \text{(bilateral)},\qquad X(z)=\sum_{k=0}^{+\infty}x(k)z^{-k}\ \text{for causal signals, valid for }|z|\gt r_0$$
+ $z=\rho e^{j\theta}$ is complex; $z^{-1}$ means "one sample of delay".</div>
+ <h4>Link with Laplace and Fourier (slide 45)</h4>
+ <p>An ideally sampled signal $x(kT_e)$ has Laplace transform $\sum x(k)e^{-ksT_e}=\sum x(k)(e^{sT_e})^{-k}$. Setting $z=e^{sT_e}$ gives exactly $X(z)$. Setting $z=e^{j2\pi fT_e}$ (the unit circle) gives the spectrum of the sampled signal, $X(f)=\sum x(k)e^{-j2\pi fkT_e}$, which is periodic in $f$ with period $f_e$, foreshadowing Chapter III.</p>
+ <h4>Properties (slide 46)</h4>
+ <ul><li>Linearity: $Z\{ax+by\}=aX(z)+bY(z)$.</li>
+ <li>Delay by $d$ samples: $Z\{x(k-d)\}=z^{-d}X(z)$.</li>
+ <li>Convolution: $Z\left\{\sum_l g(k-l)u(l)\right\}=G(z)U(z)$.</li>
+ <li>Digital filter with impulse response $h[n]$: transfer function $H(z)=Y(z)/X(z)$ = Z transform of $h$.</li>
+ <li>Inverse: $x(k)=\dfrac{1}{2\pi j}\oint X(z)z^{k-1}dz$; in practice we use tables and partial fractions.</li></ul>
+ <div class="card ex"><b>Impulse and step (slides 47–48)</b>
+ $Z\{\delta\}=\delta(0)z^0+0+\dots=1$.<br>
+ $Z\{\Gamma\}=\sum_{k\ge0}z^{-k}=\sum(z^{-1})^k$, a geometric series of ratio $z^{-1}$. Using $\sum q^k=\frac1{1-q}$ for $|q|\lt1$:
+ $$Z\{\Gamma(k)\}=\frac1{1-z^{-1}}=\frac{z}{z-1},\quad |z|\gt1$$</div>
+ <h4>Table (slide 50)</h4>
+ <table class="stack"><thead><tr><th>$x(k)$, $k\ge0$</th><th>$X(z)$</th></tr></thead><tbody>
+ <tr><td>$\delta(k)$</td><td>$1$</td></tr><tr><td>$\Gamma(k)$</td><td>$\dfrac z{z-1}$</td></tr><tr><td>$a^k$</td><td>$\dfrac z{z-a}$</td></tr><tr><td>$e^{-bTk}$</td><td>$\dfrac z{z-e^{-bT}}$</td></tr><tr><td>$k$</td><td>$\dfrac z{(z-1)^2}$</td></tr>
+ <tr><td>$\sin(bk)$</td><td>$\dfrac{z\sin b}{z^2-2z\cos b+1}$</td></tr><tr><td>$\cos(bk)$</td><td>$\dfrac{z(z-\cos b)}{z^2-2z\cos b+1}$</td></tr></tbody></table>
+ <p>Method: break the signal into table entries and use linearity.</p>
+ <div class="card ex"><b>Sampled charging curve (slides 49–51)</b>$x(t)=\epsilon(t)\,(1-e^{-t/T})$ sampled every $h$: $x(k)=\Gamma(k)-\Gamma(k)\,(e^{-h/T})^k$. By linearity and the table ($a=e^{-h/T}$):
+ $$X(z)=\frac z{z-1}-\frac z{z-e^{-h/T}}=\frac{z\,(1-e^{-h/T})}{(z-1)(z-e^{-h/T})}$$</div>
+ <div class="card ex"><b>Inverse Z (slide 52): $X(z)=\dfrac{z^2}{z^2-3z+2}$</b>Factor: $z^2-3z+2=(z-1)(z-2)$. Decompose $X(z)/z$ (this keeps the $z$ on top that the table needs):
+ $$\frac{X(z)}{z}=\frac{z}{(z-1)(z-2)}=\frac{-1}{z-1}+\frac{2}{z-2}\ \Rightarrow\ X(z)=-\frac z{z-1}+2\frac z{z-2}$$
+ Table: $x(k)=(-1+2\cdot2^k)\Gamma(k)=(2^{k+1}-1)\Gamma(k)$. Check: $x(0)=1$, $x(1)=3$, $x(2)=7$, $x(3)=15$. (Long division of $X(z)$ gives $1+3z^{-1}+7z^{-2}+\dots$, the same numbers.)</div>
+ <p class="small">Neither 3Blue1Brown nor Parth G has a dedicated Z-transform video. Rewatch the Laplace videos above with $z=e^{sT_e}$ in mind: everything carries over.</p>
+</div></section>
+
+<section class="band" id="filt" style="padding-top:0"><div class="wrap">
+ <h3 style="margin-top:0">5. Filtering (slides 53–56)</h3>
+ <p>Filtering changes the amplitude and/or phase of a signal's frequency components, and therefore its shape in time: to remove or weaken unwanted frequencies, or to isolate the useful band. Two families: <b>digital filters</b> (programmable chips, DSPs) and <b>analog filters</b> (passive R, L, C or active op-amp circuits). A filter is characterised by the gain and phase shift it applies to each harmonic.</p>
+ <h4>Linear time-invariant (LTI) system = filter</h4>
+ <p>Input = <i>excitation</i>, output = <i>response</i>. A linear, time-invariant system is completely described by one function $h(t)$:</p>
+ $$y(t)=h(t)*x(t)=\int_{-\infty}^{+\infty}h(\tau)\,x(t-\tau)\,d\tau$$
+ <p>Feed it $x=\delta$: since $h*\delta=h$, the output is $h(t)$ itself. So $h$ is the <b>impulse response</b>: kick the system once, record what it does, and you know everything.</p>
+ <div class="card key"><b>Transfer function</b>$H(p)=\mathcal L[h(t)]$. Taking the Fourier transform of $y=h*x$: $$Y(f)=H(f)\cdot X(f)$$ The filter multiplies each frequency of the input by $H(f)$. That one line is why the spectrum view is so powerful.</div>
+ <div class="card ex"><b>The RC low-pass filter (slide 56)</b>Input $u(t)$ across R then C, output $v(t)$ across C. Kirchhoff: $RC\,v'(t)+v(t)=u(t)$.<br>
+ Laplace, zero initial conditions: $RC\,pV+V=U$ ⇒
+ $$H(p)=\frac{V(p)}{U(p)}=\frac{1}{1+RCp}=\frac{1/RC}{p+1/RC}\ \Rightarrow\ h(t)=\frac1{RC}e^{-t/RC}u(t)$$
+ Frequency response ($p=j\omega$): $|H|=\dfrac1{\sqrt{1+(\omega RC)^2}}$. Low frequencies pass ($|H|\approx1$), high ones are attenuated. At the cut-off $f_c=\dfrac1{2\pi RC}$ the gain is $1/\sqrt2$ (−3 dB). Single pole at $p=-1/RC$ (negative) ⇒ stable.</div>
+</div></section>
+
+<section class="band" id="mod" style="padding-top:0"><div class="wrap">
+ <h3 style="margin-top:0">6. Modulation (slides 57–61)</h3>
+ <p>Audio occupies roughly 20 Hz–20 kHz. An antenna must be about half a wavelength long: at 1 kHz, $\lambda=c/f=3\times10^8/10^3=300$ km. Impossible. So we move (<i>translate</i>) the low-frequency spectrum up to a high frequency where antennas are small. Radio, TV and telephone lines all do this.</p>
+ <ul><li><b>Carrier</b>: the HF sinusoid $s_p(t)=U_p\cos(\omega_pt+\varphi)$, $\omega_p\gg$ message frequencies.</li>
+ <li><b>Modulating signal</b>: the message $m(t)$. We can vary only the amplitude $U_p$ (<b>AM</b>) or the angle $\varphi$ (phase or frequency modulation).</li>
+ <li><b>Demodulation</b> rebuilds $m(t)$ from the modulated signal. A modulation is good if demodulation is easy and noise immunity is high.</li></ul>
+ <div class="card ex"><b>Amplitude modulation, step by step</b>$s_m(t)=m(t)\cdot U_p\cos(\omega_pt)$. With $m(t)=U_m\cos(\omega_mt)$, the product-to-sum identity gives
+ $$s_m(t)=\frac{U_mU_p}{2}\big[\cos((\omega_p-\omega_m)t)+\cos((\omega_p+\omega_m)t)\big]$$
+ The envelope stays between $\pm U_mU_p$. In frequency (each cosine = two half-height Diracs):
+ $$S_m(f)=\frac{U_mU_p}{4}\big[\delta(f-f_p+f_m)+\delta(f-f_p-f_m)+\delta(f+f_p-f_m)+\delta(f+f_p+f_m)\big]$$
+ Two lines at $f_p\pm f_m$: the message spectrum, copied around the carrier. Required bandwidth $=2f_m$.</div>
+ <p><b>Demodulation:</b> multiply again by the carrier. That shifts the spectrum by $\pm f_p$ once more, putting a copy back at baseband (plus copies at $2f_p$). A low-pass filter keeps only the message. All of this is the frequency-shift property of the Fourier transform used twice.</p>
+</div></section>
+
+<section class="chap" id="ch3"><div class="wrap"><h2>Chapter III · Digitization</h2><p>Slides 62–77: sampling, quantization, coding, and a complete exercise.</p></div></section>
+<section class="band"><div class="wrap">
+ <h3 style="margin-top:0">1. Why digital (slide 63)</h3>
+ <p>Digital systems give stable parameters, excellent reproducibility and more functions. The world is analog, so we first need an <b>analog-to-digital converter</b> (CAN in French, ADC in English). The chain on slide 63: anti-aliasing filter → sampler ($T_e$) → quantizer Q → processor → DAC (N/A) → smoothing filter.</p>
+ <h3>2. Sampling (slides 64–70)</h3>
+ <p>Take the value of $s(t)$ at equally spaced instants: $s_e(n)=s(nT_e)$, $T_e$ = sampling period, $f_e=1/T_e$ = sampling frequency. Physically, a switch that closes briefly every $T_e$.</p>
+ <div class="card key"><b>Ideal sampling = multiplying by a Dirac comb</b>
+ $$s_e(t)=s(t)\cdot\sum_n\delta(t-nT_e)=\sum_n s(nT_e)\,\delta(t-nT_e)$$
+ A product in time is a convolution in frequency, and the comb transforms into a comb of spacing $f_e$ and weight $1/T_e$. Convolving with shifted Diracs copies $S(f)$:
+ $$S_e(f)=\frac1{T_e}\sum_{n=-\infty}^{+\infty}S(f-nf_e)$$
+ The spectrum of a sampled signal is the original spectrum repeated around every multiple of $f_e$.</div>
+ <h4>Shannon's theorem and aliasing</h4>
+ <p>If the copies do not overlap, a low-pass filter at $f_e/2$ recovers the original exactly. They do not overlap if and only if</p>
+ $$f_e\gt2f_M\qquad(f_M=\text{highest frequency in the signal})$$
+ <p>If $f_M\gt f_e/2$ the copies overlap (<b>aliasing</b>, <i>repliement / recouvrement de spectre</i>): high frequencies fold back and masquerade as low ones, and nothing can undo it. That is under-sampling. In practice you choose a useful $f_{max}$ and put a low-pass <b>anti-aliasing filter</b> at $f_{max}$ <i>before</i> the sampler. Example: the telephone limits audio to 0–2500 Hz and samples at $f_e=6$ kHz $\gt2\times2.5$ kHz.</p>
+ <p>Try it: a cosine at frequency $f$ sampled at $f_e=10$ Hz. Above 5 Hz, the samples (pink dots) trace out a slower wave, the alias at $|f-\text{round}(f/f_e)f_e|$.</p>
+ <div class="demo"><div class="fig"><svg id="alv" aria-label="Sampling a cosine and its alias"></svg></div>
+ <div class="ctl"><label for="alf">Signal frequency</label><input id="alf" type="range" min="1" max="19" step="0.5" value="3"><output id="alo">3 Hz</output></div>
+ <p class="small" id="alt" style="margin:4px 0 0"></p></div>
+ <p><b>Over-sampling</b> ($f_e\gg2f_c$): the copies are far apart, so the reconstruction filter is easy to build. More samples per period ⇒ easier reconstruction.</p>
+ <h4>Real sampling</h4>
+ <p>Real switches stay closed for a short time $\tau$, so we multiply by a train of gates: $y(t)=\operatorname{rect}(t/\tau)*\sum_k\delta(t-kT_e)$, whose transform is $Y(f)=\tau\operatorname{sinc}(\tau f)\frac1{T_e}\sum_k\delta(f-kf_e)$. Then
+ $$S_e(f)=\frac{\tau}{T_e}\sum_k\operatorname{sinc}(\tau kf_e)\,S(f-kf_e)$$
+ Same copies, now weighted by a sinc envelope. To stay close to ideal: make $\tau$ as small as possible; if $\tau$ is comparable to $T_e$, use $f_e\gg2f_M$.</p>
+ <h3>3. Quantization (slides 71–72)</h3>
+ <p>Replace the infinite set of possible amplitudes by a finite number $N_q$ of levels. Equally spaced levels = linear quantization, with <b>quantization step</b> $p$ (the smallest change the ADC can detect). Each sample is replaced by the nearest level.</p>
+ <div class="card key"><b>Step of an $N$-bit ADC</b>$$p=\frac{\text{measurement range}}{2^N}$$ Example (slide 72): 4 bits ($2^4=16$ levels), 10 V range ⇒ $p=10/16=0.625$ V. Rounding to the nearest level makes an error of at most $\pm p/2$ (quantization noise); each extra bit halves it.</div>
+ <h3>4. Coding (slides 73–74)</h3>
+ <p>Each level gets a binary code. A digital circuit has two voltage states: low = 0, high = 1. One <b>bit</b> distinguishes 2 states; <b>$n$ bits give $2^n$ states</b>. One byte (octet) = 8 bits = $2^8=256$ states. Reading binary: $1001_2=1\cdot2^3+0\cdot2^2+0\cdot2^1+1\cdot2^0=9$. A 4-bit DAC with 0.5 V per step turns code DCBA into voltage $0.5\times$(value), from 0 to 7.5 V.</p>
+</div></section>
+
+<style>.stairs{position:relative;height:260px}.stairs svg{position:absolute;inset:0;width:100%;height:100%}.codes{font:600 15px "Space Grotesk",monospace;word-spacing:6px;background:var(--bg);padding:10px 12px;border-radius:10px;overflow-wrap:anywhere}</style>
+<section class="band" id="ex" style="padding-top:0"><div class="wrap">
+ <h3 style="margin-top:0">5. Complete exercise (slides 75–77)</h3>
+ <p><b>Task:</b> digitize the given analog signal (0 to 0.65 s, rising from 0.5 V to about 1.75 V with a bump and a dip) with a <b>3-bit ADC</b> at <b>$f_e=20$ Hz</b>, then rebuild it with a DAC of the same characteristics.</p>
+ <ol>
+ <li><b>Sampling period:</b> $T_e=1/f_e=1/20=0.05$ s $=50$ ms. Read the signal at 0, 0.05, 0.10, … 0.65 s: 14 samples.</li>
+ <li><b>Quantization step:</b> range 2 V, 3 bits ⇒ $p=2/2^3=0.25$ V. Levels 0, 0.25, …, 1.75 V.</li>
+ <li><b>Coding:</b> level $= p\times$code, so 0 V→000, 0.25→001, 0.5→010, 0.75→011, 1→100, 1.25→101, 1.5→110, 1.75→111.</li>
+ <li><b>Result</b> (rounding each sample to its nearest level):</li></ol>
+ <p class="codes">010 010 011 100 101 100 011 011 011 100 101 110 111 111</p>
+ <p><b>Restitution:</b> the DAC turns each code back into $p\times$code volts and holds it for $T_e$. The result is the staircase below: the shape is right, but detail between samples and below $0.25$ V is lost. More bits ⇒ finer steps; higher $f_e$ ⇒ shorter steps.</p>
+ <div class="demo"><div class="stairs"><svg id="stv" aria-label="DAC staircase output of the 14 codes"></svg></div><p class="small" style="margin:6px 0 0">Staircase: DAC output. Pink dots: the 14 quantized samples.</p></div>
+</div></section>
+
+<section class="band" id="notes" style="padding-top:0"><div class="wrap">
+ <h3 style="margin-top:0">Slide errata and notation notes</h3>
+ <p>Small slips in the original slides worth knowing before an exam:</p>
+ <table class="stack"><thead><tr><th>Slide</th><th>On the slide</th><th>Correct reading</th></tr></thead><tbody>
+ <tr><td>30–41</td><td>Laplace variable written $s$ then $p$</td><td>Same thing; French courses usually write $p$.</td></tr>
+ <tr><td>37</td><td>"$F(t)=\dfrac{p^2+5p+8}{(p+2)^3}$"</td><td>$F(p)$: a transform is a function of $p$.</td></tr>
+ <tr><td>44</td><td>Calls $\sum x(k)e^{-j2\pi kf/F_e}$ the "discrete Fourier transform"</td><td>That is the discrete-<i>time</i> Fourier transform (DTFT); the DFT uses finitely many samples and frequencies.</td></tr>
+ <tr><td>46</td><td>$x(k)=\frac1{2\pi}\int X(z)z^{n-1}dz$</td><td>$x(k)=\frac1{2\pi j}\oint X(z)z^{k-1}dz$.</td></tr>
+ <tr><td>70</td><td>"τ of the same order as $f_e$"</td><td>Same order as $T_e$.</td></tr>
+ <tr><td>76</td><td>"$Te=1\,fe=1\,20$", "$p=Ue\,2n=2V\,23$"</td><td>$T_e=1/f_e=1/20=50$ ms; $p=U_e/2^n=2/2^3=0.25$ V (fractions lost in export).</td></tr></tbody></table>
+ <h3>Exam checklist</h3>
+ <ul>
+ <li>Compute $a_v,a_n,b_n$; use parity first; convert to polar and complex form.</li>
+ <li>Derive TF of a rect ⇒ sinc; state Parseval and the convolution theorem.</li>
+ <li>Forward Laplace with delays (rewrite in $t-T$) and exponential shifts ($p\to p+a$).</li>
+ <li>Inverse Laplace: partial fractions (real poles), completing the square (complex poles).</li>
+ <li>Z transform from the geometric series; inverse via $X(z)/z$ partial fractions; check with $x(0)$.</li>
+ <li>RC filter: equation → $H(p)$ → $h(t)$ → $f_c$.</li>
+ <li>AM spectrum: lines at $f_p\pm f_m$, bandwidth $2f_m$.</li>
+ <li>Sampling: $S_e(f)$ formula, $f_e\gt2f_M$, anti-aliasing; ADC step $p=\text{range}/2^N$; full digitization exercise.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="videos" style="padding-top:0"><div class="wrap">
+ <h3 style="margin-top:0">All videos, in course order</h3>
+ <p class="small">All links go to the official 3Blue1Brown and Parth G channels, English only. Parth G's channel is physics-focused, so his videos cover the physics side (complex numbers, waves, the Dirac delta). Neither channel has a dedicated video on the Z transform, sampling or quantization.</p>
+ <a class="vid" href="https://www.youtube.com/watch?v=Ms2Y9g0VC-c"><span class="tag p">Parth G</span><b>How imaginary numbers make real physics easier to understand</b><span>Prerequisite · complex numbers</span></a>
+ <a class="vid" href="https://www.youtube.com/watch?v=-j8PzkZ70Lg"><span class="tag">3B1B</span><b>Why complex exponents matter (Laplace Transform prelude)</b><span>Prerequisite · $e^{st}$ and Euler's formula</span></a>
+ <a class="vid" href="https://www.youtube.com/watch?v=aPnBZG2y_UM"><span class="tag p">Parth G</span><b>Dirac delta explained</b><span>Chapter I · special signals</span></a>
+ <a class="vid" href="https://www.youtube.com/watch?v=x2bD2QhOxd0"><span class="tag p">Parth G</span><b>How this equation describes all waves around us</b><span>Chapter II · sinusoids and waves</span></a>
+ <a class="vid" href="https://www.youtube.com/watch?v=r6sGWTCMz2k"><span class="tag">3B1B</span><b>But what is a Fourier series?</b><span>Chapter II §1</span></a>
+ <a class="vid" href="https://www.youtube.com/watch?v=spUNpyF58BY"><span class="tag">3B1B</span><b>But what is the Fourier Transform? A visual introduction</b><span>Chapter II §2</span></a>
+ <a class="vid" href="https://www.youtube.com/watch?v=KuXjwB4LzSA"><span class="tag">3B1B</span><b>But what is a convolution?</b><span>Chapter II §2 and §5</span></a>
+ <a class="vid" href="https://www.youtube.com/watch?v=IaSGqQa5O-M"><span class="tag">3B1B</span><b>Convolutions: why X+Y in probability is a beautiful mess</b><span>Chapter II §2 · continuous convolution</span></a>
+ <a class="vid" href="https://www.youtube.com/watch?v=j0wJBEZdwLs"><span class="tag">3B1B</span><b>But what is a Laplace Transform?</b><span>Chapter II §3</span></a>
+ <a class="vid" href="https://www.youtube.com/watch?v=FE-hM1kRK4Y"><span class="tag">3B1B</span><b>Why Laplace transforms are so useful</b><span>Chapter II §3 and §5</span></a>
+ <p class="small" style="margin-top:20px">Study guide written from the course slides "Mathématique et Traitement du signal" (Dr. Rabia Yahya). Explanations, derivations and demos added for learning.</p>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+try{renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});}catch(e){}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||'#06222e';
+// hero
+const hw=document.getElementById('hw');
+const sig=x=>0.5+0.6*Math.sin(x*2.2)+0.25*x; // x in 0..4
+const Y=v=>210-v*62;
+let d='';for(let i=0;i<=250;i++){const x=i/250*4;d+=(i?'L':'M')+(i).toFixed(1)+' '+Y(sig(x)).toFixed(1)}
+const pts=[];for(let k=0;k<=10;k++){const x=k*0.4;pts.push([250+k*25,sig(x)])}
+let s='';pts.forEach(([X,v])=>{s+=`<line x1="${X}" y1="220" x2="${X}" y2="${Y(v)}" stroke="#8fd3ff" stroke-width="2"/><circle cx="${X}" cy="${Y(v)}" r="4.5" fill="#ff2e7e"/>`});
+hw.setAttribute('d',d);document.getElementById('hs').innerHTML=s;
+const q=v=>Math.round(v/0.25)*0.25;let qs='';pts.forEach(([X,v],i)=>{const x=500+i*25;qs+=`<path d="M${x} ${Y(q(v))} h25" stroke="#ff2e7e" stroke-width="4" fill="none"/>`});
+document.getElementById('hq').innerHTML=qs+`<path d="M500 220V${Y(q(pts[0][1]))}" stroke="#ff2e7e" stroke-width="4"/>`;
+let hb='';pts.slice(0,8).forEach(([X,v],i)=>{const c=Math.min(7,Math.round(q(v)/0.25)).toString(2).padStart(3,'0');hb+=`<text x="${770+(i%2)*110}" y="${48+Math.floor(i/2)*44}">${c}</text>`});
+document.getElementById('hb').innerHTML=hb;
+// generic plot helper
+function plot(svg,series,opt){const W=svg.clientWidth||600,H=svg.clientHeight||240,P=30;const [x0,x1,y0,y1]=opt.box;
+ const X=x=>P+(x-x0)/(x1-x0)*(W-P-10),Yp=y=>H-22-(y-y0)/(y1-y0)*(H-40);
+ let o=`<line x1="${P}" y1="${Yp(0)}" x2="${W-10}" y2="${Yp(0)}" stroke="${css('--line')}"/><line x1="${P}" y1="10" x2="${P}" y2="${H-22}" stroke="${css('--line')}"/>`;
+ (opt.ticks||[]).forEach(t=>{if(W<520&&t[2])return;o+=`<text x="${X(t[0])}" y="${H-6}" font-size="12" text-anchor="middle" fill="${css('--mute')}">${t[1]}</text>`});
+ series.forEach(sr=>{if(sr.dots){sr.pts.forEach(([a,b])=>{o+=`<line x1="${X(a)}" y1="${Yp(0)}" x2="${X(a)}" y2="${Yp(b)}" stroke="${sr.c}" stroke-width="1.5"/><circle cx="${X(a)}" cy="${Yp(b)}" r="4" fill="${sr.c}"/>`})}
+  else o+=`<path fill="none" stroke="${sr.c}" stroke-width="${sr.w||2}" ${sr.dash?'stroke-dasharray="5 5"':''} d="${sr.pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Yp(p[1]).toFixed(1)).join('')}"/>`});
+ svg.innerHTML=o}
+// Fourier demo
+const fsv=document.getElementById('fsv'),fsn=document.getElementById('fsn'),fso=document.getElementById('fso');
+function drawFS(){const N=+fsn.value;fso.textContent=N;const saw=[],ps=[];
+ for(let i=0;i<=600;i++){const t=i/600*2.2-0.1;const fr=((t%1)+1)%1;saw.push([t,fr]);let v=0.5;for(let n=1;n<=N;n++)v-=Math.sin(2*Math.PI*n*t)/(n*Math.PI);ps.push([t,v])}
+ plot(fsv,[{pts:saw,c:css('--line'),w:3},{pts:ps,c:'#ff2e7e',w:2.2}],{box:[-0.1,2.1,-0.25,1.25],ticks:[[0,'0'],[1,'T'],[2,'2T']]})}
+fsn.addEventListener('input',drawFS);
+// aliasing demo
+const alv=document.getElementById('alv'),alf=document.getElementById('alf'),alo=document.getElementById('alo'),alt=document.getElementById('alt');
+function drawAL(){const f=+alf.value,fe=10;alo.textContent=f+' Hz';const a=Math.abs(f-Math.round(f/fe)*fe);
+ const sw=[],al=[],sm=[];for(let i=0;i<=800;i++){const t=i/800;sw.push([t,Math.cos(2*Math.PI*f*t)]);al.push([t,Math.cos(2*Math.PI*a*t)])}
+ for(let k=0;k<=10;k++){const t=k/fe;sm.push([t,Math.cos(2*Math.PI*f*t)])}
+ const ser=[{pts:sw,c:css('--line'),w:2}];if(f>5)ser.push({pts:al,c:css('--sky'),w:2,dash:1});ser.push({pts:sm,c:'#ff2e7e',dots:1});
+ plot(alv,ser,{box:[0,1,-1.2,1.2],ticks:[[0,'0'],[0.5,'0.5 s'],[1,'1 s']]});
+ alt.textContent=f<5?`f = ${f} Hz < fe/2 = 5 Hz: Shannon is satisfied, the samples follow the real signal.`:f==5?'f = fe/2 exactly: the limit case, ambiguous.':`f = ${f} Hz > 5 Hz: aliasing. The samples are identical to those of a ${a} Hz cosine (dashed).`}
+alf.addEventListener('input',drawAL);
+// staircase
+const stv=document.getElementById('stv');const codes='010 010 011 100 101 100 011 011 011 100 101 110 111 111'.split(' ').map(c=>parseInt(c,2)*0.25);
+function drawST(){const st=[];codes.forEach((v,k)=>{st.push([k*0.05,v],[(k+1)*0.05,v])});
+ plot(stv,[{pts:st,c:css('--ink'),w:2.5},{pts:codes.map((v,k)=>[k*0.05,v]),c:'#ff2e7e',dots:1}],{box:[0,0.72,0,2],ticks:[[0,'0'],[0.1,'0.1',1],[0.2,'0.2'],[0.3,'0.3',1],[0.4,'0.4'],[0.5,'0.5',1],[0.6,'0.6 s']]})}
+const draw=()=>{drawFS();drawAL();drawST()};
+const ro=new ResizeObserver(draw);[fsv,alv,stv].forEach(e=>ro.observe(e));draw();
+}
+</script>
+</body>
+</html>
