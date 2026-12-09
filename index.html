@@ -38,12 +38,17 @@
 @media(max-width:760px){.how{grid-template-columns:1fr}}
 .how div{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px}
 .how b{font-family:"Space Grotesk",sans-serif;display:block;margin-bottom:4px}
+.creator{display:flex;align-items:center;gap:18px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 16px;max-width:560px}
+.creator img{width:96px;height:96px;border-radius:50%;object-fit:cover;flex:none;border:3px solid var(--bg)}
+.creator small{display:block;font-size:13px;color:var(--mute)}
+.creator b{display:block;font:700 21px/1.2 "Space Grotesk",sans-serif}
+.creator span{display:block;font-size:14px;color:var(--mute)}
 </style>
 </head>
 <body data-page="home" data-root=".">
 <header class="hero"><div class="wrap wide">
  <h1>Signal processing, explained in English</h1>
- <p class="sub">A complete course built on <i>Mathématique et Traitement du signal</i> (FST, Physics Department, IPG, 2023–2024). Every slide is explained, and every formula is derived step by step. On top of that come 143 worked problems, live demos, quizzes and the best video lessons on the internet. It covers all four chapters, including the one the slides never wrote.</p>
+ <p class="sub">Created by <b style="color:#fff">Moussa Mohamed Sid’Ahmed</b>. A complete course built on <i>Mathématique et Traitement du signal</i> (FST, Physics Department, IPG, 2023–2024). Every slide is explained, and every formula is derived step by step. On top of that come 143 worked problems, live demos, quizzes and the best video lessons on the internet. It covers all four chapters, including the one the slides never wrote.</p>
  <div class="cta"><a class="go" href="lessons/00-math-toolkit.html">Start with the math toolkit</a><a class="alt" href="lessons/03-fourier-series.html">Jump to Fourier series</a><a class="alt" href="Signal-Processing-Explained.pdf">Download the PDF</a></div>
  <svg class="heroart" viewBox="0 0 1000 250" role="img" aria-label="One signal shown as a continuous wave, then samples, then quantized steps, then binary code">
   <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#ff2e7e"/></linearGradient></defs>
@@ -78,6 +83,7 @@
  </tbody></table>
 
  <h2 id="credits">About</h2>
+ <div class="creator"><img src="assets/img/moussa.jpg" alt="Moussa Mohamed Sid’Ahmed" width="96" height="96"><div><small>Created by</small><b>Moussa Mohamed Sid’Ahmed</b><span>L2 student · IPG · Faculty of Science &amp; Technology</span></div></div>
  <p>Built as an English study companion for the IPG L2 course by Dr. Rabia Yahya, and as an independent, free resource for every student who studies signals in French and wants the explanation in English. Chapter IV (DFT, FFT, digital filters) was listed in the course plan but had no slides, so it was written here from scratch. Found a mistake? Open an issue on <a href="https://github.com/moussamed06/signal-treatment-l2-ipg">the GitHub repository</a>.</p>
 </main>
 

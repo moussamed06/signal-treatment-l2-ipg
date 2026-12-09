@@ -61,7 +61,7 @@ function pager(){
 function footer(){
  const f = document.createElement('footer');
  f.className = 'foot';
- f.innerHTML = '<div class="wrap">An English study companion to the course <i>Mathématique et Traitement du signal</i> (FST, Physics Department, 2023–2024, Dr. Rabia Yahya). Explanations, extra exercises, demos and Chapter IV were written for this guide. Video lessons link to the official 3Blue1Brown and Parth G channels.</div>';
+ f.innerHTML = '<div class="wrap">Created by <b>Moussa Mohamed Sid’Ahmed</b> (L2 · IPG · FST). An English study companion to the course <i>Mathématique et Traitement du signal</i> (FST, Physics Department, 2023–2024, Dr. Rabia Yahya). Explanations, extra exercises, demos and Chapter IV were written for this guide. Video lessons link to the official 3Blue1Brown and Parth G channels.</div>';
  body.append(f);
 }
 
